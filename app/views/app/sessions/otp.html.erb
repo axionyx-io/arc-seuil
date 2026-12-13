@@ -1,0 +1,17 @@
+<% content_for(:title) { "#{t("seuil.product_name")} — #{t("app.sessions.otp_title")}" } %>
+<% content_for(:auth, "1") %>
+<div class="auth-page">
+<main class="auth" data-testid="auth-card">
+  <%= render "shared/auth_head", path: otp_app_session_path %>
+  <h1><%= t("app.sessions.otp_title") %></h1>
+  <p class="auth-lead"><%= t("app.sessions.otp_lead") %></p>
+  <%= render "shared/auth_messages" %>
+  <%= form_with url: verify_otp_app_session_path, method: :post, local: true do |f| %>
+    <div class="field">
+      <%= f.label :code, t("app.sessions.otp_code") %>
+      <%= f.text_field :code, autocomplete: "one-time-code", inputmode: "numeric", autofocus: true, required: true %>
+    </div>
+    <%= f.submit t("app.sessions.submit"), class: "button" %>
+  <% end %>
+</main>
+</div>

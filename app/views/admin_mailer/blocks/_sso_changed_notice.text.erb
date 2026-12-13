@@ -1,0 +1,10 @@
+<%# Bloc obligatoire « notice » de admin_mailer.sso_changed (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<%= t("admin_mailer.sso_changed.body", change: t("admin_mailer.sso_changed.changes.#{@change}"), at: @at) %>
+<%- if @domain.present? -%>
+<%= t("admin_mailer.sso_changed.domain", domain: @domain) %>
+<%- end -%>
+
+<%- if @sole -%>
+<%= t("admin_mailer.sso_changed.sole") %>
+<%- end -%>
+<%= t("admin_mailer.sso_changed.action") %>

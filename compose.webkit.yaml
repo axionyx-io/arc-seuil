@@ -1,0 +1,24 @@
+# Passe Safari (WebKit de Playwright) : service `webkit`, lancé seulement par bin/webkit-pass (profil « webkit »).
+# Même montage, mêmes volumes et même base que `web` ; seule l'image change : une image de test avec WebKit EN PLUS de
+# Chromium (docker/webkit.Dockerfile), désignée par SEUIL_WEBKIT_IMAGE. L'image normale n'a que Chromium : bin/ci y saute
+# la passe WebKit en le disant (spec/support/webkit_pass.rb).
+services:
+  webkit:
+    extends:
+      file: compose.yaml
+      service: web
+    image: ${SEUIL_WEBKIT_IMAGE:-seuil-test:webkit}
+    build: !reset null # jamais construite ici : une image absente fait échouer la passe (bin/webkit-pass), sans repli
+    ports: !reset []
+    healthcheck:
+      disable: true
+    profiles: ["webkit"]
+    command: bin/rspec --tag webkit spec/system/webkit
+    cpu_shares: 128 # passe de recette : jamais devant un service de production sur la même machine
+    environment:
+      RAILS_ENV: test
+      SEUIL_WEBKIT: "1"
+      SEUIL_MIN_COVERAGE: "0" # passe partielle : la couverture se mesure sur toute la suite (bin/ci), pas ici
+    depends_on:
+      mysql:
+        condition: service_healthy

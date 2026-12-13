@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t("kiosk.title") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="application-name" content="<%= t("seuil.product_name") %>">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="robots" content="noindex,nofollow">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <link rel="manifest" href="<%= pwa_manifest_path(format: :json) %>">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <%= stylesheet_link_tag :app %>
+    <% if content_for?(:vite) %><%= yield :vite %><% end %>
+  </head>
+  <body class="kiosk">
+    <%= render "shared/demo_banner" %>
+    <% if notice.present? %><p class="flash flash--notice" role="status"><%= notice %></p><% end %>
+    <% if alert.present? %><p class="flash flash--alert" role="alert"><%= alert %></p><% end %>
+    <%= yield %>
+  </body>
+</html>

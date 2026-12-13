@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# Preuve que l'annuaire OpenLDAP de développement et de CI reste sain quand son conteneur est RECRÉÉ sur un volume déjà
+# rempli (13/11 : « ldap_bind: Invalid credentials » vu deux fois par Axionyx). Sur la machine hôte (Docker requis),
+# sans toucher aux projets compose existants : image sous une étiquette propre, volume et conteneurs jetables, nettoyés
+# à la fin même en cas d'échec.
+#
+#   bin/openldap-recreate-check            image construite depuis docker/openldap du dépôt courant
+#   bin/openldap-recreate-check --image X  image déjà construite (ex. seuil-openldap:local, pour constater l'ancien défaut)
+#   bin/openldap-recreate-check --compose  image du projet compose courant (docker compose build openldap) : vérifie
+#                                          d'abord que son étiquette est PROPRE au projet (seuil-openldap:<projet>),
+#                                          jamais une étiquette partagée par les worktrees de la machine (14/11 01h41)
+#   bin/openldap-recreate-check --upgrade-from X
+#                                          étape 1 avec l'image X (ancien entrypoint), puis recréations avec l'image du
+#                                          dépôt : prouve qu'un volume déjà rempli par l'ancienne image redevient sain
+#
+# Étapes : 1) premier démarrage ; une entrée témoin est ajoutée. 2) conteneur supprimé puis recréé sur le même volume,
+# mêmes secrets. 3) recréé avec de NOUVEAUX secrets. À chaque étape : liaison du compte de service (la sonde du
+# compose), liaison d'un utilisateur, memberOf, LDAPS ; aux étapes 2 et 3 : entrée témoin et certificat conservés ;
+# à l'étape 3 : l'ancien mot de passe de service est refusé. Code 0 si tout passe.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+IMAGE=""
+FIRST_IMAGE=""
+COMPOSE_CHECK=""
+case "${1:-}" in
+  --image) IMAGE="${2:?--image demande un nom}" ;;
+  --upgrade-from) FIRST_IMAGE="${2:?--upgrade-from demande un nom}" ;;
+  --compose) COMPOSE_CHECK=1 ;;
+esac
+TAG="seuil-ldapcheck-$$"
+VOLUME="$TAG-data"
+NAME="$TAG-slapd"
+SUFFIX="dc=acme,dc=example"
+SERVICE_DN="cn=seuil,ou=services,$SUFFIX"
+FAILS=0
+BUILT="" # posé après la construction de l'image jetable : elle est alors supprimée à la fin (revue 4329bd6)
+
+cleanup() {
+  docker rm -f "$NAME" >/dev/null 2>&1 || true
+  docker volume rm "$VOLUME" >/dev/null 2>&1 || true
+  if [ -n "$BUILT" ]; then docker image rm "$TAG:local" >/dev/null 2>&1 || true; fi
+}
+trap cleanup EXIT
+
+say() { printf '\033[1;34m== %s ==\033[0m\n' "$*"; }
+ok() { printf '  ok   %s\n' "$*"; }
+ko() { printf '  ÉCHEC %s\n' "$*"; FAILS=$((FAILS + 1)); }
+
+if [ -n "$COMPOSE_CHECK" ]; then
+  PROJECT="$(docker compose config --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])')"
+  IMAGE="$(docker compose --profile ldap config --images | grep '^seuil-openldap:' || true)"
+  say "0. Étiquette de l'image du projet compose « $PROJECT »"
+  if [ "$IMAGE" = "seuil-openldap:$PROJECT" ]; then
+    ok "étiquette propre au projet : $IMAGE"
+  else
+    printf '  ÉCHEC étiquette %s, attendue seuil-openldap:%s (partagée avec les autres worktrees ?)\n' "${IMAGE:-absente}" "$PROJECT"
+    exit 1
+  fi
+  docker compose --profile ldap build -q openldap >/dev/null
+fi
+
+if [ -z "$IMAGE" ]; then
+  say "Image (docker/openldap) sous l'étiquette $TAG:local"
+  BUILT=1 # avant la construction : une construction interrompue laisse aussi l'étiquette à retirer
+  docker build -q -t "$TAG:local" docker/openldap >/dev/null
+  IMAGE="$TAG:local"
+fi
+docker volume create "$VOLUME" >/dev/null
+
+start() { # $1 admin, $2 service, $3 utilisateurs, $4 image (facultatif)
+  docker rm -f "$NAME" >/dev/null 2>&1 || true
+  docker run -d --name "$NAME" --network none -e LDAP_ADMIN_PASSWORD="$1" -e LDAP_BIND_PASSWORD="$2" -e LDAP_USER_PASSWORD="$3" \
+    -v "$VOLUME:/var/lib/ldap" "${4:-$IMAGE}" >/dev/null
+  for _ in $(seq 1 60); do
+    if ! docker ps -q --filter "name=^$NAME$" | grep -q .; then break; fi
+    docker exec "$NAME" ldapsearch -x -H ldap://localhost -b "$SUFFIX" -s base -D "$SERVICE_DN" -w "$2" >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  return 1
+}
+
+in_ldap() { docker exec "$NAME" "$@" >/dev/null 2>&1; }
+
+checks() { # $1 service, $2 utilisateurs
+  if in_ldap ldapsearch -x -H ldap://localhost -b "$SUFFIX" -s base -D "$SERVICE_DN" -w "$1"; then ok "compte de service (sonde du compose)"; else ko "compte de service"; fi
+  if in_ldap ldapwhoami -x -H ldap://localhost -D "uid=a.martin,ou=people,$SUFFIX" -w "$2"; then ok "utilisateur a.martin"; else ko "utilisateur a.martin"; fi
+  # Sortie capturée puis filtrée : `grep -q` sous pipefail couperait le tube (SIGPIPE) et ferait échouer au hasard.
+  member_of=$(docker exec "$NAME" ldapsearch -x -LLL -H ldap://localhost -D "$SERVICE_DN" -w "$1" -b "ou=people,$SUFFIX" "(uid=d.favre)" memberOf 2>/dev/null || true)
+  if grep -qi "memberOf: cn=Seuil-Hosts,ou=groups,$SUFFIX" <<<"$member_of"; then ok "memberOf (d.favre ∈ Seuil-Hosts)"; else ko "memberOf"; fi
+  if docker exec -e LDAPTLS_REQCERT=never "$NAME" ldapsearch -x -H ldaps://localhost -b "$SUFFIX" -s base -D "$SERVICE_DN" -w "$1" >/dev/null 2>&1; then
+    ok "LDAPS (636)"; else ko "LDAPS"; fi
+}
+
+fingerprint() { docker exec "$NAME" sh -c 'openssl s_client -connect localhost:636 </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256' 2>/dev/null || true; }
+# (le tube de fingerprint tourne dans le conteneur, sans pipefail : openssl x509 lit tout, pas de coupure)
+
+say "1. Premier démarrage (volume vide)${FIRST_IMAGE:+, image $FIRST_IMAGE}"
+if start admin-1 service-1 user-1 "${FIRST_IMAGE:-$IMAGE}"; then ok "démarré, sonde saine"; else ko "sonde malsaine au premier démarrage"; docker logs "$NAME" 2>&1 | tail -5; fi
+checks service-1 user-1
+printf 'dn: ou=temoin,%s\nobjectClass: organizationalUnit\nou: temoin\n' "$SUFFIX" \
+  | docker exec -i "$NAME" ldapadd -x -H ldap://localhost -D "cn=admin,$SUFFIX" -w admin-1 >/dev/null 2>&1 && ok "entrée témoin ajoutée" || ko "entrée témoin"
+FP1=$(fingerprint)
+[ -n "$FIRST_IMAGE" ] && FP1="" # l'ancienne image gardait son certificat hors du volume : il change une fois
+
+say "2. Conteneur recréé sur le même volume, mêmes secrets"
+if start admin-1 service-1 user-1; then ok "redémarré, sonde saine"; else ko "sonde malsaine après recréation"; docker logs "$NAME" 2>&1 | tail -5; fi
+checks service-1 user-1
+if in_ldap ldapsearch -x -H ldap://localhost -D "$SERVICE_DN" -w service-1 -b "ou=temoin,$SUFFIX" -s base; then ok "données conservées (entrée témoin)"; else ko "données perdues"; fi
+FP2=$(fingerprint)
+if [ -n "$FIRST_IMAGE" ]; then
+  [ -n "$FP2" ] && ok "certificat LDAPS présent (nouveau, une fois, après passage à la nouvelle image)" || ko "certificat LDAPS absent"
+elif [ -n "$FP1" ] && [ "$FP1" = "$FP2" ]; then ok "certificat LDAPS conservé"; else ko "certificat LDAPS changé ou absent"; fi
+
+say "3. Conteneur recréé avec de NOUVEAUX secrets (.env régénéré)"
+if start admin-2 service-2 user-2; then ok "redémarré, sonde saine avec le nouveau secret"; else ko "sonde malsaine avec le nouveau secret"; docker logs "$NAME" 2>&1 | tail -5; fi
+checks service-2 user-2
+if in_ldap ldapsearch -x -H ldap://localhost -b "$SUFFIX" -s base -D "$SERVICE_DN" -w service-1; then ko "ancien secret de service encore accepté"; else ok "ancien secret de service refusé"; fi
+if in_ldap ldapsearch -x -H ldap://localhost -D "$SERVICE_DN" -w service-2 -b "ou=temoin,$SUFFIX" -s base; then ok "données conservées (entrée témoin)"; else ko "données perdues"; fi
+
+if [ "$FAILS" -eq 0 ]; then say "OpenLDAP sain à la création, à la recréation et au changement de secrets"; exit 0; fi
+say "$FAILS contrôle(s) en échec"
+exit 1

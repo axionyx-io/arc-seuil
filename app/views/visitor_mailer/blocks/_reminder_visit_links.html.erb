@@ -1,0 +1,5 @@
+<%# Bloc obligatoire « visit_links » de visitor_mailer.reminder (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<% if @sign_url %><p><%= t(@sign_for_tasks ? "visitor_mailer.invitation.tasks" : "visitor_mailer.invitation.sign") %><br><%= link_to t(@sign_for_tasks ? "visitor_mailer.invitation.tasks_link" : "visitor_mailer.invitation.sign_link"), @sign_url %></p><% end %>
+<% if @sms_url %><p><%= t("visitor_mailer.invitation.sms_wifi_only") %><br><%= link_to t("visitor_mailer.invitation.sms_link"), @sms_url %></p><% end %>
+<% if @questionnaire_url %><p><%= t("visitor_mailer.invitation.questionnaire") %><br><%= link_to t("visitor_mailer.invitation.questionnaire_link"), @questionnaire_url %></p><% end %>
+<% if @cancel_url %><p><%= t("visitor_mailer.invitation.cancel") %> <%= link_to t("visitor_mailer.invitation.cancel_link"), @cancel_url %></p><% end %>

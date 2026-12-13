@@ -1,0 +1,120 @@
+# Arc Seuil — MySQL 8.4 (InnoDB, utf8mb4).
+# Quatre schémas par environnement : données métier, cache, files de tâches, temps réel
+# (Solid Cache / Solid Queue / Solid Cable, ADR-0012). Les identifiants viennent de
+# l'environnement (.env créé par bin/setup) ; aucun mot de passe dans ce fichier.
+#
+# Deux comptes (ADR-0006) : l'application se connecte avec SEUIL_DATABASE_USER (DML seulement) ; les tâches
+# db:* (migrations, schéma, dump) et tout processus lancé avec SEUIL_DATABASE_ROLE=admin utilisent
+# SEUIL_DATABASE_ADMIN_USER (DDL). Sans mot de passe admin configuré, repli sur le compte applicatif.
+<%
+  db_task = defined?(Rake) && Rake.respond_to?(:application) && Rake.application.top_level_tasks.any? { |t| t.to_s.start_with?("db:") }
+  admin = (ENV["SEUIL_DATABASE_ROLE"] == "admin" || db_task) && ENV["SEUIL_DATABASE_ADMIN_PASSWORD"].present?
+  db_username = admin ? ENV.fetch("SEUIL_DATABASE_ADMIN_USER", "seuil_admin") : ENV.fetch("SEUIL_DATABASE_USER", "seuil")
+  db_password = admin ? ENV["SEUIL_DATABASE_ADMIN_PASSWORD"] : ENV["SEUIL_DATABASE_PASSWORD"]
+  # Processus des tâches (bin/jobs : purge, statistiques de la nuit) : 300 s, pas les 30 s d'un fil du serveur (revue
+  # d23dabe, LOW : une purge sur des années échouait chaque nuit) ; SEUIL_DB_JOBS_TIMEOUT pour régler.
+  jobs_process = File.basename($PROGRAM_NAME.to_s) == "jobs"
+  default_timeout = jobs_process ? ENV.fetch("SEUIL_DB_JOBS_TIMEOUT", 300).to_i : nil
+  db_read_timeout = db_task ? ENV.fetch("SEUIL_DB_MIGRATION_TIMEOUT", 600).to_i : (default_timeout || ENV.fetch("SEUIL_DB_READ_TIMEOUT", 30).to_i)
+  db_write_timeout = db_task ? ENV.fetch("SEUIL_DB_MIGRATION_TIMEOUT", 600).to_i : (default_timeout || ENV.fetch("SEUIL_DB_WRITE_TIMEOUT", 30).to_i)
+  # Attente de verrou TOUJOURS plus courte que le délai de lecture : le serveur rend une erreur lisible
+  # (ActiveRecord::LockWaitTimeout, connexion intacte) avant que le client ne coupe la socket (Mysql2 TimeoutError,
+  # connexion perdue). Intégration 9bf58cc rouge le 14/11 03h : verrou attendu > 30 s, InnoDB l'aurait attendu 50 s.
+  db_lock_wait = db_task ? db_read_timeout - 10 : ENV.fetch("SEUIL_DB_LOCK_WAIT_TIMEOUT", 20).to_i
+  db_lock_wait = db_lock_wait.clamp(1, [ db_read_timeout - 1, 1 ].max)
+  # Chiffrement vers une base EXTERNE (assistant, G5 FINAL M2) : DB_SSL_MODE=required (TLS exigé) ou verify_identity
+  # (certificat vérifié par DB_SSL_CA, défaut : certificats du système). Absent : comme avant (MySQL fourni, réseau
+  # interne compose). Toute autre valeur arrête le démarrage, jamais un repli silencieux en clair. Changement ultérieur :
+  # bin/seuil-config set DB_SSL_MODE=… (et DB_SSL_CA=/run/seuil/db-ca.pem), puis up -d (ou restart web jobs).
+  # Présente mais VIDE = erreur, jamais « absente » (revue de code 10h43 : une valeur vidée par erreur ne coupe pas le chiffrement).
+  db_ssl_mode = ENV.key?("DB_SSL_MODE") ? ENV["DB_SSL_MODE"].to_s : nil
+  unless db_ssl_mode.nil? || %w[required verify_identity].include?(db_ssl_mode)
+    raise ArgumentError, "DB_SSL_MODE invalide : required ou verify_identity, ou clé absente (bin/seuil-config unset DB_SSL_MODE)"
+  end
+  # CA fourni : seulement le chemin FIXE monté par compose.community.yaml (SEUIL_DB_CA_FILE) ; sinon arrêt.
+  if ENV.key?("DB_SSL_CA") && ENV["DB_SSL_CA"] != "/run/seuil/db-ca.pem"
+    raise ArgumentError, "DB_SSL_CA invalide : seulement /run/seuil/db-ca.pem (SEUIL_DB_CA_FILE), ou clé absente"
+  end
+  db_ssl_ca = ENV["DB_SSL_CA"] || "/etc/ssl/certs/ca-certificates.crt"
+%>
+default: &default
+  adapter: mysql2
+  encoding: utf8mb4
+  collation: utf8mb4_0900_ai_ci
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  host: <%= ENV.fetch("DB_HOST") { "127.0.0.1" } %>
+  port: <%= ENV.fetch("DB_PORT") { 3306 } %>
+  username: <%= db_username %>
+  password: <%= db_password %>
+  # Délais bornés (résilience) : sans eux, une base qui accepte la connexion puis ne répond plus (disque saturé, verrou,
+  # réseau coupé à moitié) bloque chaque fil du serveur sans limite et fait tomber le reste. 30 s laissent passer les
+  # requêtes lourdes légitimes (statistiques, purge) ; réglables par l'exploitant. Les tâches db:* (migrations, schéma,
+  # par bin/setup, bin/restore, bin/restore-check ou à la main) prennent 600 s : un ALTER sur une grande table dépasse
+  # 30 s (G5 e457334, LOW). SEUIL_DB_MIGRATION_TIMEOUT pour aller au-delà.
+<% if db_ssl_mode %>
+  ssl_mode: <%= db_ssl_mode %>
+<% if db_ssl_mode == "verify_identity" %>
+  sslca: <%= db_ssl_ca.to_json %>
+<% end %>
+<% end %>
+  connect_timeout: <%= ENV.fetch("SEUIL_DB_CONNECT_TIMEOUT", 5).to_i %>
+  read_timeout: <%= db_read_timeout %>
+  write_timeout: <%= db_write_timeout %>
+  variables:
+    sql_mode: TRADITIONAL
+    # Verrous de ligne (InnoDB) et de métadonnées (DDL concurrent) : même borne, sous le délai de lecture (20 s ;
+    # tâches db:* : délai des migrations − 10 s). SEUIL_DB_LOCK_WAIT_TIMEOUT pour régler, toujours ramené sous la lecture.
+    innodb_lock_wait_timeout: <%= db_lock_wait %>
+    lock_wait_timeout: <%= db_lock_wait %>
+
+# SEUIL_DATABASE_NAME : nom de la base principale (bin/restore-check restaure une sauvegarde sous son nom d'origine).
+development:
+  primary: &primary_development
+    <<: *default
+    database: <%= ENV.fetch("SEUIL_DATABASE_NAME") { "seuil_development" } %>
+  cache:
+    <<: *primary_development
+    database: <%= ENV.fetch("SEUIL_DATABASE_NAME") { "seuil_development" } %>_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_development
+    database: <%= ENV.fetch("SEUIL_DATABASE_NAME") { "seuil_development" } %>_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *primary_development
+    database: <%= ENV.fetch("SEUIL_DATABASE_NAME") { "seuil_development" } %>_cable
+    migrations_paths: db/cable_migrate
+
+test:
+  primary: &primary_test
+    <<: *default
+    database: seuil_test<%= ENV["TEST_ENV_NUMBER"] %>
+  cache:
+    <<: *primary_test
+    database: seuil_test_cache<%= ENV["TEST_ENV_NUMBER"] %>
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_test
+    database: seuil_test_queue<%= ENV["TEST_ENV_NUMBER"] %>
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *primary_test
+    database: seuil_test_cable<%= ENV["TEST_ENV_NUMBER"] %>
+    migrations_paths: db/cable_migrate
+
+production:
+  primary: &primary_production
+    <<: *default
+    database: <%= ENV.fetch("SEUIL_DATABASE_NAME") { "seuil_production" } %>
+  cache:
+    <<: *primary_production
+    database: <%= ENV.fetch("SEUIL_DATABASE_NAME") { "seuil_production" } %>_cache
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *primary_production
+    database: <%= ENV.fetch("SEUIL_DATABASE_NAME") { "seuil_production" } %>_queue
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *primary_production
+    database: <%= ENV.fetch("SEUIL_DATABASE_NAME") { "seuil_production" } %>_cable
+    migrations_paths: db/cable_migrate

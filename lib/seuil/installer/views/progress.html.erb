@@ -1,0 +1,15 @@
+<% runner = local(:runner); steps = Seuil::Installer::Runner::STEPS; current = steps.index(runner.step) || -1 %>
+<p class="step"><%= h(t("step", n: 6)) %></p>
+<h1><%= h(t("progress.heading")) %></h1>
+<ol class="progress" aria-live="polite">
+<% steps.each_with_index do |name, i| %>
+  <% state = if runner.failed? && runner.failed_step == name then "failed" elsif i < current || runner.done? then "done" elsif i == current then "current" else "todo" end %>
+  <li class="progress__<%= state %>"><%= h(t("progress.#{name}")) %></li>
+<% end %>
+</ol>
+<% if runner.failed? %>
+  <p class="alert" role="alert"><%= h(t("progress.failed", step: t("progress.#{runner.failed_step}"))) %></p>
+  <% if runner.failure_cause %><p class="alert"><%= h(t("database.status.#{runner.failure_cause}", required: tls_choice("required"), verify: tls_choice("verify"))) %><% if runner.failure_detail %> <%= h(t("database.cause.#{runner.failure_detail}")) %><% end %></p><% end %>
+  <p><%= h(t("progress.failed_retry")) %></p>
+  <form method="post" action="/install/run"><%= csrf_field %><div class="actions"><button type="submit"><%= h(t("progress.retry")) %></button></div></form>
+<% end %>

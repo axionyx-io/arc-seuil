@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t("seuil.product_name") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="application-name" content="<%= t("seuil.product_name") %>">
+    <meta name="description" content="<%= t("seuil.tagline") %>">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <%= render "shared/theme_boot" %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <%= stylesheet_link_tag :app %>
+    <%= vite_client_tag %>
+    <%= vite_typescript_tag "app" %>
+  </head>
+  <body class="app">
+    <%= render "shared/demo_banner" %>
+    <%= yield %>
+  </body>
+</html>

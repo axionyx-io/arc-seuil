@@ -1,0 +1,1456 @@
+---
+de:
+  activemodel:
+    attributes:
+      site_settings:
+        colors: Farben
+        default_site: Standardstandort
+        host_logins: Gastgeberliste
+        hosts_mode: Verfügbare Gastgeber
+        policy_kinds: Angezeigte Ordnungen
+        texts: Standorttexte
+    errors:
+      messages:
+        colors_contrast: "%{key}: Kontrast %{ratio}:1 zum Text des Banners, mindestens
+          %{minimum}:1 (WCAG AA)"
+        taken_by_other_tenant: ist bereits der Name einer anderen Einheit
+  activerecord:
+    attributes:
+      check_in:
+        badge_number: Badge-Nummer
+        declared_company: Angegebene Firma
+        declared_job_title: Angegebene Funktion
+        declared_salutation: Angegebene Anrede
+      form_field:
+        key: Schlüssel
+        kind: Feldtyp
+        label_i18n: Bezeichnung
+        options: Listenwerte
+        requirement: Pflicht
+      journey_version:
+        visitor_type_id: Besuchertyp
+      kiosk_layout:
+        document: Layout
+        lock_version: Bearbeitungsversion
+        site: Standort
+        site_id: Standort
+        updated_by: Geändert von
+      kiosk_release:
+        number: Versionsnummer
+        publish_at: Veröffentlichungszeit
+        snapshot: Veröffentlichter Inhalt
+        snapshot_sha256: Prüfsumme
+        state: Status
+      policy:
+        body_format: Textformat
+        body_i18n: Text
+        document: Sicherheitsunterlagen
+        kind: Art der Ordnung
+        title_i18n: Titel
+        validity_days: Gültigkeit der Unterschrift (Tage)
+        version: Version
+      rich_text_asset:
+        byte_size: Grösse
+        content_type: Dateityp
+        filename: Dateiname
+        sha256: Prüfsumme
+      site:
+        access_plan: Anfahrtsplan
+        address: Adresse
+        auto_checkout_at: Automatischer Checkout
+        name: Name
+        parking_plan: Parkplan
+        time_zone: Zeitzone
+      site_tenant:
+        background: Hintergrundbild
+        logo: Logo
+        logo_alt: Zweites Logo (für den anderen Hintergrund)
+        settings: Einstellungen
+        wifi_passphrase: WLAN-Tagesphrase
+      tenant:
+        badge_mode: Besucher-Badges
+        color_accent: Akzentfarbe
+        color_primary: Hauptfarbe
+        colors: Farben
+        default_locale: Standardsprache
+        locales: Sprachen
+        name: Name der Einheit
+        privacy_text: Datenschutzhinweis
+      visit_link:
+        url_token: Link (Token)
+      visitor_correction:
+        proposed_changes: Vorgeschlagene Korrekturen
+      visitor_search_token:
+        token: Suchtoken
+      visitor_type:
+        flow: Ablauf
+        key: Schlüssel
+        name_i18n: Name
+        position: Reihenfolge
+      watchlist_alert:
+        matched_on: Geprüfte Identität
+      webhook_endpoint:
+        url: Adresse (URL)
+    errors:
+      messages:
+        demo_only: 'ist im Demonstrationsmodus nicht zulässig (zulässige Namen: %{names})'
+        restrict_dependent_destroy:
+          has_one: Datensatz kann nicht gelöscht werden, da ein abhängiger %{record}-Datensatz
+            existiert.
+      models:
+        site:
+          attributes:
+            entrances:
+              key_reused: 'übernimmt den Schlüssel eines entfernten Eingangs (Besuche
+                tragen ihn noch): wählen Sie einen anderen Schlüssel'
+        site_tenant:
+          attributes:
+            wifi_passphrase:
+              unchanged: ist identisch mit der vorherigen (sie muss täglich wechseln)
+              weak: ist zu einfach (mindestens 6 verschiedene Zeichen)
+        tenant:
+          attributes:
+            base:
+              colors_contrast: "%{key}: Kontrast %{ratio}:1 zum Text des Banners,
+                mindestens %{minimum}:1 (WCAG AA)"
+  admin_mailer:
+    directory_sync_aborted:
+      action: Wenn diese Austritte zutreffen, prüfen Sie das Verzeichnis und erzwingen
+        Sie die Synchronisation in der Ansicht «Verzeichnis» von Arc Seuil. Bis dahin
+        bleiben diese Konten aktiv.
+      body: 'Die Verzeichnissynchronisation wurde ohne Änderung gestoppt: Sie hätte
+        %{count} von %{active} aktiven Konten deaktiviert (mehr als 20 %).'
+      greeting: Guten Tag,
+      subject: Verzeichnissynchronisation durch die Schutzregel gestoppt
+    rescue_locked:
+      action: 'Stammen diese Versuche nicht aus Ihrem Team, entsperren Sie das Konto
+        nicht: Ändern Sie sein Passwort über die Konsole (seuil:rescue_account). Andernfalls
+        entsperren Sie es in der Ansicht «Rollen» von Arc Seuil; das Audit-Protokoll
+        hält fest, wer und wann.'
+      body: Das lokale Notfallkonto «%{login}» wurde am %{at} nach 10 aufeinanderfolgenden
+        Fehlversuchen (Passwort oder TOTP-Code) gesperrt.
+      greeting: Guten Tag,
+      subject: Notfallkonto gesperrt
+    scheduled_export:
+      body: Der geplante Export der Statistiken vom %{from} bis %{to} ist bereit (nur
+        Summen, keine Personendaten).
+      demo: 'Vorgezogener Versand auf Anfrage (Demo): im Betrieb wird diese E-Mail
+        jeden Montag versandt (bei einem monatlichen Export am 1. des Monats).'
+      link: 'Öffnen Sie ihn angemeldet bei Arc Seuil, bis %{expires} und höchstens
+        %{uses} Mal:'
+      open: Export herunterladen
+      subject: Export der Statistiken vom %{from} bis %{to}
+    sso_changed:
+      action: Falls diese Änderung nicht erwartet ist, öffnen Sie das Audit-Journal
+        von Arc Seuil (Urheber und Details) und prüfen Sie die Ansicht «Rollen», Abschnitt
+        Single Sign-on.
+      body: 'Das Single Sign-on (SSO) Ihrer Organisation wurde geändert: %{change},
+        am %{at}.'
+      changes:
+        configured: Identitätsanbieter eingerichtet oder geändert
+        domain_added: Anmeldedomäne hinzugefügt
+        domain_removed: Anmeldedomäne entfernt
+        domain_verified: Anmeldedomäne nachgewiesen
+        removed: Identitätsanbieter entfernt
+      domain: 'Domäne: %{domain}'
+      greeting: Guten Tag,
+      sole: 'Sie sind die einzige aktive Administratorin bzw. der einzige aktive Administrator
+        der Organisation: Ernennen Sie eine zweite Person, damit eine solche Änderung
+        nicht nur von einer Person gesehen wird.'
+      subject: Single Sign-on geändert
+    two_factor_enrolled:
+      action: Waren Sie das nicht, informieren Sie sofort eine Administratorin oder
+        einen Administrator von Arc Seuil und lassen Sie Ihr Passwort im Verzeichnis
+        ändern.
+      body: Die Zwei-Faktor-Authentifizierung Ihres Kontos « %{login} » wurde am %{at}
+        aktiviert (Authentifizierungs-App registriert).
+      greeting: Guten Tag,
+      subject: Zwei-Faktor-Authentifizierung für Ihr Konto aktiviert
+    two_factor_suspended:
+      action: Stammen diese Versuche nicht von dieser Person, informieren Sie sie
+        und lassen Sie ihr Passwort im Verzeichnis ändern. Die Sperre kann im Bildschirm
+        « Rollen » von Arc Seuil früher aufgehoben werden; das Audit-Protokoll hält
+        fest, wer und wann.
+      body: Das Konto « %{login} » wurde am %{at} nach 10 falschen Codes der Zwei-Faktor-Authentifizierung
+        für %{minutes} Minuten gesperrt. Es wird nie dauerhaft gesperrt.
+      greeting: Guten Tag,
+      subject: Konto vorübergehend gesperrt (Zwei-Faktor-Authentifizierung)
+  app:
+    admin:
+      copy_building_not_managed: 'Das Gebäude des Zielstandorts wird von einer anderen
+        Organisation verwaltet: die Zeit der automatischen Abmeldung kann nicht dorthin
+        kopiert werden.'
+      form_fields:
+        journey_sources:
+          draft: Entwurf
+          published: veröffentlichte Version
+        standard: Ein Standardfeld kann nicht gelöscht werden; blenden Sie es aus.
+        used_by_journey: Dieses Feld steuert eine Verzweigung im Ablauf «%{type}»
+          vor dem Schritt «%{step}» (%{source}); entfernen Sie zuerst die Verzweigung
+          im Register Ablauf.
+        used_by_rule: Dieses Feld wird von einer Ablaufregel verwendet; entfernen
+          Sie zuerst die Regel.
+      policies:
+        conflict: Diese Ordnung wurde soeben anderweitig angelegt; laden Sie die Seite
+          neu.
+        document_safety_only: Die Sicherheitsunterlagen gehören nur zur Sicherheitsordnung.
+        reference_text_missing: 'Der Text in %{locale_name} (Referenzsprache) ist
+          leer: Schreiben Sie ihn vor dem Speichern.'
+        stale: Diese Ordnung wurde seit dem Öffnen von jemand anderem geändert; nichts
+          wurde gespeichert. Laden Sie die Seite neu, um von der aktuellen Version
+          auszugehen.
+        superseded: 'Version %{version} wurde durch Version %{latest} ersetzt: Sie
+          ist nur lesbar. Öffnen Sie Version %{latest}, um die Ordnung zu ändern.'
+      rich_text_errors:
+        bad_attr: Eine Formatierung verwendet einen nicht erlaubten Wert.
+        bad_attrs: Eine Formatierung verwendet einen nicht erlaubten Wert.
+        bad_content: Ungültige Textstruktur.
+        bad_context: Unbekannter Textkontext.
+        bad_image: Ein Bild fehlt oder wurde verändert.
+        bad_link: 'Linkadresse abgelehnt: nur http, https und mailto sind erlaubt.'
+        bad_marks: Ungültige Formatierung.
+        bad_node: Dieser Text enthält ein unbekanntes Element.
+        bad_profile: Unbekannte Textart.
+        bad_smart_block: Baustein in diesem Text nicht verfügbar.
+        bad_text: Ungültiger Text.
+        empty_container: Ein Block ist leer.
+        empty_list: Eine Liste ist leer.
+        empty_row: Eine Tabellenzeile ist leer.
+        empty_table: Eine Tabelle ist leer.
+        mark_not_allowed: Dieser Text enthält eine hier nicht erlaubte Formatierung.
+        node_not_allowed: Dieser Text enthält ein hier nicht erlaubtes Element.
+        not_a_document: Der empfangene Inhalt ist kein gültiger Text.
+        table_too_large: Tabelle zu gross.
+        too_deep: Der Text ist zu tief verschachtelt.
+        too_large: Der Text ist zu umfangreich.
+        too_long: Der Text ist zu lang.
+        too_long_counted: "%{locale_code}: Text zu lang (%{count} Zeichen, höchstens
+          %{max})."
+        too_many_blocks: Der Text hat zu viele Absätze.
+        too_many_images: Zu viele Bilder.
+        unknown_variable: Eine eingefügte Angabe ist in diesem Text nicht verfügbar.
+      sites:
+        in_use: Dieser Standort hat noch Kioske oder Besuche und kann nicht gelöscht
+          werden.
+      subject_during_evacuation: 'Diese Person steht auf der Liste einer laufenden
+        Evakuierung: Löschung bis zum Ende der Evakuierung abgelehnt.'
+      template_kind_conflict: 'Feld mit gleichem Schlüssel, aber anderem Typ in der
+        Vorlage (%{fields}): Die Vorlage kann nicht angewendet werden, bereits erfasste
+        Antworten würden mit einem anderen Typ gelesen.'
+      uploads:
+        blank: Datei leer oder unlesbar.
+        dimensions: Bild zu gross oder unlesbar (höchstens 4096 Pixel pro Seite).
+        dimensions_max: Bild zu gross oder unlesbar (höchstens %{side} Pixel pro Seite
+          und %{megapixels} Millionen Pixel).
+        too_large: Datei zu gross (höchstens %{max} MB).
+        type: Dateityp nicht zulässig.
+    answer_no: Nein
+    answer_yes: Ja
+    badges:
+      already: Ein Badge ist bereits ausgestellt oder in Bearbeitung.
+      expired: Das geplante Ende dieses Besuchs ist vorbei (Marge inbegriffen); ein
+        Badge wäre bereits abgelaufen.
+      invalid: Badge nicht möglich.
+      left: Diese Person ist bereits gegangen.
+      mode: Exos-Badges sind für diese Einheit nicht aktiviert (Einstellung „Badges“).
+      no_profile: Kein Zutrittsprofil für diesen Besuchertyp und kein Gebäudeprofil.
+      number_errors:
+        format: 'Badge-Nummer: mindestens eine Ziffer, nur Buchstaben ohne Akzent,
+          Ziffern, Punkt und Bindestrich (z. B. 1234, A-12, B.7); ein Name ist keine
+          Nummer.'
+        left: Diese Person ist bereits gegangen.
+        mode: Die Badge-Nummer ist für diese Einheit nicht aktiviert (Einstellung
+          „Badges“).
+        too_long: Badge-Nummer zu lang (höchstens %{max} Zeichen).
+      profile_not_allowed: Dieses Zutrittsprofil ist weder das des Besuchertyps noch
+        das des Gebäudes.
+    check_ins:
+      already_left: Diese Person ist bereits gegangen.
+      already_present: 'Für diese Person ist an diesem Standort bereits ein Besuch
+        offen: Es wurde keine neue Ankunft erfasst.'
+      busy: 'Eine andere Ankunft dieser Person wird gerade erfasst: Bitte versuchen
+        Sie es gleich noch einmal.'
+      directory_unavailable: Das Verzeichnis antwortet nicht; versuchen Sie es gleich
+        noch einmal.
+      not_expected: Diese Person wird nicht mehr erwartet (bereits angekommen, gegangen
+        oder abgesagt).
+      not_today: Dieser Besuch ist heute an diesem Standort nicht geplant.
+    demo_invitation:
+      duplicate: Diese Einladung wurde bereits empfangen.
+      invalid: 'Einladung unvollständig: Betreff, Datum in der Zukunft, Dauer 15 bis
+        600 Minuten und 1 bis 10 Gäste mit Name und E-Mail.'
+    email_templates:
+      blocks:
+        arrival_details: Ankunftsdetails
+        arrival_qr: Ankunfts-QR
+        notice: Meldung von Seuil
+        visit_details: Termindetails
+        visit_links: Besuchslinks
+        wifi_credentials: WLAN-Zugang
+      body_label: Inhalt der E-Mail
+      foreign_blocks: Ein Baustein darf nur einmal und nur in seiner E-Mail vorkommen.
+      missing_blocks: 'Pflichtbausteine fehlen: %{list}'
+      unknown_variables: 'Unbekannte Variablen: %{list}'
+    employee_presence:
+      leave_refused:
+        evacuation: 'Evakuierung an diesem Standort im Gang: Ihr Weggang wird nicht
+          erfasst. Begeben Sie sich zu Ihrem Sammelplatz.'
+        too_soon: 'Sie sind gerade erst angekommen: Ihr Weggang kann noch nicht erfasst
+          werden.'
+    forms:
+      blank: Pflichtfeld
+      invalid: ungültiger Wert
+      too_long: höchstens %{count} Zeichen
+      too_many: höchstens %{count}
+    javascript_required: Diese Seite benötigt JavaScript.
+    parcels:
+      already_closed: Dieses Paket wurde bereits übergeben oder zurückgegeben.
+      label_invalid: 'Foto des Etiketts abgelehnt: JPEG oder PNG bis 5 MB.'
+      signature_required: Die Empfängerin oder der Empfänger muss für die Abholung
+        unterschreiben.
+    preferences:
+      channel_required: 'Behalten Sie mindestens einen Kanal für Ihre Ankunftsmeldungen:
+        E-Mail oder Microsoft Teams.'
+      delegate_invalid: Diese Person kann nicht Ihre Assistenz sein (kein oder inaktives
+        Konto in der Organisation, oder Sie selbst).
+      request_invalid: 'Die Anfrage ist unvollständig: Laden Sie die Seite neu und
+        versuchen Sie es erneut.'
+      teams_unavailable: 'Microsoft Teams ist für Ihre Entität nicht verbunden: Ihre
+        Meldungen gehen weiterhin per E-Mail.'
+    registry:
+      out_of_window: Die Besucherliste ist höchstens ein Jahr vor oder nach heute
+        einsehbar.
+    roll_call:
+      unknown_point: Unbekannter Sammelplatz an diesem Standort.
+    sessions:
+      backup_codes_continue: Weiter zum Backoffice
+      backup_codes_lead: 'Notieren Sie diese Wiederherstellungscodes und bewahren
+        Sie sie sicher auf: Jeder ermöglicht eine einzige Anmeldung, falls Sie Ihre
+        App nicht mehr haben. Sie werden nicht mehr angezeigt.'
+      backup_codes_title: Wiederherstellungscodes
+      enroll_lead: Ihre Firma verlangt die Zwei-Faktor-Anmeldung. Scannen Sie diesen
+        QR-Code mit Ihrer Authentifizierungs-App (oder geben Sie den Schlüssel ein)
+        und geben Sie dann den angezeigten sechsstelligen Code ein.
+      enroll_qr_alt: QR-Code zum Scannen mit der Authentifizierungs-App
+      enroll_secret: Schlüssel zur manuellen Eingabe
+      enroll_title: Zwei-Faktor-Anmeldung
+      expired: Ihre Sitzung ist beendet. Melden Sie sich erneut an, um fortzufahren.
+      failures:
+        account_disabled: Dieses Konto ist deaktiviert.
+        directory_unavailable: Das Verzeichnis antwortet nicht; versuchen Sie es erneut
+          oder nutzen Sie das Notfallkonto.
+        invalid_credentials: Benutzername oder Passwort falsch.
+        invalid_otp: Falscher Code.
+        otp_expired: Zeit abgelaufen, bitte erneut anmelden.
+        otp_not_enabled: Der zweite Faktor ist für dieses Konto nicht eingerichtet.
+        sso_account_conflict: Dieses Login existiert in Arc Seuil bereits für ein
+          anderes Konto; wenden Sie sich an die Administration Ihrer Einheit.
+        sso_assertion_invalid: Antwort des Anbieters abgelehnt (Signatur, Zielgruppe
+          oder Zeit); versuchen Sie es erneut.
+        sso_denied: Single Sign-On abgebrochen oder vom Anbieter abgelehnt.
+        sso_domain_mismatch: Dieses Konto gehört zu keiner für Ihre Einheit zugelassenen
+          Domain.
+        sso_expired: Zeit abgelaufen, starten Sie die Anmeldung erneut.
+        sso_failed: Single Sign-On fehlgeschlagen; versuchen Sie es erneut oder nutzen
+          Sie das Notfallkonto.
+        sso_groups_overage: 'Dieses Konto hat zu viele Gruppen: Die Administration
+          muss die an die Anwendung gesendeten Gruppen begrenzen.'
+        sso_no_role: Dieses Konto hat keine Rolle in Arc Seuil.
+        sso_rejected: Der Anbieter hat die Anmeldung abgelehnt; versuchen Sie es erneut.
+        sso_state: Anmeldung abgelaufen oder bereits verwendet; starten Sie erneut.
+        sso_subject: Der Anbieter hat keine stabile Kennung für dieses Konto übermittelt.
+        sso_suspended: 'Abonnement ausgesetzt: Derzeit kann kein neues Konto angelegt
+          werden; bestehende Konten melden sich normal an.'
+        sso_unavailable: 'Der Single-Sign-On-Anbieter antwortet nicht: Nutzen Sie
+          das Notfallkonto.'
+        sso_unknown_domain: Für diese Adresse ist kein Single Sign-On eingerichtet.
+        two_factor_suspended: Zwei-Faktor-Authentifizierung gesperrt bis %{until}
+          Uhr.
+        two_factor_suspended_notified: Zwei-Faktor-Authentifizierung gesperrt bis
+          %{until} Uhr; die Administratoren Ihres Mandanten wurden per E-Mail benachrichtigt.
+      lead: Melden Sie sich mit Ihrem Firmenkonto an.
+      login: Benutzername
+      otp_code: Code
+      otp_lead: Geben Sie den Code Ihrer Authentifizierungs-App oder einen Wiederherstellungscode
+        ein.
+      otp_title: Zweiter Faktor
+      password: Passwort
+      sign_out: Abmelden
+      signed_out: Sie wurden abgemeldet.
+      sso:
+        continue: Weiter
+        continue_lead: Anmeldung läuft…
+        demo_lead: 'Demo: Demonstrationsanbieter.'
+        email: Geschäftliche E-Mail-Adresse
+        lead: Mit dem Konto Ihrer Organisation; den zweiten Faktor (Code) fragt Ihr
+          Anbieter ab.
+        or: oder
+        redirect: Weiter zum Anbieter
+        redirect_lead: Weiterleitung zu Ihrem Anmeldeanbieter…
+        submit: Mit Single Sign-On fortfahren
+        title: Single Sign-On
+        unavailable: 'Der Anmeldeanbieter antwortet nicht: Nutzen Sie Benutzername
+          und Passwort oben.'
+      submit: Weiter
+      title: Anmeldung
+      welcome: Willkommen, %{name}.
+    site_staff:
+      import:
+        headers:
+          department: Abteilung
+          first_name: Vorname
+          last_name: Nachname
+    sites_quota: 'Die Anzahl Standorte des Abonnements ist erreicht: Erweitern Sie
+      das Abonnement, um einen weiteren Standort anzulegen.'
+    statistics:
+      period_errors:
+        format: 'Unlesbares Datum: Wählen Sie die Daten im Kalender.'
+        future: 'Der Zeitraum darf nicht nach heute enden: Wählen Sie ein vergangenes
+          oder das heutige Enddatum.'
+        order: 'Das Enddatum liegt vor dem Startdatum: Tauschen Sie die beiden.'
+        span: 'Der Zeitraum ist länger als zwei Jahre: Verkürzen Sie ihn.'
+    suspended: 'Abonnement ausgesetzt: Die Einheit ist schreibgeschützt. Notfallliste
+      und Evakuierung bleiben verfügbar.'
+    tenant_selections:
+      none: Ihnen ist keine Organisation zugewiesen.
+      selected: Organisation %{name} ausgewählt.
+      title: Organisation wählen
+    title: Verwaltung
+    uploads_busy: 'Gerade viele Uploads gleichzeitig: Bitte versuchen Sie es in einigen
+      Sekunden erneut, nichts ging verloren.'
+    visitor_corrections:
+      conflict:
+        already_in_visit: 'Dieser Kontakt gehört bereits zu diesem Besuch: nichts
+          wurde übernommen.'
+        nothing_applicable: 'Keine Zeile dieses Vorschlags kann übernommen werden:
+          verwerfen Sie ihn.'
+        open_passage: 'Diese Person ist an diesem Standort bereits angemeldet: erfassen
+          Sie zuerst ihre Abmeldung, dann übernehmen.'
+      uncheckable: 'Der neue Name kann nicht mit der Beobachtungsliste verglichen
+        werden: nichts wurde übernommen. Prüfen Sie die Person.'
+    visitors:
+      phone_invalid: 'Ungültige Nummer: Geben Sie eine Mobilnummer ein, zum Beispiel
+        079 123 45 67 oder +41 79 123 45 67.'
+      phone_not_saved: 'Das Journal konnte nicht geschrieben werden: Es wurde nichts
+        geändert. Bitte erneut versuchen.'
+    visits:
+      announcement_has_name: Der Titel der Ankündigung darf weder eine besuchende
+        Person noch den Gastgeber nennen.
+      approval_unreachable: 'Keine genehmigende Person konnte per E-Mail benachrichtigt
+        werden (keine hat eine Adresse). Der Besuch wartet unter «Genehmigungen»:
+        Benachrichtigen Sie selbst eine genehmigende Person.'
+      confirm_guests: 'Nicht authentifizierte Outlook-Einladung: Fügen Sie jeden vorgeschlagenen
+        Gast selbst hinzu („Diesen Gast hinzufügen“).'
+      import:
+        errors:
+          blank: Datei leer oder unlesbar.
+          bomb: Ungewöhnlich komprimierte Excel-Datei abgelehnt.
+          encoding: 'Nicht unterstützte Kodierung: Speichern Sie die Datei als CSV
+            UTF-8.'
+          formula: Wert abgelehnt (Formel)
+          headers: 'Spalten nicht erkannt: Verwenden Sie die Vorlage (Spalte Nachname
+            ist Pflicht).'
+          macros: Excel-Datei mit Makros oder externen Verknüpfungen abgelehnt.
+          too_large: Datei zu gross (höchstens 2 MB).
+          too_many_rows: 'Zu viele Zeilen (höchstens %{max}): Datei abgelehnt.'
+          unreadable: Datei unlesbar (CSV oder Excel .xlsx erwartet).
+        headers:
+          company: Firma
+          email: E-Mail
+          first_name: Vorname
+          job_title: Funktion
+          last_name: Nachname
+          phone: Telefon
+          salutation: Anrede
+      invitation_closed: Dieser Besuch wird nicht mehr erwartet; die Einladung kann
+        nicht erneut gesendet werden.
+      invitation_quota: Tageslimit für Einladungen der Organisation erreicht.
+      no_approver: 'Für diese Besuchsart gibt es keine genehmigende Person: weder
+        eine vorgesetzte Person des Gastgebers im Verzeichnis noch jemanden mit „Besuche
+        genehmigen“. Bitten Sie die Administration, jemanden zu bestimmen.'
+      not_expected: Nur ein noch erwarteter Besuch kann geändert oder abgesagt werden.
+      past_move: Ein Besuch kann nicht in die Vergangenheit verschoben werden.
+      visitor_link_closed: Dieser Besuch wird nicht mehr erwartet; es kann kein Link
+        erstellt werden.
+      visitor_link_not_recoverable: Der laufende Link dieser Person wurde gesendet,
+        bevor Links aufbewahrt wurden, und kann nicht erneut angezeigt werden. Erstellen
+        Sie einen neuen Link (der alte funktioniert dann nicht mehr).
+      visitor_link_unavailable: Dieser Link gilt nicht für diese besuchende Person.
+      weekdays_only_shift: 'Eine Serie an Werktagen wird nicht um Tage verschoben:
+        Ändern Sie nur die Uhrzeit oder verschieben Sie nur diesen Besuch.'
+      weekdays_only_weekend: 'Der erste Besuch fällt auf ein Wochenende: Wählen Sie
+        einen Werktag oder deaktivieren Sie „Nur Werktage“.'
+  attributes:
+    access_profile: Zutrittsprofil
+    action: Aktion
+    ad_group_dn: Verzeichnisgruppe (DN)
+    ad_guid: Verzeichniskennung (GUID)
+    after: Nachher
+    arrived_at: Ankunftszeit
+    attempts: Versuche
+    attendees: Teilnehmende
+    auth: Authentifizierung
+    before: Vorher
+    carrier: Zusteller
+    cc: Kopie (Cc)
+    channel: Kanal
+    check_in: Ankunft
+    check_in_id: Ankunft
+    client_id: Client-Kennung
+    client_secret: Client-Geheimnis
+    collector_name: Name der abholenden Person
+    company: Firma
+    company_normalized: Firma
+    confirmed_via: Bestätigt über
+    custom_fields: Benutzerdefinierte Felder
+    data: Daten
+    data_type: Datenart
+    days: Dauer (Tage)
+    delivery: Zustellart
+    demo_body: Text der Demo-SMS
+    demo_email: Adresse der Demo-SMS
+    department: Abteilung
+    digest: Fingerabdruck
+    domain: Domäne
+    duration_min: Dauer (Minuten)
+    email: E-Mail-Adresse
+    employee_presence_id: Anwesenheit eines Mitarbeitenden
+    entry_kind: Art des Eintrags
+    evacuation: Evakuierung
+    event: Ereignis
+    events_count: Anzahl Ereignisse
+    expires_at: Ablauf
+    first_name: Vorname
+    frequency: Häufigkeit
+    group_dn: Verzeichnisgruppe (DN)
+    groups_claim: Gruppen-Claim
+    host_user: Gastgeber
+    image_sha256: Fingerabdruck des Bildes
+    intro: Einleitungstext
+    issued_at: Ausgestellt am
+    issuer: Aussteller
+    job_title: Funktion
+    key: Schlüssel
+    kind: Art
+    kiosk: Kiosk
+    label_i18n: Bezeichnung
+    last_name: Nachname
+    last_name_normalized: Nachname
+    locale: Sprache
+    location: Ort
+    login: Verzeichniskennung
+    marked_safe_at: In Sicherheit gemeldet um
+    match_kind: Art der Übereinstimmung
+    name: Name
+    name_i18n: Name
+    name_normalized: Name
+    occurred_at: Zeitpunkt des Ereignisses
+    origin: Herkunft
+    otp_backup_codes: Backup-Codes
+    otp_secret: Geheimnis der Zwei-Faktor-Authentifizierung
+    outro: Schlusstext
+    participants_count: Anzahl Teilnehmende
+    password: Passwort
+    phone: Telefon
+    policy: Richtlinie
+    policy_sha256: Fingerabdruck der Richtlinie
+    policy_version: Version der Richtlinie
+    position: Reihenfolge
+    printer_name: Drucker
+    protocol: Protokoll
+    public_id: Kennung
+    purpose: Zweck
+    questionnaire_data: Antworten auf den Fragebogen
+    reason: Grund
+    received_at: Empfangen am
+    recipient: Empfänger
+    recipient_user: Empfänger
+    reference: Referenz
+    request_key: Angefordertes Dokument
+    revoke_reason: Grund des Entzugs
+    role: Rolle
+    role_id: Rolle
+    safety_frequency: Häufigkeit der Sicherheitsanweisung
+    salutation: Anrede
+    saml_groups_attribute: SAML-Attribut der Gruppen
+    saml_idp_certificate: SAML-Zertifikat des Anbieters
+    saml_idp_entity_id: SAML-Kennung des Anbieters
+    saml_idp_sso_url: SAML-Anmeldeadresse des Anbieters
+    saml_login_attribute: SAML-Attribut der Kennung
+    scheduled_at: Geplanter Zeitpunkt
+    scheduled_export: Geplanter Export
+    scope: Bereich
+    secret: Geheimnis
+    signature_sha256: Fingerabdruck der Unterschrift
+    signed_at: Unterzeichnet am
+    site: Standort
+    site_staff: Gemeldete mitarbeitende Person
+    site_staff_id: Gemeldete mitarbeitende Person
+    slug: Kennung des Mandanten
+    sms_gateway_credentials: Zugangsdaten des SMS-Gateways
+    sms_phone: Telefon für SMS
+    source: Herkunft
+    ssid: WLAN-Netz (SSID)
+    sso_provider: Identitätsanbieter
+    started_at: Beginn
+    state: Status
+    status: Status
+    subject: Betreff
+    subject_digest: Fingerabdruck der Identität
+    sync_state: Synchronisationsstatus
+    template: Vorlage
+    tenant: Mandant
+    tenant_id: Mandant
+    trigger: Auslöser
+    uploaded_at: Hochgeladen am
+    user: Konto
+    user_id: Konto
+    username: Benutzername
+    uses_left: Verbleibende Nutzungen
+    valid_from: Gültig ab
+    valid_until: Gültig bis
+    via: Weg
+    visit: Besuch
+    visit_visitor: Besuchsteilnehmer
+    visitor: Besucher
+    visitor_id: Besucher
+    visitor_type: Besuchertyp
+    webhook_endpoint: Webhook-Ziel
+    wifi_passphrase: WLAN-Passphrase des Tages
+    wifi_passphrase_pending: Ausstehende WLAN-Passphrase
+  audit_events:
+    actions:
+      api_token_issued: API-Token ausgestellt
+      api_token_revoked: API-Token widerrufen
+      backup_created: Sicherung erstellt
+      backup_restored: Sicherung wiederhergestellt
+      badge_cancelled: Exos-Badge-Ausgabe storniert
+      badge_failed: Badge fehlgeschlagen
+      badge_issued: Badge ausgestellt
+      badge_number_set: Badge-Nummer erfasst
+      badge_requested: Badge angefordert
+      badge_revoked: Badge deaktiviert
+      check_in_arrived: Ankunft
+      check_in_left: Abreise
+      check_in_overstay_alerted: Warnung wegen Überschreitung der geplanten Zeit
+      check_in_photo_taken: Foto aufgenommen
+      check_in_photo_viewed: Foto angesehen
+      cross_tenant_read: Lesen zwischen Einheiten eines geteilten Standorts
+      delegation_granted: Vertretung an eine Assistenz
+      delegation_revoked: Vertretung entfernt
+      demo_dates_shifted: Demo-Datensatz auf den heutigen Tag verschoben (Daten verschoben)
+      demo_outage_ended: Simulierter Ausfall behoben (Demo)
+      demo_outage_started: Simulierter Ausfall ausgelöst (Demo)
+      directory_sync_aborted: Verzeichnisabgleich abgebrochen
+      directory_sync_requested: Verzeichnisabgleich angefordert
+      directory_synced: Verzeichnis abgeglichen
+      email_template_updated: E-Mail-Vorlage geändert
+      emergency_offline_copy: Offline-Kopie der Notfallliste
+      employee_presence_leave_refused: Abreise einer mitarbeitenden Person abgelehnt
+      employee_presence_left: Abreise einer mitarbeitenden Person
+      employee_qr_issued: Mitarbeitenden-QR ausgestellt
+      evacuation_ended: Evakuierung beendet
+      evacuation_sms_delivered: Evakuierungs-SMS gesendet
+      evacuation_sms_failed: Evakuierungs-SMS nicht zugestellt
+      evacuation_sms_none: Keine Evakuierungs-SMS gesendet
+      evacuation_sms_sent: Versand der Evakuierungs-SMS angefordert
+      evacuation_started: Evakuierung gestartet
+      export_created: Export
+      form_field_created: Formularfeld hinzugefügt
+      form_field_deleted: Formularfeld gelöscht
+      form_field_updated: Formularfeld geändert
+      group_mapping_created: Verzeichnisgruppe einer Rolle zugeordnet
+      group_mapping_deleted: Gruppenzuordnung entfernt
+      inbound_ambiguous: Mehrdeutige empfangene Einladung
+      install_completed: Installation abgeschlossen
+      intranet_failed: Intranet-Veröffentlichung fehlgeschlagen
+      intranet_published: Ankündigung im Intranet veröffentlicht
+      intranet_withdrawn: Ankündigung aus dem Intranet entfernt
+      invitation_confirmed: Outlook-Einladung bestätigt
+      invitation_dismissed: Outlook-Einladung verworfen
+      invitation_received: Outlook-Einladung empfangen
+      journey_draft_restored: Entwurf des Ablaufs aus einer Version übernommen
+      journey_draft_saved: Entwurf des Ablaufs gespeichert
+      journey_version_frozen: Version des Ablaufs festgeschrieben
+      kiosk_activated: Kiosk aktiviert
+      kiosk_activation_code_issued: Aktivierungscode für Kiosk ausgestellt
+      kiosk_created: Kiosk erstellt
+      kiosk_design_opened: Simuliertes Tablet im Studio geöffnet
+      kiosk_layout_updated: Tablet-Layout gespeichert (Entwurf)
+      kiosk_preview_rejected: Vorschau abgelehnt
+      kiosk_previewed: Vorschau des Ablaufs
+      kiosk_qr_rejected: QR-Code abgelehnt
+      kiosk_release_cancelled: Veröffentlichung des Tablets abgebrochen
+      kiosk_release_published: Tablet-Version veröffentlicht
+      kiosk_release_rescheduled: Veröffentlichungszeit des Tablets geändert
+      kiosk_release_scheduled: Veröffentlichung des Tablets geplant
+      kiosk_remote_issued: QR „auf meinem Telefon“ ausgestellt
+      kiosk_remote_opened: Ablauf auf einem Telefon geöffnet
+      kiosk_remote_rejected: Ablauf auf Telefon abgelehnt
+      kiosk_remote_used: Ablauf auf Telefon abgeschlossen
+      kiosk_returning: Wiederkehrende Person per E-Mail gesucht
+      kiosk_revoked: Kiosk widerrufen
+      kiosk_search: Suche am Kiosk
+      kiosk_updated: Kiosk geändert
+      kiosk_visitor_correction_proposed: Korrekturen des Besuchers am Kiosk vorgeschlagen
+      kiosk_walkin_refused: Ankunft am Kiosk abgelehnt (Besuch bereits offen)
+      label_failed: Etikett fehlgeschlagen
+      label_printed: Etikett gedruckt
+      messaging_misconfigured: E-Mail-Versand falsch konfiguriert
+      notification_demo_relayed: Echte Weiterleitung einer Demo-SMS (E-Mail)
+      notification_failed: Versand fehlgeschlagen
+      notification_preference_updated: Benachrichtigungseinstellungen geändert
+      notification_queued: Versand eingereiht
+      notification_sent: Versand erfolgt
+      parcel_collected: Paket abgeholt
+      parcel_label_viewed: Paketetikett angesehen
+      parcel_received: Paket empfangen
+      parcel_reminded: Erinnerung an ein Paket
+      parcel_returned: Paket zurückgesandt
+      parcel_signature_viewed: Paketunterschrift angesehen
+      policy_activated: Regelwerk aktiviert
+      policy_created: Regelwerk erstellt
+      policy_paper_acknowledged: Regelwerk auf Papier unterschrieben
+      policy_signed: Regelwerk unterschrieben
+      policy_updated: Regelwerk geändert
+      purge_executed: Aufbewahrungsbereinigung
+      purge_failed: Aufbewahrungsbereinigung fehlgeschlagen
+      questionnaire_submitted: Fragebogen übermittelt
+      rate_limit_reset: Anmelde-Begrenzungszähler zurückgesetzt
+      rescue_account_created: Notfallkonto erstellt
+      rescue_account_locked: Notfallkonto gesperrt
+      rescue_account_otp_enabled: Zwei-Faktor-Anmeldung des Notfallkontos aktiviert
+      rescue_account_unlocked: Notfallkonto entsperrt
+      retention_rule_updated: Aufbewahrungsdauer geändert
+      role_created: Rolle erstellt
+      role_deleted: Rolle gelöscht
+      role_granted: Rolle zugewiesen
+      role_revoked: Rolle entzogen
+      role_updated: Rolle geändert
+      roles_synced: Rollen synchronisiert
+      roll_call_marked: Person beim Appell erfasst
+      roll_call_unmarked: Erfassung beim Appell entfernt
+      session_locked: Anmeldung gesperrt
+      session_login: Anmeldung
+      session_login_failed: Anmeldung abgelehnt
+      session_logout: Abmeldung
+      session_tenant_selected: Einheit gewählt
+      settings_changed: Einstellungen geändert
+      site_created: Standort erstellt
+      site_deleted: Standort gelöscht
+      site_staff_created: Mitarbeitende Person am Standort gemeldet
+      site_staff_deleted: Gemeldete mitarbeitende Person entfernt
+      site_staff_imported: Gemeldete Mitarbeitende importiert
+      site_staff_updated: Gemeldete mitarbeitende Person geändert
+      site_tenant_updated: Standorteinstellungen geändert
+      site_updated: Standort geändert
+      sso_account_created: Konto per Single Sign-on erstellt
+      sso_configured: Single Sign-on eingerichtet
+      sso_domain_added: SSO-Domäne hinzugefügt
+      sso_domain_removed: SSO-Domäne entfernt
+      sso_domain_unverified: SSO-Domäne nicht bestätigt
+      sso_domain_verified: SSO-Domäne bestätigt
+      sso_removed: Single Sign-on entfernt
+      sso_roles_expired: SSO-Rollen abgelaufen
+      subject_erased: Daten einer Person gelöscht
+      subject_exported: Daten einer Person exportiert
+      subject_searched: Suche nach den Daten einer Person
+      task_confirmed: Aufgabenliste bestätigt
+      tenant_sms_credentials_changed: SMS-Zugangsdaten geändert
+      tenant_updated: Einheit geändert
+      two_factor_enrolled: Zwei-Faktor-Anmeldung eingerichtet
+      two_factor_reset: Zwei-Faktor-Authentifizierung von einer Administratorin oder
+        einem Administrator zurückgesetzt
+      two_factor_sessions_closed: Sitzungen bei Aktivierung der Zwei-Faktor-Authentifizierung
+        geschlossen
+      two_factor_suspended: Zwei-Faktor-Authentifizierung gesperrt (15 Min.)
+      two_factor_unlocked: Konto entsperrt (zweiter Faktor)
+      user_deactivated: Konto deaktiviert
+      user_reactivated: Konto reaktiviert
+      user_relinked: Konto mit dem Verzeichnis verknüpft
+      visit_approval_requested: Genehmigung angefordert
+      visit_approved: Besuch genehmigt
+      visit_cancelled: Besuch abgesagt
+      visit_created: Besuch erstellt
+      visit_link_issued: Besuchslink ausgestellt
+      visit_link_revoked: Besuchslink widerrufen
+      visit_link_shown: Besuchslink kopiert oder geöffnet
+      visit_no_approver: Keine genehmigende Person
+      visit_no_show: Besucher nicht erschienen
+      visit_refused: Besuch abgelehnt
+      visit_sms_consent: Zustimmung zu SMS
+      visit_updated: Besuch geändert
+      visit_visitor_locale: Sprache des Besuchers gewählt
+      visitor_book_imported: Adressbuch importiert
+      visitor_book_phone_changed: Telefon des Kontakts geändert
+      visitor_correction_applied: Korrekturen des Besuchers in den Kontakt übernommen
+      visitor_correction_ignored: Korrekturen des Besuchers verworfen
+      visitor_document_downloaded: Dokument eines Besuchers heruntergeladen
+      visitor_type_created: Besuchertyp erstellt
+      visitor_type_deleted: Besuchertyp gelöscht
+      visitor_type_updated: Besuchertyp geändert
+      watchlist_alert_cleared: Alarm aufgehoben
+      watchlist_alert_confirmed: Alarm bestätigt
+      watchlist_alert_raised: Alarm der Beobachtungsliste
+      watchlist_alert_read: Alarm gelesen
+      watchlist_changed: Beobachtungsliste geändert
+      watchlist_created: Eintrag zur Beobachtungsliste hinzugefügt
+      watchlist_deleted: Eintrag der Beobachtungsliste gelöscht
+      watchlist_reviewed: Eintrag der Beobachtungsliste überprüft
+      watchlist_share_consulted: Geteilte Liste eingesehen
+      watchlist_updated: Eintrag der Beobachtungsliste geändert
+      watchlist_viewed: Beobachtungsliste eingesehen
+      webhook_created: Webhook hinzugefügt
+      webhook_deleted: Webhook entfernt
+      webhook_failed: Webhook-Zustellung fehlgeschlagen
+      webhook_updated: Webhook geändert
+      wifi_failed: WLAN-Zugang fehlgeschlagen
+      wifi_issued: WLAN-Zugang ausgestellt
+      wifi_purged: WLAN-Zugang bereinigt
+      wifi_revoked: WLAN-Zugang entzogen
+    invalid_date: 'Ungültiges Datum: Das Jahr muss 4 Ziffern haben.'
+    no_point: Ohne Sammelplatz
+    subjects:
+      api_token: API-Token
+      audit_anchor: Protokollanker
+      audit_event: Protokolleintrag
+      badge: Badge
+      check_in: Durchgang
+      contractor_stat: Stunden der Dienstleister
+      daily_stat: Tagesstatistik
+      email_template: E-Mail-Vorlage
+      employee_presence: Anwesenheit einer mitarbeitenden Person
+      employee_qr_code: Persönlicher QR-Code
+      evacuation: Evakuierung
+      evacuation_sms: Evakuierungs-SMS
+      evacuation_staff: Gemeldete mitarbeitende Person (Stand der Evakuierung)
+      export_link: Exportlink
+      form_field: Formularfeld
+      group_role_mapping: Zuordnung Gruppe → Rolle
+      inbound_invitation: Empfangene Outlook-Einladung
+      journey_version: Version des Ablaufs
+      kiosk: Kiosk
+      kiosk_layout: Layout des Tablets
+      kiosk_release: Tablet-Version
+      kiosk_remote_session: Fernsitzung eines Kiosks
+      notification: Versand
+      notification_preference: Benachrichtigungseinstellung
+      parcel: Paket
+      policy: Regelwerk
+      retention_rule: Aufbewahrungsregel
+      rich_text_asset: Bild eines formatierten Textes
+      role: Rolle
+      role_assignment: Rollenzuweisung
+      roll_call_mark: Markierung beim Appell
+      scheduled_export: Geplanter Export
+      session: Sitzung
+      signature: Unterschrift
+      site: Standort
+      site_staff: Gemeldete mitarbeitende Person
+      site_tenant: Firma eines Standorts
+      sms_credit: SMS-Guthaben
+      sso_domain: Domain der Einmalanmeldung
+      sso_identity: Identität der Einmalanmeldung
+      sso_provider: Anbieter der Einmalanmeldung
+      task: Aufgabe
+      tenant: Firma
+      user: Konto
+      visit: Besuch
+      visit_link: Besuchslink
+      visit_visitor: Besuchsperson eines Besuchs
+      visitor: Besuchsperson
+      visitor_correction: Korrekturen des Besuchers
+      visitor_document: Dokument der Besuchsperson
+      visitor_search_token: Suchtoken des Adressbuchs
+      visitor_type: Besuchsart
+      watchlist_alert: Alarm der Beobachtungsliste
+      watchlist_entry: Eintrag der Beobachtungsliste
+      webhook_delivery: Webhook-Zustellung
+      webhook_endpoint: Webhook
+      wifi_credential: WLAN-Zugang
+  date:
+    formats:
+      long: "%-d. %B %Y"
+      short: "%-d. %b"
+  demo:
+    banner: DEMONSTRATION — fiktive Daten
+  demo_sms:
+    at: 'Zeit: %{time} (%{zone})'
+    body: 'Text der SMS:'
+    note: 'Demo: Diese SMS wird per E-Mail zugestellt.'
+    recipient: 'Vorgesehener SMS-Empfänger: %{number}'
+    relay:
+      kind: 'Art: %{kind}'
+      see_app: Der genaue SMS-Text ist in Arc Seuil unter Versand (SMS anzeigen) zu
+        lesen.
+      templates:
+        evacuation: Evakuierung (Alarm oder Übung)
+        visit_reminder: Besuchserinnerung
+        wifi: Gäste-WLAN-Zugang
+    subject: SMS (Demo) — %{text}
+  emergency_pdf:
+    badge: Badge-Nr.
+    declared: am Standort gemeldet
+    drill_banner: ÜBUNG — KEIN ECHTER ALARM
+    employee: Mitarbeiter/in
+    group: "%{name} (Gruppe von %{count} Personen)"
+    headers:
+    - Gesellschaft
+    - Person
+    - Firma
+    - Gastgeber
+    - Ankunft
+    - Status
+    left: Gegangen um %{time}
+    missing: Nicht gefunden
+    phone_kiosk: "%{number} (am Tablet erfasst)"
+    phone_link: "%{number} (über den Link angegeben)"
+    real_banner: EVAKUIERUNG LÄUFT
+    safe: In Sicherheit (%{point})
+    started: Evakuierung ausgelöst am %{time}.
+    title: Notfallliste
+  errors:
+    messages:
+      accepted: muss akzeptiert werden
+      acts_as_tenant:
+        association_invalid: gehört nicht zur aktuellen Organisation
+        tenant_mismatch: gehört nicht zur aktuellen Organisation
+      blank: muss ausgefüllt werden
+      empty: muss ausgefüllt werden
+      inclusion: ist kein gültiger Wert
+      taken: ist bereits vergeben
+  evacuation_report:
+    duration_minutes: "%{minutes} Min. %{seconds} s"
+    duration_seconds: "%{seconds} s"
+    headers:
+    - Nicht erfasste Person
+    - Firma
+    - Gastgeber
+    - Ankunft
+    no_point: Ohne Sammelplatz
+    points: 'Nach Sammelplatz: %{list}'
+    summary: 'Dauer: %{duration}. Anwesend: %{people}; in Sicherheit: %{safe}; gegangen:
+      %{left}; nicht erfasst: %{missing} (davon %{others} anderer Organisationen des
+      Standorts, nur in deren Bericht namentlich).'
+    title: Evakuierungsbericht
+  exports:
+    audit:
+      headers:
+      - Datum
+      - Konto
+      - Aktion
+      - Objekt
+      - Vorher
+      - Nachher
+      - IP-Adresse
+      - Aktion (Bezeichnung)
+      - Objekt (Bezeichnung)
+      - Zeitstempel (ISO 8601)
+    contractor_hours:
+      headers:
+      - Firma
+      - Tag
+      - Besuche
+      - Personen
+      - Stunden
+      - Ohne erfassten Weggang
+    count:
+      one: "%{count} Person"
+      other: "%{count} Personen"
+    empty: Niemand vor Ort.
+    missing_glyphs: "« ? »: Zeichen, das die Schrift nicht enthält; der genaue Name
+      steht in Arc Seuil (Bildschirm Notfall)."
+    page: Seite <page> / <total>
+    presence:
+      badge: Badge-Nr.
+      filename: anwesende
+      headers:
+      - Gesellschaft
+      - Besucher
+      - Firma
+      - Gastgeber
+      - Typ
+      - Ankunft
+      title: Anwesende vor Ort
+    statistics:
+      headers:
+      - Tag
+      - Standort
+      - Besuchertyp
+      - Gastgeber
+      - Firma
+      - Besuche
+      - Abgesagt
+      - Nicht erschienen
+      - Ankünfte
+      - Vorangemeldete Ankünfte
+      - Am Kiosk
+      - Am Empfang
+      - Regelung erforderlich
+      - Regelung unterschrieben
+      - Gesamtdauer der beendeten Besuche (Min.)
+      - Beendete Besuche
+  guest:
+    expired:
+      back: Zur Startseite
+      lead: Dieser Link ist nicht mehr gültig. Wenn Sie eine neuere E-Mail erhalten
+        haben (Erinnerung am Vortag, geänderter Besuch), verwenden Sie deren Link;
+        sonst wenden Sie sich an die Person, die Sie eingeladen hat.
+      title: Link abgelaufen
+    javascript_required: Diese Seite benötigt JavaScript.
+    privacy:
+      default: "%{tenant} erfasst Ihren Besuch (Identität, Ankunfts- und Abgangszeit,
+        besuchte Person) für die Sicherheit des Standorts und die Evakuierungsliste.
+        Diese Daten werden für die von %{tenant} festgelegte Dauer aufbewahrt und
+        danach gelöscht. Für Auskunft oder Löschung wenden Sie sich an den Empfang."
+      title: Datenschutz — %{tenant}
+    replaced:
+      lead: 'Dieser Link wurde ersetzt: Verwenden Sie den Link aus Ihrer letzten E-Mail
+        von %{tenant}.'
+      title: Link ersetzt
+    sms:
+      invalid_phone: Geben Sie eine gültige Mobilnummer an (vom Unternehmen erlaubtes
+        Land).
+    title: Ihr Besuch
+  helpers:
+    submit:
+      create: "%{model} erstellen"
+  host_mailer:
+    approval_requested:
+      action: 'Genehmigen oder ablehnen:'
+      body: "%{host} plant einen Besuch in %{site} am %{time} (%{count} Besuchende).
+        Es wurde noch keine Einladung versendet: sie wartet auf Ihre Genehmigung."
+      subject: 'Besuch zu genehmigen: %{host}, %{date}'
+    visit_approved:
+      body: Ihr für %{time} in %{site} geplanter Besuch wurde genehmigt; die Einladung
+        wurde versandt (%{count} Besuchende).
+      subject: 'Besuch genehmigt: %{date}'
+    visit_refused:
+      body: Ihr Besuch in %{site} am %{time} wurde nicht genehmigt. Den Besuchenden
+        wurde keine Einladung gesendet.
+      subject: 'Besuch abgelehnt: %{date}'
+    visitor_arrived:
+      body: "%{visitor} hat sich soeben am Empfang von %{site} angemeldet (%{time})."
+      company: 'Firma: %{company}'
+      entrance: 'Eingang: %{entrance}'
+      greeting: Guten Tag,
+      participants:
+        one: Gruppe mit %{count} Person.
+        other: 'Gruppe mit %{count} Personen (verantwortlich: die oben genannte Person).'
+      subject: 'Ihr Besuch ist eingetroffen: %{visitor} (%{company})'
+      subject_no_company: 'Ihr Besuch ist eingetroffen: %{visitor}'
+      visitors:
+        one: Besuch mit %{count} Person.
+        other: Besuch mit %{count} Personen.
+      waiting_area: 'Wartebereich: %{place}'
+    visitor_cancelled:
+      body: "%{visitor} hat den für %{time} in %{site} geplanten Besuch über den Link
+        der Einladung abgesagt."
+      others: Der Besuch bleibt für die anderen Besuchenden geplant.
+      subject: 'Besuch von der eingeladenen Person abgesagt: %{visitor}, %{date}'
+      whole: 'Der Besuch ist abgesagt: niemand wird mehr erwartet.'
+    visitor_overstay:
+      action: Ist die Person gegangen, melden Sie bitte ihren Austritt am Empfang;
+        sonst informieren Sie den Empfang.
+      body: "%{visitor} ist am Standort %{site} noch angemeldet: Das Ende des Besuchs
+        war für %{time} vorgesehen."
+      subject: Besuch nach der vorgesehenen Zeit noch vor Ort (%{site})
+  intranet:
+    default_title: Besuch von %{company}
+  journey:
+    check: 'Ablauf «%{type}»: %{message}'
+    errors:
+      answer_before_form: Eine Verzweigung nach einer Antwort muss nach dem Schritt
+        Formular kommen.
+      branch_duplicate_value: Zwei Wege derselben Verzweigung haben denselben Wert.
+      branch_else: Jede Verzweigung braucht mindestens einen Weg und einen Weg «sonst».
+      condition: Die Bedingung einer Verzweigung ist unvollständig.
+      cycle: Der Ablauf führt auf sich selbst zurück.
+      document_too_large: Der Ablauf ist zu gross (höchstens %{max} Bytes).
+      duplicate_id: Zwei Schritte haben dieselbe Kennung.
+      end_count: Der Ablauf muss genau ein Ende haben.
+      field_kind: Die gewählte Frage kann keine Verzweigung steuern (nur Ja/Nein oder
+        Liste).
+      identity_first: Der Schritt Identität muss der erste sein.
+      malformed: Der Ablauf ist fehlerhaft.
+      required_step: Jeder Weg muss den Schritt «%{step}» enthalten.
+      settings_too_large: Die Einstellungen eines Schritts sind zu gross (höchstens
+        %{max} Bytes).
+      start_count: Der Ablauf muss genau einen Anfang haben.
+      step_exits: Ein Schritt hat nicht genau eine Fortsetzung.
+      step_repeated: Der Schritt «%{step}» kommt auf einem Weg zweimal vor.
+      summary_last: Die Zusammenfassung muss der letzte Schritt sein.
+      too_many_branches: Zu viele Verzweigungen (höchstens %{max}).
+      too_many_edges: Zu viele Verbindungen (höchstens %{max}).
+      too_many_nodes: Zu viele Schritte (höchstens %{max}).
+      unknown_field: Eine Verzweigung nennt eine Frage, die es nicht mehr gibt.
+      unknown_kind: Unbekanntes Element des Ablaufs.
+      unknown_node: Eine Verbindung nennt einen fehlenden Schritt.
+      unknown_step: Unbekannter Schritt.
+      unreachable: Ein Schritt ist nicht erreichbar oder führt nicht zum Ende.
+      value: Ein Weg einer Verzweigung nennt einen Wert, den es nicht gibt.
+      version: Unbekannte Version des Ablaufformats.
+      when_outside_branch: Eine Bedingung steht ausserhalb einer Verzweigung.
+    steps:
+      form: Formular
+      host: Gastgeber
+      identity: Identität
+      photo: Foto
+      policy: Zu unterzeichnendes Dokument
+      safety: Sicherheitshinweise
+      summary: Zusammenfassung
+      tasks: Sicherheitspunkte
+  kiosk:
+    activation:
+      code: Aktivierungscode
+      done: Tablet „%{name}“ aktiviert.
+      expired_page: Die Seite war abgelaufen. Geben Sie den Code erneut ein.
+      hint: 'Den Code erzeugen Sie im Backoffice: Start, Bereich „Kioske“, Schaltfläche
+        „Code erzeugen“. Er gilt einmal und 15 Minuten lang.'
+      invalid: Ungültiger oder abgelaufener Code.
+      lead: Geben Sie den Aktivierungscode Ihres Administrators ein.
+      submit: Aktivieren
+      throttled: Zu viele Versuche. Warten Sie eine Minute und geben Sie den Code
+        dann erneut ein.
+      title: Dieses Tablet aktivieren
+      visitor: Sie sind zu Besuch?
+    degraded: Bitte wenden Sie sich an den Empfang.
+    forms:
+      blank: Bitte ausfüllen.
+      invalid: Ungültiger Wert.
+      too_long: Höchstens %{count} Zeichen.
+    greeting:
+      goodbye: Auf Wiedersehen %{name}
+      hello: Guten Tag %{name}
+    photo:
+      consent: Ich bin einverstanden, dass %{entity} mein Foto für meinen Ausweis
+        und den Empfang aufnimmt. Es wird %{days} Tage aufbewahrt und dann gelöscht;
+        es wird nie per E-Mail versendet.
+      invalid: Das Foto konnte nicht gespeichert werden; nehmen Sie es erneut auf
+        oder fahren Sie ohne Foto fort.
+    policies:
+      changed: Die Ordnung wurde soeben aktualisiert; bitte lesen Sie sie erneut.
+      signature_required: Bitte unterschreiben Sie im Feld.
+    safety:
+      required: Bitte lesen oder sehen Sie die Sicherheitsanweisungen bis zum Ende.
+    title: Empfang
+  kiosk_layout:
+    problems:
+      block_id: Ungültige Blockkennung.
+      blocks: Die Blockliste ist ungültig.
+      color: 'Ungültige Farbe (%{a}): Format #RRGGBB.'
+      contrast: 'Kontrast ungenügend (%{a}): wählen Sie eine konforme Farbe.'
+      duplicate_id: Zwei Blöcke haben dieselbe Kennung.
+      keys: Das Dokument enthält einen unbekannten Schlüssel (%{a}).
+      kind: Unbekannter Blocktyp (%{a}).
+      layout: Ungültige Vorlage im Format %{a}.
+      missing_required: 'Pflichtblock fehlt im Format %{a}: %{b}.'
+      orientations: Quer- und Hochformat sind beide erforderlich.
+      other: Ungültiges Layout (%{code}).
+      placed_twice: Ein Block ist im Format %{a} doppelt platziert.
+      props: Ungültige Einstellung im Block %{a}.
+      schema: Unbekannte Dokumentversion.
+      single: Der Block « %{a} » darf nur einmal vorkommen.
+      text: Ungültiger Text im Block %{a}.
+      text_length: Text im Block %{a} zu lang (höchstens %{b} Zeichen).
+      text_locale: Unbekannte Textsprache im Block %{a}.
+      theme: Ungültiges Design.
+      too_many_blocks: Zu viele Blöcke (höchstens %{a}).
+      unknown_block: Unbekannter Block im Format %{a} platziert (%{b}).
+      zone: Unbekannte oder ungültige Zone im Format %{a} (%{b}).
+      zone_full: Zone %{b} im Format %{a} voll (höchstens %{c} Blöcke).
+    problems_more:
+      one: Und %{count} weiteres Problem.
+      other: Und %{count} weitere Probleme.
+  kiosk_publication:
+    part_failed: 'Der Teil „%{part}“ konnte nicht gelesen werden: Die Veröffentlichung
+      wartet auf seine Korrektur.'
+  kiosk_tasks:
+    required: Alle Pflichtaufgaben müssen bestätigt werden. Bitte wenden Sie sich
+      an den Empfang.
+  labels:
+    departure: Diesen QR-Code beim Gehen am Kiosk scannen
+    host: 'Gastgeber: %{name}'
+    preview_company: Beispiel AG
+    preview_name: Marie Beispiel
+    preview_photo: Foto
+  language_name: Deutsch
+  mail:
+    label_separator: ": "
+  paper_register:
+    date_line: 'Datum: ____ / ____ / ________      Blatt Nr. ______      Geführt von:
+      ______________________________'
+    footer: 'Ausgefülltes Blatt = Personendaten: unter Verschluss aufbewahren, nach
+      der Störung dem Empfang übergeben und nach %{days} Tagen vernichten (Aufbewahrungsdauer
+      der Besuche der Organisation).'
+    headers:
+    - Ankunft
+    - Name, Vorname
+    - Firma
+    - Besuchte Person
+    - Badge Nr.
+    - Hausordnung gelesen und akzeptiert (Unterschrift)
+    - Abgang
+    instructions:
+    - Nur verwenden, wenn Arc Seuil nicht verfügbar ist (Kiosk und Empfang). Eine
+      Zeile pro Besucher, gut lesbar.
+    - Die gedruckte Hausordnung vor der Unterschrift zum Lesen übergeben; Badge-Nummer
+      und Abgangszeit bei der Badge-Rückgabe notieren.
+    - 'Bei einer Evakuierung ist dieses Blatt die Liste der anwesenden Personen: zum
+      Sammelplatz mitnehmen.'
+    missing_glyphs: "„?“ = Zeichen, das die Schrift nicht enthält; der genaue Name
+      der Organisation und des Standorts steht in Arc Seuil."
+    title: Notfall-Besucherregister
+  parcel_mailer:
+    action: Bitte holen Sie es am Empfang ab.
+    greeting: Guten Tag %{name},
+    host_missing: "%{name} hat keine E-Mail-Adresse: Diese Nachricht geht an den Empfang,
+      bitte informieren Sie die Person."
+    parcel_received:
+      body: Ein Paket (%{carrier}) ist am %{time} für Sie am Empfang des Standorts
+        %{site} eingetroffen.
+      subject: Ein Paket wartet am Empfang auf Sie (%{site})
+    parcel_reminder:
+      body: 'Erinnerung: Ein am %{time} eingegangenes Paket (%{carrier}) wartet noch
+        am Empfang des Standorts %{site} auf Sie.'
+      subject: 'Erinnerung: Ein Paket wartet am Empfang auf Sie (%{site})'
+    where: 'Abholort: %{place}'
+  policies:
+    pdf:
+      version: Version %{version} — Unterschrift %{days} Tage gültig
+  reception_mailer:
+    auto_departures:
+      action: Das Register kennzeichnet sie als « automatische Abmeldung »; prüfen
+        Sie, dass niemand mehr vor Ort ist.
+      body: "%{count} Besuchende, die am Standort %{site} noch anwesend waren, wurden
+        am %{day} um %{time} automatisch abgemeldet."
+      greeting: Guten Tag,
+      link: Register öffnen
+      subject: Arc Seuil — automatische Abmeldungen am Abend (%{site})
+  security_mailer:
+    watchlist_alert:
+      action: Öffnen Sie „Beobachtungsliste“ in Arc Seuil, um die Warnung aufzuheben
+        oder zu bestätigen. Diese Nachricht enthält absichtlich keinen Namen.
+      banned: Mindestens eine betrifft eine gesperrte Person; ihr automatischer Badge
+        wird zurückgehalten.
+      body: 'Neue Warnungen der Beobachtungsliste zur Prüfung: %{count}.'
+      greeting: Guten Tag,
+      subject: Arc Seuil — Sicherheitswarnung zu prüfen
+      uncheckable_arrival: Der Name einer eingetroffenen Person konnte nicht mit der
+        Liste verglichen werden; automatischer Badge und WLAN-Zugang werden zurückgehalten.
+      uncheckable_visit: Der Name einer erwarteten Person konnte nicht mit der Liste
+        verglichen werden; die Prüfung wird bei der Ankunft wiederholt.
+  seuil:
+    language: Sprache
+    product_name: Arc Seuil
+    tagline: Besucherverwaltung
+  sms:
+    evacuation: 'EVAKUIERUNG: %{site}. Verlassen Sie das Gebäude über den nächsten
+      Ausgang und gehen Sie zum Sammelplatz. Folgen Sie den Anweisungen des Personals.'
+    evacuation_drill: 'ÜBUNG (kein Ernstfall). Evakuierung: %{site}. Verlassen Sie
+      das Gebäude über den nächsten Ausgang und gehen Sie zum Sammelplatz. Folgen
+      Sie den Anweisungen des Personals.'
+    visit_reminder: 'Erinnerung: Ihr Besuch bei %{tenant} ist morgen, %{when}, in
+      %{site} geplant. Melden Sie sich am Empfangstablet.'
+    wifi: 'Gast-WLAN «%{ssid}»: %{code} (gültig bis %{until}).'
+  subject_export_pdf:
+    check_ins: Anwesenheiten
+    corrections: Am Kiosk vorgeschlagene Korrekturen
+    fields:
+      answers: Antworten
+      arrived_at: Ankunft
+      badge_number: Badge-Nummer
+      changes: Korrektur
+      company: Firma
+      confirmed_at: Bestätigt am
+      custom_fields: Eigene Felder
+      date: Datum
+      declared: Am Kiosk angegeben
+      documents: Dokumente
+      email: E-Mail
+      file: Datei
+      first_name: Vorname
+      host: Gastgeber
+      job_title: Funktion
+      label: Aufgabe
+      last_name: Nachname
+      left_at: Abreise
+      opted_in: Zustimmung erteilt
+      origin: Erfasst über
+      phone: Telefon
+      photo: Foto aufgenommen
+      photo_consent_at: Zustimmung zum Foto
+      policy: Regelwerk
+      proposed_at: Vorgeschlagen am
+      purpose: Zweck
+      request: angefordertes Dokument
+      salutation: Anrede
+      signed_at: Unterschrieben am
+      site: Standort
+      sms: SMS
+      sms_reminders_consent_at: Dauerhafte SMS-Zustimmung (Erinnerungen) am
+      sms_reminders_withdrawn_at: Dauerhafte SMS-Zustimmung zurückgezogen am
+      status: Status
+      submitted_at: Übermittelt am
+      type: Besuchertyp
+      uploaded_at: hochgeladen am
+      version: Version
+      via: Über
+      wifi_consent: WLAN-Zustimmung per SMS (dieser Besuch)
+    generated_at: Erstellt am
+    identity: Identität
+    json_reference: Lesbare Kopie des mit diesem Dokument übergebenen JSON-Exports;
+      massgebend ist die JSON-Datei.
+    missing_glyphs: Einige Zeichen können in diesem PDF nicht dargestellt werden und
+      sind durch «?» ersetzt; ihr genauer Wert steht in der JSON-Datei.
+    questionnaires: Fragebögen vor dem Besuch
+    signatures: Unterzeichnete Reglemente
+    tasks: Bestätigte Aufgaben
+    tenant: Einheit
+    title: Über Sie gespeicherte Personendaten
+    values:
+      boolean:
+        'false': nein
+        'true': ja
+      origin:
+        auto: automatisch
+        desk: Empfang
+        kiosk: Kiosk
+        link: Link
+      policy:
+        internal: Hausordnung
+        privacy: Datenschutz
+        safety: Sicherheitshinweise
+      status:
+        arrived: Angekommen
+        cancelled: Abgesagt
+        expected: Erwartet
+        left: Gegangen
+        no_show: Nicht erschienen
+        pending_approval: Genehmigung ausstehend
+      via:
+        desk: Empfang
+        kiosk: Kiosk
+        link: Link
+    visits: Besuche
+  teams:
+    visitor_arrived:
+      body: "%{visitor} hat sich soeben am Empfang von %{site} angemeldet (%{time})."
+      company: 'Firma: %{company}'
+      entrance: 'Eingang: %{entrance}'
+      waiting_area: 'Wartebereich: %{place}'
+  time:
+    formats:
+      long: "%A, %-d. %B %Y, %H:%M Uhr"
+      short: "%-d. %b, %H:%M Uhr"
+  visitor_mailer:
+    calendar:
+      summary: Besuch bei %{tenant} (%{host})
+    cancelled:
+      body: Ihr Besuch bei %{tenant} am %{when} ist abgesagt.
+      greeting: Guten Tag %{name},
+      meeting: Diese Nachricht entfernt den Termin aus Ihrem Kalender.
+      subject: 'Besuch bei %{tenant} abgesagt: %{date}'
+    date_time:
+      day_format: "%A, %-d. %B %Y"
+      joined: "%{day} um %{time} Uhr"
+      time_format: "%H:%M"
+    duration:
+      hours: "%{h} Std."
+      hours_minutes: "%{h} Std. %{m} Min."
+      minutes: "%{m} Min."
+    invitation:
+      access_plan_file: anfahrtsplan
+      attachments: Diese Nachricht ist eine Termineinladung – nehmen Sie sie an, um
+        sie in Ihren Kalender einzutragen. Gegebenenfalls sind die Pläne und die vor
+        dem Besuch zu lesenden Ordnungen beigefügt.
+      body: "%{host} erwartet Sie am %{when} bei %{tenant}."
+      cancel: Verhindert?
+      cancel_link: Meinen Besuch absagen
+      duration: 'Voraussichtliche Dauer: %{duration}'
+      greeting: Guten Tag %{name},
+      intranet_names: Dieser Besuch wird im Intranet von %{tenant} mit den Namen der
+        Besuchenden angekündigt. Wenn Sie das nicht wünschen, antworten Sie der Person,
+        die Sie eingeladen hat.
+      parking_plan_file: parkplan
+      privacy: Wie Ihre Daten verarbeitet werden
+      purpose: 'Zweck: %{purpose}'
+      qr: Zeigen Sie bei Ihrer Ankunft diesen QR-Code am Empfangstablet vor.
+      qr_alt: QR-Code für die Ankunft
+      questionnaire: Bitte beantworten Sie vor Ihrem Besuch den Fragebogen und laden
+        Sie die verlangten Dokumente hoch.
+      questionnaire_link: Antworten und Dokumente hochladen
+      sign: 'Sparen Sie Zeit: Lesen und unterschreiben Sie die Ordnung vor Ihrem Besuch.'
+      sign_link: Ordnung lesen und unterschreiben
+      sms: Möchten Sie die Erinnerung am Vortag und den WLAN-Zugang lieber per SMS
+        erhalten?
+      sms_link: SMS wählen
+      sms_wifi_only: Möchten Sie den WLAN-Zugang lieber per SMS erhalten?
+      subject: Ihr Besuch bei %{tenant} am %{date}
+      tasks: 'Bitte bestätigen Sie vor Ihrem Besuch Ihre Aufgabenliste:'
+      tasks_link: Meine Aufgaben bestätigen
+      wallet: 'Fügen Sie Ihre Einladung Ihrem Telefon hinzu (der Pass trägt denselben
+        QR-Code):'
+      wallet_apple: Apple Wallet
+      wallet_google: Google Wallet
+      wallet_preview: Vorschau des Passes ansehen (Simulation)
+      wallet_simulated: 'Demo: Der Apple-/Google-Wallet-Pass ist SIMULIERT; die Vorschau
+        zeigt seinen Inhalt.'
+      where: 'Ort: %{site}'
+    pending_change:
+      body: 'Ihr Besuch bei %{tenant} wurde geändert; vorgeschlagener neuer Termin:
+        %{when}.'
+      changed: 'Ihr Besuch bei %{tenant}, geplant am %{before}, wurde geändert; neuer
+        Vorschlag: %{after}.'
+      day_format: "%-d. %B"
+      greeting: Guten Tag %{name},
+      moment: "%{day} um %{time}"
+      pending: 'Diese Änderung muss noch bestätigt werden: Die zuvor angekündigte
+        Zeit gilt nicht mehr, und Ihr QR-Code für die Ankunft ist ausgesetzt. Sie
+        erhalten eine Bestätigung per E-Mail mit Ihrem neuen QR-Code.'
+      subject: 'Besuch bei %{tenant} geändert: %{date}'
+      time_format: "%H:%M"
+    reminder:
+      body: 'Erinnerung: %{host} erwartet Sie morgen, am %{when}, bei %{tenant}.'
+      greeting: Guten Tag %{name},
+      qr: Zeigen Sie diesen QR-Code bei Ihrer Ankunft am Kiosk.
+      subject: 'Erinnerung: Ihr Besuch bei %{tenant} morgen, %{date}'
+    updated:
+      body: 'Ihr Besuch bei %{tenant} wurde geändert: %{host} erwartet Sie am %{when}.'
+      greeting: Guten Tag %{name},
+      meeting: 'Diese Nachricht aktualisiert den Termin in Ihrem Kalender: Nehmen
+        Sie sie an, um ihn zu verschieben.'
+      qr: Ihr QR-Code für die Ankunft und die Kalendereinladung sind aktualisiert.
+      subject: 'Besuch bei %{tenant} geändert: %{date}'
+    wifi:
+      body: Willkommen bei %{site}. Hier ist Ihr Zugang zum Gäste-WLAN für die Dauer
+        Ihres Besuchs.
+      code: 'Zugangscode: %{code}'
+      greeting: Guten Tag %{name},
+      password: 'Passwort: %{password}'
+      qr_alt: QR-Code für den WLAN-Zugang
+      qr_hint: Sie können auch den QR-Code mit der Kamera Ihres Telefons scannen.
+      qr_hint_voucher: Scannen Sie den QR-Code, um dem Netzwerk beizutreten, und geben
+        Sie dann diesen Code auf der WLAN-Startseite ein.
+      simulated: 'Demo: Zugangsdaten von einem SIMULIERTEN WLAN-Controller; sie öffnen
+        kein echtes Netz. Gültig bis zum Ende Ihres Besuchs, bei Ihrer Abmeldung entzogen.'
+      ssid: 'Netzwerk: %{ssid}'
+      subject: 'Ihr WLAN-Zugang: %{site}'
+      today: 'Zugang für den %{date} vorgesehen: Die Phrase des Gäste-WLANs wechselt
+        täglich.'
+      until: Gültig bis %{time}
+  visitors:
+    salutations:
+      mr: Herr
+      ms: Frau
+  wallet:
+    address: Adresse
+    description: Besuch bei %{tenant}
+    help: Zeigen Sie diesen QR-Code am Empfangstablet.
+    help_label: Bei der Ankunft
+    preview_simulated: 'SIMULATION — Demo: Es wird kein Pass signiert oder zu Apple
+      Wallet bzw. Google Wallet hinzugefügt. Eine echte Installation benötigt die
+      Zertifikate von Apple und das Ausstellerkonto von Google.'
+    preview_title: Vorschau des Besucherpasses (Simulation)
+    site: Ort
+    when: Datum und Uhrzeit

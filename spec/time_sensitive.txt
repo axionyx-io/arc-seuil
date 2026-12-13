@@ -1,0 +1,30 @@
+# Passe CIBLÉE « dépend de maintenant » de bin/ci : ces specs sont rejouées avec
+# l'horloge GLOBALE de la suite (SEUIL_SPEC_NOW, spec/support/global_clock.rb) à 23:55 puis 00:05, heure de Zurich, une
+# nuit future (premier mardi à 30 jours ou plus, jamais un changement d'heure) ; serveur ET Date de la page.
+#   bin/time-sensitive-pass              # cette liste, aux deux heures (étape de bin/ci, ≤ 10 min sur machine calme)
+#   bin/time-sensitive-pass --full       # liste complète spec/time_sensitive_full.txt, à la main (≈ 440 exemples)
+# Une spec qui rougit ici suppose une heure (elle pose alors SA propre heure : :midday, travel_to) ou montre un défaut du
+# produit visible à minuit. Une ligne = un fichier ; « # » commence un commentaire (justification de chaque ligne).
+
+spec/lib/seuil/spec_clock_spec.rb                    # le mécanisme lui-même : serveur et page à l'instant donné
+spec/seuil/seeds/showcase_any_hour_spec.rb           # showcase posé à toute heure (18:00, 22:30, 23:59, 00:05…), relancé 1 h après
+spec/seuil/seeds/showcase_hourly_spec.rb             # journée fictive qui avance d'heure en heure
+spec/seuil/seeds/showcase_annuaire_spec.rb           # installation complète : rouge à 23:55 sur f2841318 (durée 0 le soir)
+spec/seuil/seeds/demo_spec.rb                        # seeds de démonstration relançables chaque jour
+spec/services/auto_checkout_spec.rb                  # départ automatique à l'heure réglée du site (REC-08)
+spec/services/no_shows_spec.rb                       # « absent » une fois la journée du site finie, jamais le jour même (REC-01)
+spec/requests/app/registry_auto_departures_spec.rb   # registre : départs automatiques du soir
+spec/requests/app/late_status_spec.rb                # retard jugé à l'heure du serveur
+spec/services/visit_reminder_spec.rb                 # rappel de visite (veille, jour même)
+spec/requests/app/emergency_offline_audit_spec.rb    # copie d'urgence hors ligne : échéance et journal
+spec/requests/app/offline_marker_cookie_spec.rb      # marqueur hors ligne : durée de vie du cookie
+spec/system/reception/emergency_offline_spec.rb      # copie hors ligne : fin de journée du site, passage de minuit
+spec/system/reception/emergency_offline_key_spec.rb  # clé de la copie hors ligne liée à la session
+spec/system/kiosk/preannounced_timing_spec.rb        # minutage de la borne : visite pré-annoncée trop tôt / à l'heure / en retard
+spec/system/parcours/kiosk_inactivity_spec.rb        # minuterie d'inactivité de la borne (60 s)
+spec/services/demo_date_shift_spec.rb:255           # recalage du jeu gelé : visiteuse de la liste d'urgence gardée sur site (09h30, 12h00, 17h00) ; le reste du recalage en --full
+spec/requests/app/cross_tenant_read_journal_spec.rb  # journal dédoublonné : « autre jour du registre » à travers minuit (CI eaae95c4)
+spec/system/home_next_spec.rb                        # :midday + connexion par l'écran autour de minuit (CI eaae95c4)
+spec/requests/app/audit_events_local_day_spec.rb     # Journal : jours du fuseau du site, 00:30 en hiver et 01:30 en été (contrôle final du 28/11)
+spec/requests/app/audit_events_spec.rb               # export du Journal : « aujourd'hui » pris dans le fuseau du site autour de minuit
+spec/requests/app/z3_local_day_bounds_spec.rb     # bornes de jour au fuseau du site à 00:30 (hiver) et 01:30 (été) : visites, statistiques, aperçu, intranet

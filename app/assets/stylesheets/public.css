@@ -1,0 +1,228 @@
+/* Arc Seuil — kiosque (body.kiosk) et lien visiteur (body.guest) dans le langage visuel de bobine (ADR-0027, étape 3).
+   Jetons : backoffice.css (clair et sombre). La couleur de l'ENTITÉ (ADM-06, posée en --primary par KioskFrame et par
+   la page du lien) tient lieu d'accent : boutons principaux, bandeau d'accueil ; le texte posé dessus (--on-primary)
+   est choisi par calcul de contraste (blanc ou encre), quelle que soit la couleur. Kiosque : suit le réglage de la
+   tablette, sans bascule ; texte ≥ 18 px et cibles ≥ 44 px (CDC §7.5, vérifiés par le parcours iPad). */
+body.kiosk, body.guest {
+  margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); line-height: 1.45;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; overflow-wrap: break-word;
+}
+body.kiosk { font-size: 18px; }
+body.guest { font-size: 17px; }
+:is(body.kiosk, body.guest) :is(h1, h2, h3, h4) { font-family: var(--font-title); font-weight: 700; color: var(--title); line-height: 1.2; letter-spacing: .01em; }
+:is(body.kiosk, body.guest) :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+:is(body.kiosk, body.guest) .muted, body.kiosk :is(.kiosk-hint, .kiosk-muted) { color: var(--muted); }
+:is(body.kiosk, body.guest) .kiosk-screen, :is(body.kiosk, body.guest) .guest-shell {
+  --accent: var(--primary); --on-accent: var(--on-primary, #FFFFFF); --accent-hover: var(--primary);
+}
+/* Variantes de la couleur de marque (V2-17, part « appearance ») : posées par KioskFrame seulement quand une mise en page
+   est publiée. Le bandeau garde la couleur telle quelle ; le bouton sur la carte prend la variante de l'usage. */
+body.kiosk .kiosk-screen--variants { --accent: var(--primary-light); --on-accent: var(--on-primary-light); --accent-hover: var(--primary-light); }
+html[data-theme="dark"] body.kiosk .kiosk-screen--variants { --accent: var(--primary-dark); --on-accent: var(--on-primary-dark); --accent-hover: var(--primary-dark); }
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) body.kiosk .kiosk-screen--variants { --accent: var(--primary-dark); --on-accent: var(--on-primary-dark); --accent-hover: var(--primary-dark); }
+}
+:is(body.kiosk, body.guest) a, :is(body.kiosk, body.guest) .link { color: var(--title); }
+:is(body.kiosk, body.guest) .link { background: none; border: 0; text-decoration: underline; cursor: pointer; font: inherit; min-height: 44px; min-width: 44px; padding: 0 .75rem; }
+
+/* Boutons : pilules (bobine) ; principal = couleur de l'entité, secondaire = contour. */
+:is(body.kiosk, body.guest) .button, :is(body.kiosk, body.guest) button.button, :is(body.kiosk, body.guest) input[type="submit"].button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; min-width: 44px;
+  padding: 12px 24px; border-radius: 999px; border: 2px solid var(--accent); background: var(--accent); color: var(--on-accent);
+  font-family: var(--font-title); font-weight: 700; font-size: 1.1rem; letter-spacing: .02em; cursor: pointer; text-decoration: none;
+}
+:is(body.kiosk, body.guest) .button:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Champs */
+:is(body.kiosk, body.guest) .field { display: grid; gap: 6px; margin-bottom: 16px; }
+:is(body.kiosk, body.guest) label { color: var(--text); }
+:is(body.kiosk, body.guest) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]), select, textarea) {
+  font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+  min-height: 56px; padding: 10px 16px; font-size: 1.2rem;
+}
+:is(body.kiosk, body.guest) input[type="checkbox"] { width: 28px; height: 28px; accent-color: var(--accent); flex: none; }
+:is(body.kiosk, body.guest) .check { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 8px 0; color: var(--text); }
+
+/* Messages */
+:is(body.kiosk, body.guest) .flash { margin: 0 0 12px; padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border); color: var(--text); }
+:is(body.kiosk, body.guest) .flash--notice { background: var(--ok-bg); border-color: var(--ok); }
+:is(body.kiosk, body.guest) .flash--alert { background: var(--alert-bg); border-color: var(--alert); }
+body.kiosk > .flash { position: fixed; top: 0; left: 0; right: 0; z-index: 20; margin: 0; border-radius: 0; background: var(--surface); }
+body.kiosk > .flash--notice { background: var(--ok-bg); }
+
+/* ---- Kiosque */
+body.kiosk .kiosk-screen {
+  min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; background: var(--bg); padding: 0; font-size: 1.125rem;
+}
+body.kiosk .kiosk-screen--background { background: var(--kiosk-background) center / cover no-repeat, var(--bg); }
+/* Bandeau d'accueil aux couleurs de l'entité : logo, titre de l'écran, nom de l'entité, langues. */
+body.kiosk .kiosk-screen__header {
+  background: var(--primary); color: var(--on-primary, #FFFFFF); text-align: center; padding: 28px 32px 64px;
+  display: grid; justify-items: center; gap: 8px;
+}
+body.kiosk .kiosk-screen__header h1 { color: inherit; font-size: 2.4rem; margin: 0; }
+body.kiosk .kiosk-screen__tenant { margin: 0; font-family: var(--font-title); font-size: 1.25rem; letter-spacing: .04em; opacity: .92; }
+body.kiosk .kiosk-logo { max-height: 88px; max-width: 60%; display: block; margin: 0 auto 4px; }
+body.kiosk .lang { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+body.kiosk .lang__button {
+  min-height: 48px; min-width: 44px; padding: 8px 20px; border-radius: 999px; border: 2px solid currentColor;
+  background: transparent; color: inherit; font-family: var(--font-title); font-weight: 700; font-size: 1.125rem; cursor: pointer;
+}
+body.kiosk .lang__button--active { background: var(--on-primary, #FFFFFF); color: var(--primary); border-color: var(--on-primary, #FFFFFF); }
+/* Carte des choix, posée à cheval sur le bandeau. */
+body.kiosk .kiosk-choices {
+  align-self: start; justify-self: center; width: min(calc(100% - 32px), 40rem); margin-top: -40px; display: grid; gap: 16px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 20px; padding: 32px;
+  box-shadow: var(--shadow);
+}
+body.kiosk .kiosk-choices h2 { font-size: 1.6rem; margin: 0 0 4px; }
+body.kiosk .kiosk-choice {
+  min-height: 76px; width: 100%; padding: 12px 24px; border-radius: 999px; border: 2px solid var(--border); background: var(--surface);
+  color: var(--title); font-family: var(--font-title); font-weight: 700; font-size: 1.4rem; letter-spacing: .01em; cursor: pointer;
+}
+body.kiosk .kiosk-choice:disabled { opacity: .5; cursor: not-allowed; }
+body.kiosk .kiosk-choice--primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+body.kiosk .kiosk-screen__footer { text-align: center; color: var(--muted); padding: 24px; }
+body.kiosk .kiosk-site { margin: 0; font-family: var(--font-title); letter-spacing: .04em; }
+/* Image de fond (ADM-06) : le pied de page porte son propre fond opaque, son contraste ne dépend plus de l'image (audit
+   neutre du 26/11 : pied de page gris posé sur l'image). */
+body.kiosk .kiosk-screen--background .kiosk-screen__footer :is(.kiosk-site, .kiosk-degraded) {
+  display: inline-block; padding: 6px 16px; border-radius: 999px; background: var(--surface); color: var(--text);
+}
+body.kiosk .kiosk-degraded { color: var(--alert-ink); font-weight: 700; font-size: 1.3rem; margin: 0 0 8px; }
+body.kiosk .kiosk-error { color: var(--alert-ink); font-weight: 700; margin: 4px 0 0; }
+body.kiosk .kiosk-lead { font-family: var(--font-title); font-size: 1.5rem; font-weight: 700; color: var(--title); }
+body.kiosk .kiosk-farewell { font-family: var(--font-title); font-size: 1.4rem; font-weight: 700; text-align: center; color: var(--title); }
+body.kiosk .kiosk-instructions { white-space: pre-line; }
+body.kiosk .kiosk-form { display: grid; gap: 8px; }
+body.kiosk .kiosk-field :is(input, select) { min-height: 60px; font-size: 1.25rem; }
+/* Oui/non obligatoire (ADM-05 ; audit neutre du 26/11) : deux choix côte à côte, cibles ≥ 44 px. */
+:is(body.kiosk, body.guest) fieldset:is(.kiosk-yes-no, .yes-no) { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; }
+:is(body.kiosk, body.guest) fieldset:is(.kiosk-yes-no, .yes-no) legend { width: 100%; padding: 0; margin-bottom: 8px; }
+:is(body.kiosk, body.guest) fieldset:is(.kiosk-yes-no, .yes-no) .check { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+body.kiosk .kiosk-yes-no input[type="radio"] { min-height: 0; width: 28px; height: 28px; }
+body.kiosk .kiosk-results { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+body.kiosk .kiosk-preview-banner {
+  position: sticky; top: 0; z-index: 10; margin: 0; padding: 10px 16px; text-align: center; font-weight: 700;
+  background: var(--maybe-solid); color: var(--on-maybe-solid);
+}
+body.kiosk .kiosk-activation {
+  max-width: 32rem; margin: 10vh auto; padding: 32px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px; box-shadow: var(--shadow);
+}
+body.kiosk .kiosk-help { color: var(--muted); }
+/* Règlement, signature, QR */
+:is(body.kiosk, body.guest) .policy-scroll, :is(body.kiosk, body.guest) .policy {
+  border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; background: var(--surface-2); color: var(--text);
+}
+body.kiosk .policy-scroll { max-height: 40vh; overflow-y: auto; }
+/* Règlement dans sa zone défilante : un seul cadre (pas de cadre dans le cadre). */
+:is(body.kiosk, body.guest) .policy-scroll .policy { border: 0; padding: 0; background: transparent; }
+body.kiosk .policy-fallback { margin: 0 0 .5rem; padding: 6px 10px; border-left: 4px solid #b54708; background: #fffaeb; color: #4e1d09; font-size: 18px; }
+:is(body.kiosk, body.guest) .policy-scroll .policy + .policy { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+:is(body.kiosk, body.guest) .policy h3 { margin-top: 0; }
+:is(body.kiosk, body.guest) .policy-end { height: 1px; }
+:is(body.kiosk, body.guest) .signature { display: grid; gap: 4px; }
+/* La signature reste encre sombre sur fond blanc, quel que soit le thème (image enregistrée telle quelle). */
+:is(body.kiosk, body.guest) .signature__canvas { width: 100%; height: 180px; border: 2px dashed var(--accent); border-radius: 12px; background: #FFFFFF; touch-action: none; }
+body.kiosk .kiosk-qr { display: grid; justify-items: center; margin: 16px 0; }
+body.kiosk .kiosk-qr img { width: 180px; height: 180px; background: #FFFFFF; padding: 8px; border-radius: 12px; }
+body.kiosk .kiosk-qr figcaption { color: var(--muted); text-align: center; }
+body.kiosk .qr-scanner { display: grid; justify-items: center; gap: 8px; }
+body.kiosk .qr-scanner__video { width: min(100%, 360px); aspect-ratio: 4 / 3; background: #0B1220; border-radius: 12px; object-fit: cover; }
+/* Cadre de visée du QR (T17) : dessiné ici, jamais par un attribut style de la bibliothèque (CSP). */
+body.kiosk .qr-scanner__frame { position: relative; width: min(100%, 360px); }
+body.kiosk .qr-scanner__frame .qr-scanner__video { width: 100%; display: block; }
+body.kiosk .qr-scanner__frame::after { content: ""; position: absolute; inset: 15% 22%; border: 4px solid #E9B213; border-radius: 12px; pointer-events: none; }
+/* Tâches de l'intervenant (VIS-11) */
+body.kiosk .kiosk-tasks { list-style: none; padding: 0; margin: 16px 0; display: grid; gap: 12px; }
+body.kiosk .kiosk-check {
+  display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 12px 16px; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--surface-2); color: var(--text); font-size: 1.15rem;
+}
+body.kiosk .kiosk-check input { width: 32px; height: 32px; }
+body.kiosk .kiosk-required { margin-left: auto; font-size: 1.125rem; color: var(--alert-ink); font-weight: 700; }
+/* Information RGPD (RGPD-03) */
+body.kiosk .kiosk-privacy { margin-top: 8px; }
+body.kiosk .kiosk-privacy__toggle {
+  min-height: 48px; padding: 8px 16px; font: inherit; font-size: 1.125rem; background: none; border: 0; color: var(--title);
+  text-decoration: underline; cursor: pointer;
+}
+body.kiosk .kiosk-privacy__text {
+  white-space: pre-line; font-size: 1.125rem; line-height: 1.5; margin: 8px 0 0; padding: 16px; border-left: 4px solid var(--accent);
+  background: var(--surface-2); color: var(--text); border-radius: 0 12px 12px 0;
+}
+/* Pré-annoncé, sur le récapitulatif (RGPD-03, contrôle qualité du 28/11) : mention courte et bouton sur une ligne ; le
+   texte s'ouvre en panneau superposé (aucun écran de plus), qui défile dans sa zone. */
+body.kiosk .kiosk-privacy--summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin: 0; }
+body.kiosk .kiosk-privacy__mention { margin: 0; font-size: 1.125rem; color: var(--text); text-align: center; }
+body.kiosk .kiosk-privacy__open { width: auto; min-height: 52px; padding: 8px 24px; font-size: 1.125rem; }
+body.kiosk .kiosk-privacy__backdrop {
+  position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / .45);
+}
+body.kiosk .kiosk-privacy__panel {
+  display: flex; flex-direction: column; gap: 16px; width: min(100%, 40rem); max-height: calc(100dvh - 64px); padding: 24px 28px;
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow);
+}
+body.kiosk .kiosk-privacy__panel h2 { margin: 0; font-size: 1.5rem; }
+body.kiosk .kiosk-privacy__scroll {
+  flex: 0 1 auto; min-height: 3rem; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+  white-space: pre-line; font-size: 1.125rem; line-height: 1.5; padding: 12px 16px; border: 1px solid var(--border);
+  border-radius: 12px; background: var(--surface-2);
+}
+body.kiosk .kiosk-privacy__panel > .kiosk-choice { flex: none; }
+/* Contenu riche (V2 point 15) : HTML de notre rendu serveur (classes .rt, rich_text.css) ; ses blocs portent déjà leurs
+   retours à la ligne, le pre-line des textes bruts les doublerait. */
+body.kiosk .kiosk-rich, body.guest .guest-privacy__text.guest-privacy__text--rich { white-space: normal; }
+body.kiosk .kiosk-rich .rt > :last-child, body.guest .guest-privacy__text--rich .rt > :last-child { margin-bottom: 0; }
+/* Texte riche MIS EN LIGNE (titre d'accueil, phrase d'attente, au revoir ; kiosk/lib/rich.ts) : il garde l'interligne de
+   son conteneur. Le 1,5 des blocs .rt agrandissait le titre, donc le bandeau des gabarits (+23 px, layout_templates_spec
+   rouge depuis f4d21fcd, trouvé au rejeu du 08/12). */
+body.kiosk .rt.rt-inline { line-height: inherit; }
+/* Confidentialité ouverte sur place (accueil, formulaire) : texte de LECTURE, aligné à gauche même dans une zone centrée
+   (colonne de gauche des gabarits), largeur de lecture bornée, puces collées aux mots (geste tôt de relecture2 du 08/12 :
+   texte centré, puces loin des mots). Un alignement choisi dans l'éditeur (classes rt-al-*) reste prioritaire. */
+body.kiosk .kiosk-privacy__text.kiosk-rich { text-align: start; max-width: 40rem; margin-inline: auto; padding: 14px 16px; }
+body.kiosk .kiosk-privacy__text.kiosk-rich :is(ul, ol) { margin: 0 0 0.75em; padding-inline-start: 1.4em; }
+body.kiosk .kiosk-privacy__text.kiosk-rich li { text-align: start; }
+
+/* ---- Lien visiteur (/visit/:token) */
+body.guest .guest-shell {
+  position: relative; max-width: 40rem; margin: 6vh auto; padding: 32px; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-top: 8px solid var(--primary); border-radius: 20px; box-shadow: var(--shadow);
+}
+body.guest .guest-shell h1 { font-size: 1.8rem; margin: 0 48px 4px 0; }
+body.guest .guest-shell h2 { font-size: 1.25rem; margin: 0 0 16px; color: var(--muted); }
+body.guest .guest-facts { display: grid; gap: 4px; margin: 0 0 20px; }
+/* Page publique du texte de confidentialité d'une entité (/visit/privacy/:id, RGPD-03) : texte lu de haut en bas. */
+body.guest .guest-card.guest-privacy { text-align: left; max-width: 44rem; } /* après .guest-card (centrée) */
+body.guest .guest-privacy h1 { font-size: 1.6rem; margin: 0 0 16px; }
+body.guest .guest-privacy__text { white-space: pre-line; line-height: 1.55; margin: 0; }
+body.guest .guest-privacy .language-links { justify-content: flex-end; }
+body.guest .guest-facts p { margin: 0; }
+body.guest .form { display: grid; gap: 12px; margin: 16px 0; }
+body.guest .guest-theme {
+  position: absolute; top: 20px; right: 20px; width: 44px; height: 44px; display: inline-flex; align-items: center;
+  justify-content: center; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text); cursor: pointer;
+}
+/* Langue de la page (ADM-13) : boutons de 44 px au moins, langue en cours marquée. */
+body.guest .guest-languages { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+body.guest .guest-languages button {
+  min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: transparent;
+  color: var(--text); font: inherit; cursor: pointer;
+}
+body.guest .guest-languages button[aria-current="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); font-weight: 700; }
+body.guest .guest-language-saved { margin: -8px 0 16px; font-weight: 600; }
+body.guest .guest-language-saved:empty { margin: 0; }
+body.guest .policy-fallback { margin: 0 0 8px; font-style: italic; }
+body.guest .guest-expired, body.guest .guest-card {
+  max-width: 36rem; margin: 10vh auto; padding: 32px; text-align: center; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 20px;
+}
+@media (max-width: 600px) {
+  body.guest .guest-shell { margin: 0; border-radius: 0; border-left: 0; border-right: 0; padding: 24px 16px; }
+  body.kiosk .kiosk-choices { padding: 24px; }
+}
+
+/* Texte d'aide gardé dans la mise en page mais masqué (écran du règlement, audit neutre du 26/11). */
+body.kiosk .kiosk-hint.is-hidden { visibility: hidden; }

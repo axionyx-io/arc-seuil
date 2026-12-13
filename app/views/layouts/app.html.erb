@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || "#{t("seuil.product_name")} — #{t("app.title")}" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="application-name" content="<%= t("seuil.product_name") %>">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <%= render "shared/theme_boot" %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <%= stylesheet_link_tag :app %>
+    <% if content_for?(:vite) %><%= yield :vite %><% end %>
+  </head>
+  <body class="app">
+    <%= render "shared/demo_banner" %>
+    <%# Pages hors application (connexion, second facteur, entité) : le message est dans la carte (shared/auth_messages) ;
+        back-office : petite notification en haut, effacée au premier changement d'écran (entrypoints/app.ts). %>
+    <% page = yield %>
+    <% unless content_for?(:auth) %>
+      <% if notice.present? %><p class="flash flash--notice" role="status"><%= notice %></p><% end %>
+      <% if alert.present? %><p class="flash flash--alert" role="alert"><%= alert %></p><% end %>
+    <% end %>
+    <%= page %>
+  </body>
+</html>

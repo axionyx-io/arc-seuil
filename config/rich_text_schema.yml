@@ -1,0 +1,202 @@
+# Schéma SeuilDoc v1 (ADR-0030) : SOURCE UNIQUE du contenu riche. Lu par RichText::Schema (Ruby) ; le JSON dérivé
+# app/frontend/lib/rich_text_schema.json (éditeur) se régénère par `bin/rails seuil:rich_text:export` et la CI vérifie
+# qu'il est à jour, comme app/assets/stylesheets/rich_text.css (classes). Rien d'autre ne définit couleurs, polices,
+# tailles ou variables du contenu riche.
+version: 1
+
+limits:
+  json_bytes: 262144        # document sérialisé
+  depth: 10                 # imbrication des nœuds
+  images: 20                # images par document
+  table_rows: 40
+  table_cols: 12
+  href_length: 500
+  alt_length: 200
+
+# « Vide » (contrôle du 02/12 18h24) : UN jugement, partagé par Ruby (RichText::Document#blank?) et l'éditeur (isBlank).
+# Vide = aucune image ni bloc intelligent, et un texte qui, privé de tout blanc Unicode (propriété White_Space : espace
+# insécable U+00A0, U+2003, U+3000…) et des caractères invisibles ci-dessous, ne contient plus rien. Un tableau ne compte
+# que par son texte. Un règlement vide dans une langue est une langue absente (repli sur la langue de référence).
+blank:
+  invisible: ["200B", "200C", "200D", "200E", "200F", "2060", "FEFF", "00AD", "180E", "3164"] # 200E/200F : marques de direction ; 3164 : remplissage hangul
+
+# Profils : ce qu'un champ accepte. `text_chars` = caractères visibles au plus (texte + variables).
+profiles:
+  long:
+    text_chars: 60000
+    blocks: [paragraph, heading, bulletList, orderedList, blockquote, table, image, horizontalRule, pageBreak]
+    marks: [bold, italic, underline, strike, link, textStyle, highlight]
+    inline: [text, hardBreak, variable]
+  short:
+    text_chars: 2000
+    blocks: [paragraph]
+    marks: [bold, italic, underline, link, textStyle, highlight]
+    inline: [text, hardBreak, variable]
+  # Bloc « Texte » de l'accueil de la tablette (V2-17, point 15 « tous les textes », Axionyx 08/12 04h32) : gras,
+  # italique, souligné, couleur, liens ; ni taille, ni police, ni alignement, ni retrait : ceux-là restent aux props du
+  # bloc dans l'onglet Apparence. `text_style` restreint les attributs de textStyle (défaut : tous) ; `block_attrs: false`
+  # refuse textAlign/indent des paragraphes (défaut : permis). 280 = KioskLayoutDocument::TEXT_MAX["text"].
+  layout:
+    text_chars: 280
+    # G5 du bloc « Texte » : un paragraphe vide ne compte aucun caractère ; nombre de blocs plafonné.
+    max_blocks: 10
+    blocks: [paragraph]
+    marks: [bold, italic, underline, link, textStyle]
+    inline: [text, hardBreak, variable]
+    text_style: [color]
+    block_attrs: false
+  email:
+    text_chars: 20000
+    blocks: [paragraph, heading, bulletList, orderedList, blockquote, table, image, horizontalRule, smartBlock]
+    marks: [bold, italic, underline, strike, link, textStyle, highlight]
+    inline: [text, hardBreak, variable]
+
+# Contenu permis de chaque nœud bloc (noms Tiptap/ProseMirror, tels qu'émis par l'éditeur).
+nodes:
+  doc: { content: blocks }
+  paragraph: { content: inline, attrs: { textAlign: align, indent: indent } }
+  heading: { content: inline, attrs: { level: [1, 2, 3], textAlign: align } }
+  blockquote: { content: [paragraph, bulletList, orderedList] }
+  bulletList: { content: [listItem] }
+  orderedList: { content: [listItem], attrs: { start: { min: 1, max: 999 } } }
+  listItem: { content: [paragraph, bulletList, orderedList] }
+  table: { content: [tableRow] }
+  tableRow: { content: [tableHeader, tableCell] }
+  tableHeader: { content: [paragraph, bulletList, orderedList], attrs: { colspan: { min: 1, max: 12 }, rowspan: { min: 1, max: 40 } } }
+  tableCell: { content: [paragraph, bulletList, orderedList], attrs: { colspan: { min: 1, max: 12 }, rowspan: { min: 1, max: 40 } } }
+  image: { attrs: { asset: public_id, sha256: sha256, alt: text, width: width, align: [left, center, right] } }
+  horizontalRule: {}
+  pageBreak: {}
+  smartBlock: { attrs: { kind: smart_block } }
+  hardBreak: {}
+  variable: { attrs: { key: variable } }
+
+align: [left, center, right, justify]
+indent: [0, 1, 2, 3, 4]
+width: [25, 33, 50, 66, 75, 100]
+
+# Couleurs de texte : contraste >= 4.5:1 sur blanc (vérifié par spec/services/rich_text/schema_spec.rb).
+colors:
+  black: "#000000"
+  gray-900: "#111827"
+  gray-700: "#374151"
+  gray-600: "#4B5563"
+  gray-500: "#6B7280"
+  red-700: "#B91C1C"
+  red-800: "#991B1B"
+  red-900: "#7F1D1D"
+  orange-700: "#C2410C"
+  orange-800: "#9A3412"
+  orange-900: "#7C2D12"
+  amber-700: "#B45309"
+  amber-800: "#92400E"
+  amber-900: "#78350F"
+  green-700: "#15803D"
+  green-800: "#166534"
+  green-900: "#14532D"
+  teal-700: "#0F766E"
+  teal-800: "#115E59"
+  teal-900: "#134E4A"
+  sky-700: "#0369A1"
+  sky-800: "#075985"
+  sky-900: "#0C4A6E"
+  blue-700: "#1D4ED8"
+  blue-800: "#1E40AF"
+  blue-900: "#1E3A8A"
+  violet-700: "#6D28D9"
+  violet-800: "#5B21B6"
+  violet-900: "#4C1D95"
+  pink-700: "#BE185D"
+  pink-800: "#9D174D"
+  pink-900: "#831843"
+
+# Surlignages : fond clair, texte noir >= 4.5:1 (vérifié par la même spec).
+highlights:
+  yellow: "#FEF08A"
+  lime: "#D9F99D"
+  green: "#BBF7D0"
+  cyan: "#A5F3FC"
+  blue: "#BFDBFE"
+  violet: "#DDD6FE"
+  pink: "#FBCFE8"
+  red: "#FECACA"
+  orange: "#FED7AA"
+  gray: "#E5E7EB"
+
+# Polices auto-hébergées (licence OFL) ; `email` = pile de repli (les clients de messagerie ignorent les polices web) ;
+# `pdf` = police Prawn intégrée (Windows-1252, comme PolicyPdf aujourd'hui).
+fonts:
+  sans: { label: Inter, css: "'Inter', system-ui, sans-serif", email: "Arial, Helvetica, sans-serif", pdf: Helvetica }
+  condensed: { label: Roboto Condensed, css: "'Roboto Condensed', 'Arial Narrow', sans-serif", email: "'Arial Narrow', Arial, sans-serif", pdf: Helvetica }
+  serif: { label: Source Serif 4, css: "'Source Serif 4', Georgia, serif", email: "Georgia, 'Times New Roman', serif", pdf: Times-Roman }
+  rounded: { label: Nunito, css: "'Nunito', system-ui, sans-serif", email: "Verdana, Arial, sans-serif", pdf: Helvetica }
+
+# Tailles en px (écran et e-mail) ; le PDF prend 3/4 (points).
+sizes:
+  xs: 12
+  sm: 14
+  md: 16
+  lg: 18
+  xl: 20
+  2xl: 24
+  3xl: 28
+  4xl: 32
+  5xl: 40
+  6xl: 48
+
+# Blocs intelligents des e-mails : contenu calculé à l'envoi, déplaçable mais pas modifiable. `required` par gabarit.
+smart_blocks:
+  visit_details: { templates: [visitor_mailer.invitation, visitor_mailer.updated, visitor_mailer.reminder, visitor_mailer.cancelled] }
+  arrival_qr: { templates: [visitor_mailer.invitation, visitor_mailer.updated, visitor_mailer.reminder] }
+  visit_links: { templates: [visitor_mailer.invitation, visitor_mailer.updated, visitor_mailer.reminder] }
+  wifi_credentials: { templates: [visitor_mailer.wifi] }
+  arrival_details: { templates: [host_mailer.visitor_arrived] }
+  # Le message de Seuil (le fait signalé et l'action attendue) : obligatoire, non modifiable, déplaçable (G10).
+  notice:
+    templates: [visitor_mailer.pending_change, host_mailer.visitor_overstay, host_mailer.approval_requested, host_mailer.visit_approved,
+                host_mailer.visit_refused, host_mailer.visitor_cancelled, parcel_mailer.parcel_received, parcel_mailer.parcel_reminder,
+                reception_mailer.auto_departures, admin_mailer.directory_sync_aborted, admin_mailer.sso_changed, admin_mailer.rescue_locked,
+                admin_mailer.two_factor_suspended, admin_mailer.two_factor_enrolled, admin_mailer.scheduled_export, security_mailer.watchlist_alert]
+# Données insérables, par contexte. Une clé inconnue du contexte est refusée à l'enregistrement.
+variables:
+  tenant.name: { sample: Acme SA }
+  site.name: { sample: Siège de Lausanne }
+  visitor.first_name: { sample: Camille }
+  visitor.name: { sample: Camille Exempla }
+  host.name: { sample: Jean Specimen }
+  date: { sample: "03.12.2026" }
+  recipient.name: { sample: Jean Specimen }
+
+contexts:
+  policy: [tenant.name]                     # Qb : texte juridique identique pour tous les signataires (site.name : M2)
+  privacy: [tenant.name, site.name]
+  safety: [tenant.name, site.name]
+  layout_text: [tenant.name, site.name] # bloc « Texte » de l'accueil (KioskLayoutDocument)
+  site_text.welcome: [tenant.name, site.name]
+  site_text.waiting_area: [tenant.name, site.name]
+  site_text.instructions: [tenant.name, site.name, visitor.first_name, visitor.name, host.name]
+  site_text.badge_instructions: [tenant.name, site.name, visitor.first_name, visitor.name, host.name]
+  site_text.farewell: [tenant.name, site.name, visitor.first_name, visitor.name]
+  # E-mails (G10) : un contexte par e-mail, seulement les données qu'il connaît.
+  email.visitor_mailer.invitation: [visitor.first_name, visitor.name, host.name, site.name, tenant.name, date]
+  email.visitor_mailer.updated: [visitor.first_name, visitor.name, host.name, site.name, tenant.name, date]
+  email.visitor_mailer.reminder: [visitor.first_name, visitor.name, host.name, site.name, tenant.name, date]
+  email.visitor_mailer.cancelled: [visitor.first_name, visitor.name, host.name, site.name, tenant.name, date]
+  email.visitor_mailer.pending_change: [visitor.first_name, visitor.name, host.name, site.name, tenant.name, date]
+  email.visitor_mailer.wifi: [visitor.first_name, visitor.name, site.name, tenant.name]
+  email.host_mailer.visitor_arrived: [visitor.first_name, visitor.name, host.name, site.name, tenant.name, date]
+  email.host_mailer.visitor_overstay: [visitor.first_name, visitor.name, host.name, site.name, tenant.name, date]
+  email.host_mailer.visitor_cancelled: [visitor.name, host.name, site.name, tenant.name, date]
+  email.host_mailer.approval_requested: [host.name, site.name, tenant.name, date]
+  email.host_mailer.visit_approved: [host.name, site.name, tenant.name, date]
+  email.host_mailer.visit_refused: [host.name, site.name, tenant.name, date]
+  email.parcel_mailer.parcel_received: [recipient.name, site.name, tenant.name]
+  email.parcel_mailer.parcel_reminder: [recipient.name, site.name, tenant.name]
+  email.reception_mailer.auto_departures: [site.name, tenant.name]
+  email.admin_mailer.directory_sync_aborted: [tenant.name]
+  email.admin_mailer.sso_changed: [tenant.name]
+  email.admin_mailer.rescue_locked: [tenant.name]
+  email.admin_mailer.two_factor_suspended: [tenant.name]
+  email.admin_mailer.two_factor_enrolled: [tenant.name]
+  email.admin_mailer.scheduled_export: [tenant.name]
+  email.security_mailer.watchlist_alert: [tenant.name]  # jamais de nom de personne (liste de surveillance)

@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Intégration continue sur une installation NEUVE (recette du lot 1) : un commit, rien d'autre.
+#   bin/ci-fresh [ref]        (défaut : HEAD)
+# - extrait le commit dans un worktree temporaire (aucun fichier non versionné, hormis une copie de .env) ;
+# - projet compose séparé (seuil-fresh-<sha>) : images reconstruites depuis ce worktree, volumes vides (MySQL,
+#   gems, node_modules, annuaire), ports de l'annuaire décalés pour ne pas gêner la pile courante ;
+# - lance `docker compose --profile ci run --rm ci` (= bin/ci) et garde le journal dans tmp/ci-fresh/<sha>.log ;
+# - réseau du projet sur un sous-réseau explicite (SEUIL_FRESH_SUBNET, défaut 10.250.(200 + décalage de ports / 100).0/24) : le pool d'adresses
+#   par défaut de Docker peut être épuisé sur un hôte chargé ;
+# - supprime ensuite les conteneurs et volumes de CE projet seulement (`down -v`), puis le worktree.
+# Jamais `docker volume prune` ni `--remove-orphans` (docs/developpement.md, règle 6).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$(pwd)
+ref=${1:-HEAD}
+sha=$(git rev-parse --short "$ref")
+project="seuil-fresh-${sha}"
+work="${root}/tmp/ci-fresh/worktree-${sha}"
+log="${root}/tmp/ci-fresh/${sha}.log"
+
+avail_kb=$(df -Pk "$root" | awk 'NR==2{print $4}')
+[ "$avail_kb" -gt $((5 * 1024 * 1024)) ] || { echo "moins de 5 Go libres : abandon" >&2; exit 1; }
+[ -f .env ] || { echo ".env absent : lancer bin/setup une première fois" >&2; exit 1; }
+
+# Sous-réseau propre à chaque worktree (13/11, pool Docker presque plein, plusieurs instances en parallèle) : dérivé du
+# décalage de ports de .env (SEUIL_WEB_PORT 3400 → 0, 3500 → 1…), jamais celui d'une autre instance.
+# shellcheck source=lib/seuil/port_offset.sh
+source lib/seuil/port_offset.sh
+port_offset=$(seuil_port_offset "${SEUIL_FRESH_SUBNET:-}") || exit 1
+mkdir -p tmp/ci-fresh
+git worktree add --detach "$work" "$ref" >/dev/null
+cp .env "$work/.env"
+cat >"$work/compose.fresh.yaml" <<YAML
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${SEUIL_FRESH_SUBNET:-10.250.$((200 + port_offset)).0/24}
+YAML
+
+export UID GID="$(id -g)"
+export SEUIL_LDAP_PORT="${SEUIL_FRESH_LDAP_PORT:-3892}" SEUIL_LDAPS_PORT="${SEUIL_FRESH_LDAPS_PORT:-6362}"
+compose() { docker compose -p "$project" --project-directory "$work" -f "$work/compose.yaml" -f "$work/compose.fresh.yaml" "$@"; }
+
+cleanup() {
+  compose --profile ci down -v >/dev/null 2>&1 || true
+  git worktree remove --force "$work" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+echo "== Installation neuve de ${sha} (projet ${project}) ; journal : ${log}"
+status=0
+{
+  echo "# bin/ci-fresh ${sha} — $(date -u +%FT%TZ)"
+  compose --profile ci build ci
+  compose --profile ci run --rm ci
+} >"$log" 2>&1 || status=$?
+
+grep -E "examples, |Line Coverage|Continuous Integration (passed|failed)" "$log" | sed 's/\x1b\[[0-9;]*m//g' || true
+echo "== bin/ci-fresh ${sha} : $([ "$status" = 0 ] && echo VERT || echo "ROUGE (code ${status})")"
+exit "$status"

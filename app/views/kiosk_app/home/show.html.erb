@@ -1,0 +1,8 @@
+<% content_for(:title) { "#{t("kiosk.title")} — #{current_site.name}" } %>
+<% content_for(:vite) do %>
+  <%= vite_client_tag %>
+  <%= vite_typescript_tag "kiosk" %>
+<% end %>
+<div id="kiosk" data-context="<%= @context.to_json %>">
+  <noscript><%= t("kiosk.degraded") %></noscript>
+</div>

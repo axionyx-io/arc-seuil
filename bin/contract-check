@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Contrôle d'un contrat d'interface supposé contre le système RÉEL (INT-02, INT-04 ; plan du lot 4, vague 0).
+#   bin/dc bin/contract-check exos|unifi|sms [--confirm]
+# Rejoue le cycle complet (Exos : personne, badge émis, lu, retiré ; UniFi : bon créé puis supprimé) par le connecteur
+# de production, avec la configuration de l'environnement (EXOS_*, UNIFI_*), et écrit un rapport sans secret dans
+# tmp/contract-check/. --confirm passe le contrat à verified: true, seulement si le rapport est concordant, contre un
+# système qui n'est pas le simulateur, et si le contrat n'a pas changé pendant le contrôle.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+domain="${1:?usage : bin/contract-check exos|unifi|sms [--confirm]}"
+confirm=0
+[ "${2:-}" = "--confirm" ] && confirm=1
+exec bin/rails "seuil:contract_check[$domain]" CONFIRM="$confirm"

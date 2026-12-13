@@ -1,0 +1,3 @@
+<%# Bloc obligatoire « visit_details » de visitor_mailer.cancelled (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<p><%= t("visitor_mailer.cancelled.body", tenant: @tenant.name, when: @when) %></p>
+<p><%= t("visitor_mailer.cancelled.meeting") %></p>

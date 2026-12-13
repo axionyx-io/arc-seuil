@@ -1,0 +1,10 @@
+<!-- Vérité de 18_centre_pleine_largeur.pdf (script/pdf_import/17_mecanique_word.rb) : cs-M2 de la revue (ligne centrée
+     pleine largeur entre deux lignes centrées) et mentions centrées de bas de page sur un cadre à marges inégales. -->
+<html><body>
+<p style="text-align:center">Plat du jour</p>
+<p style="text-align:center">Saucisse de chevreuil, sauce aux champignons des bois, polenta crémeuse maison et légumes du marché</p>
+<p style="text-align:center">Prix : douze francs</p>
+<p>Le restaurant est ouvert du lundi au vendredi, de 11 h 30 à 14 h, et le samedi midi sur réservation pour les groupes de plus de huit personnes.</p>
+<p style="text-align:center">https://exemple.ch/ nos menus sont également disponibles sur notre site.</p>
+<p style="text-align:center">Pour plus d'informations sur les allergènes et la provenance des produits de nos plats du jour, veuillez vous adresser à notre personnel de salle.</p>
+</body></html>

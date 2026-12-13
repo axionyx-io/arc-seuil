@@ -1,0 +1,22 @@
+<% content_for(:title) { t("wallet.preview_title") } %>
+<%# Aperçu du pass visiteur (OPT-03, simulé en démonstration) : présenté comme une carte de pass (en-tête de l'entité,
+    informations alignées, QR), précédé d'une information neutre « simulation » (refonte visuelle du 27/11). %>
+<%# Couleur de l'entité sur l'en-tête (OPT-03, tour du CDC du 28/11) : posée par le CSSOM depuis les attributs data-
+    (la CSP refuse tout style en ligne), encre choisie côté serveur (ColorContrast.ink, AA). %>
+<% content_for :head do %>
+  <script src="/wallet-pass-color.js" defer nonce="<%= content_security_policy_nonce %>"></script>
+<% end %>
+<main class="guest-card wallet-preview" data-testid="wallet-preview">
+  <h1><%= t("wallet.preview_title") %></h1>
+  <p class="wallet-preview__sim" role="status" data-testid="wallet-simulated"><%= t("wallet.preview_simulated") %></p>
+  <article class="wallet-pass" data-color="<%= @fields[:color] %>" data-ink="<%= @fields[:ink] %>" aria-label="<%= t("wallet.description", tenant: @fields[:tenant]) %>">
+    <header class="wallet-pass__head"><%= @fields[:tenant] %></header>
+    <dl class="wallet-pass__facts">
+      <div><dt><%= t("wallet.site") %></dt><dd><%= @fields[:site] %></dd></div>
+      <% if @fields[:address] %><div><dt><%= t("wallet.address") %></dt><dd><%= @fields[:address] %></dd></div><% end %>
+      <div><dt><%= t("wallet.when") %></dt><dd><%= @fields[:when] %></dd></div>
+    </dl>
+    <p class="wallet-pass__qr"><%= image_tag @qr, alt: t("visitor_mailer.invitation.qr_alt"), width: 200, height: 200 %></p>
+    <p class="wallet-pass__help"><strong><%= t("wallet.help_label") %></strong> <%= t("wallet.help") %></p>
+  </article>
+</main>

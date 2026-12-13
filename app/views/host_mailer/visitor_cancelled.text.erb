@@ -1,0 +1,13 @@
+<%= t("host_mailer.visitor_arrived.greeting") %>
+<% if (intro = custom_part(:intro, :text)) %>
+<%= intro %>
+<% end %>
+
+<%= render "host_mailer/blocks/visitor_cancelled_notice" -%>
+
+<% if (outro = custom_part(:outro, :text)) %>
+<%= outro %>
+
+<% end %>
+--
+<%= @tenant.name %> — <%= t("seuil.product_name") %>

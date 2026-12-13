@@ -1,0 +1,33 @@
+<%# Dernière page de l'assistant : après elle, le port est à Rails (app.rb, done_step). Aucun envoi vers /install. -%>
+<% s = local(:secrets) %>
+<%- url = local(:url) -%>
+<%- host = URI(url).host -%>
+<%# Adresse saisie elle-même locale (essai) : l'avertissement ne cite pas 127.0.0.1 ni localhost (revue de code 00h05). -%>
+<%- blocked = host == "localhost" || host.match?(/\A[\d.]+\z/) ? "done.blocked_local" : "done.blocked" -%>
+<p class="step"><%= h(t("step", n: 7)) %></p>
+<h1><%= h(t("done.heading")) %></h1>
+<% if s %>
+<p class="alert" role="alert"><%= h(t("done.warning")) %></p>
+<dl class="summary secrets">
+  <dt><%= h(t("done.login")) %></dt><dd><code><%= h(s["login"]) %></code></dd>
+  <dt><%= h(t("done.password")) %></dt><dd><code><%= h(s["password"]) %></code></dd>
+</dl>
+<p><%= h(t("done.totp")) %></p>
+<div class="qr"><%= qr_svg(s["totp_uri"]) %></div>
+<p><%= h(t("done.totp_uri")) %></p>
+<p><code class="wrap"><%= h(s["totp_uri"]) %></code></p>
+<p><%= h(t("done.codes")) %></p>
+<ul class="codes"><% s["recovery_codes"].each do |code| %><li><code><%= h(code) %></code></li><% end %></ul>
+<p class="note"><%= h(t("done.backup")) %></p>
+<% else %>
+<p class="alert" role="alert"><%= h(t(local(:shown) ? "done.gone" : "done.expired")) %></p>
+<% end %>
+<p><%= h(t("done.lost")) %></p>
+<p><code class="wrap">docker compose -f compose.community.yaml exec web bin/rails "seuil:rescue_account[<%= h(local(:login)) %>,<%= h(local(:admin_name) || t("done.name")) %>]"</code></p>
+<p><%= h(t("done.address")) %> <code><%= h(url) %>/app</code></p>
+<p class="alert"><%= h(t("done.exact")) %> <%= h(t(blocked, host: host)) %></p>
+<p><%= h(t("done.starting")) %></p>
+<form method="get" action="<%= h(url) %>/app">
+  <% if s %><div class="check"><input type="checkbox" id="f-confirm" required><label for="f-confirm"><%= h(t("done.confirm")) %></label></div><% end %>
+  <div class="actions"><button type="submit"><%= h(t("done.open")) %></button></div>
+</form>

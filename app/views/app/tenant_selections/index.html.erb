@@ -1,0 +1,17 @@
+<% content_for(:title) { "#{t("seuil.product_name")} — #{t("app.tenant_selections.title")}" } %>
+<% content_for(:auth, "1") %>
+<div class="auth-page">
+<main class="auth" data-testid="auth-card">
+  <%= render "shared/auth_head", path: app_tenant_selections_path %>
+  <h1><%= t("app.tenant_selections.title") %></h1>
+  <%= render "shared/auth_messages" %>
+  <ul class="tenants">
+    <% @tenants.each do |tenant| %>
+      <li>
+        <%= button_to tenant.name, app_tenant_selections_path(tenant_id: tenant.public_id), method: :post, class: "button" %>
+      </li>
+    <% end %>
+  </ul>
+  <%= button_to t("app.sessions.sign_out"), app_session_path, method: :delete, class: "link" %>
+</main>
+</div>

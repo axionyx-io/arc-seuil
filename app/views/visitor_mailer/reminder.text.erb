@@ -1,0 +1,16 @@
+<%= t(".greeting", name: @visitor.full_name) %>
+<% if (intro = custom_part(:intro, :text)) %>
+<%= intro %>
+<% end %>
+
+<%= render "visitor_mailer/blocks/reminder_visit_details" -%>
+
+<%= render "visitor_mailer/blocks/reminder_arrival_qr" -%>
+<%= render "visitor_mailer/blocks/reminder_visit_links" -%>
+
+<% if (outro = custom_part(:outro, :text)) %>
+<%= outro %>
+
+<% end %>
+--
+<%= @tenant.name %> — <%= t("seuil.product_name") %>

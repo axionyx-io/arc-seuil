@@ -1,0 +1,150 @@
+#!/usr/bin/env bash
+# Sauvegarde chiffrée d'une installation par l'assistant (compose.community.yaml ; docs/installation-assistant.md,
+# « Sauvegarde et restauration »). Même format de sécurité que bin/backup (ADR-0026), sur les volumes de la pile :
+#   bin/community-backup --init-signing-key           crée la clé de signature (une fois, hors du dépôt)
+#   bin/community-backup [--recipient age1…] [--output DOSSIER]
+# Archive (tar chiffré age pour la clé PUBLIQUE --recipient, ou SEUIL_BACKUP_AGE_RECIPIENT de /config/seuil.env),
+# signée (ssh-keygen -Y, espace « seuil-backup ») :
+#   database.sql   base principale et base des files, photographie cohérente unique (mysqldump --single-transaction du
+#                  compte de migration, tables et données seulement, comme bin/backup) ;
+#   storage.tar    fichiers (volume seuil_storage, déjà chiffrés par SEUIL_FILE_ENCRYPTION_KEY) ;
+#   config.tar.age /config/seuil.env (clés de chiffrement : sans elles les données sont perdues), /config/installed et
+#                  /migration/migration.env (compte de migration et root MySQL, volume seuil_migration), chiffrés par age
+#                  dès la sortie du conteneur (tube) : jamais en clair sur l'hôte ;
+#   manifest.txt   date, commit, base, empreintes SHA-256.
+# Rien n'est écrit en clair hors d'un dossier temporaire 0700 hors du dépôt, effacé à la sortie. Restauration :
+# bin/community-restore.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$(pwd)
+
+out="${SEUIL_BACKUP_DIR:-${root}/backups}"
+init_key=0
+recipient="${SEUIL_BACKUP_AGE_RECIPIENT:-}"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --output) out="$2"; shift 2 ;;
+    --recipient) recipient="$2"; shift 2 ;;
+    --init-signing-key) init_key=1; shift ;;
+    *) echo "option inconnue : $1" >&2; exit 2 ;;
+  esac
+done
+case "$out" in /*) ;; *) out="${root}/${out}" ;; esac
+
+signing_key="${SEUIL_BACKUP_SIGNING_KEY:-${XDG_CONFIG_HOME:-$HOME/.config}/arc-seuil/backup_signing_key}"
+case "$signing_key" in /*) ;; *) signing_key="${root}/${signing_key}" ;; esac
+
+# Aucune option récente de Compose (Axionyx 09h12 ; matrice 2.20.3 → 2.33.1 de la revue de code) : les outils (base, rails)
+# passent par seuil_migrate_run (docker create/start, lib/seuil/backup_common.sh), jamais par « compose run » ; les
+# rares « compose run » qui restent n'ont pas de sortie lue (relevé du lot du 11/12).
+# Même liste de fichiers que la pile (seuil_compose_files_detect) : COMPOSE_FILE posé → commande nue depuis la racine ;
+# sinon compose.community.yaml, plus la surcouche compose.base-externe.yaml en base externe (SEUIL_COMPOSE_OVERLAY).
+compose() {
+  if [ -n "${SEUIL_COMPOSE_NUE:-}" ]; then (cd "$root" && docker compose "$@")
+  else docker compose -f "${root}/compose.community.yaml" ${SEUIL_COMPOSE_OVERLAY:+-f "$SEUIL_COMPOSE_OVERLAY"} "$@"; fi
+}
+sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
+export SEUIL_TOOL_IMAGE="${SEUIL_TOOL_IMAGE:-arc-seuil-community:local}"
+# shellcheck source=lib/seuil/backup_common.sh
+source lib/seuil/backup_common.sh
+# Clé de signature, chiffrement et signature : outils de l'hôte ou image déjà construite.
+seuil_require_tools "docker compose -f compose.community.yaml build" arc-seuil-community:local ssh-keygen age
+seuil_check_signing_key "$signing_key"
+
+if [ "$init_key" = 1 ]; then
+  [ -e "$signing_key" ] && { echo "clé de signature déjà présente : ${signing_key}" >&2; exit 1; }
+  mkdir -p "$(dirname "$signing_key")" && chmod 700 "$(dirname "$signing_key")"
+  (umask 077 && SEUIL_TOOL_MOUNTS="-v $(dirname "$signing_key"):$(dirname "$signing_key")" \
+    seuil_tool ssh-keygen -q -t ed25519 -N "" -C seuil-backup -f "$signing_key")
+  echo "Clé de signature créée : ${signing_key} (reste sur le serveur, hors du dépôt)."
+  echo "Clé PUBLIQUE de vérification, à ranger HORS du serveur avec la clé privée age (bin/community-restore --signer) :"
+  cat "${signing_key}.pub"
+  exit 0
+fi
+
+# Conteneur de la base (seuil_db_tool, lib/seuil/backup_common.sh) : mysql s'il tourne, sinon migrate éphémère (base
+# externe, SEUIL_EXTERNAL_DATABASE=1 : pas de MySQL local ; lot du 11/12, item 8). Tous deux montent /config et
+# /migration ; web ne voit jamais /migration.
+seuil_external_database_check || exit 1
+seuil_db_tool_detect
+# Valeur de /config/seuil.env, lue comme une donnée (docker/mysql/env_read.sh : jamais sourcée, apostrophes
+# dé-échappées), dans ce conteneur.
+config_get() {
+  seuil_db_tool sh -c '. "$SEUIL_ENV_READ"; seuil_env_get "$1" </config/seuil.env' sh "$1"
+}
+compose exec -T web test -f /config/installed 2>/dev/null ||
+  { echo "REFUS : installation inachevée ou pile arrêtée (docker compose -f compose.community.yaml up -d)" >&2; exit 1; }
+[ -n "$recipient" ] || recipient=$(config_get SEUIL_BACKUP_AGE_RECIPIENT)
+[[ "$recipient" =~ ^age1[0-9a-z]{58}$ ]] || {
+  echo "clé publique age absente ou invalide : --recipient age1… (ou SEUIL_BACKUP_AGE_RECIPIENT dans /config/seuil.env)" >&2; exit 1; }
+[ -f "$signing_key" ] || { echo "clé de signature absente (${signing_key}) : bin/community-backup --init-signing-key" >&2; exit 1; }
+db=$(config_get SEUIL_DATABASE_NAME)
+[[ "$db" =~ ^[A-Za-z0-9_]+$ ]] || { echo "nom de base invalide dans /config/seuil.env" >&2; exit 1; }
+
+umask 077
+mkdir -p "$out"
+seuil_purge_stale community-backup
+find "$out" -maxdepth 1 -name '*.part' -mmin +1440 -delete 2>/dev/null || true
+seuil_lock
+# Base externe : options TLS d'après DB_SSL_MODE et DB_SSL_CA lus comme données (seuil_db_tls_args) ; valeur inconnue
+# refusée ICI, avant toute connexion.
+tls=$(seuil_db_tls_args "$(config_get DB_SSL_MODE)" "$(config_get DB_SSL_CA)" "$SEUIL_DB_SYSTEM_CA") || exit 1
+tls_args=()
+[ -z "$tls" ] || mapfile -t tls_args <<<"$tls"
+# Requête MySQL du compte de migration : hôte, compte et mot de passe lus comme DONNÉES DANS le conteneur
+# (seuil_mysql_exec_admin, docker/mysql/env_read.sh), jamais sourcés ni lus ici ; mot de passe par MYSQL_PWD.
+mysql_admin() {
+  local program=$1; shift
+  seuil_db_tool sh -c '. "$SEUIL_ENV_READ"; seuil_mysql_exec_admin /config/seuil.env /migration/migration.env "$@"' sh "$program" ${tls_args[@]+"${tls_args[@]}"} "$@"
+}
+storage_kb=$(compose exec -T web du -sk /app/storage 2>/dev/null | cut -f1 || echo 0)
+db_kb=$(mysql_admin mysql -N -B -e \
+  "SELECT COALESCE(SUM(data_length + index_length), 0) DIV 1024 FROM information_schema.tables WHERE table_schema IN ('${db}', '${db}_queue')" || echo 0)
+stage=$(seuil_tmpdir community-backup $(( 2 * (${storage_kb:-0} + ${db_kb:-0}) + 102400 )))
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+archive="${out}/arc-seuil-backup-${stamp}.tar.age"
+cleanup() { rm -rf "$stage" "${archive}.part" "${archive}.sig.part"; seuil_unlock; }
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+SEUIL_TOOL_MOUNTS="-v ${stage}:${stage} -v $(dirname "$signing_key"):$(dirname "$signing_key"):ro"
+export SEUIL_TOOL_MOUNTS
+# Atteignable seulement si l'image existe sans age, ou si docker run échoue pour une autre cause (la garde
+# seuil_require_tools a déjà refusé l'hôte sans age ET sans image).
+seuil_tool age --version >/dev/null 2>&1 || { echo "age introuvable (hôte ou image ${SEUIL_TOOL_IMAGE})" >&2; exit 1; }
+
+echo "== Base ${db} et ${db}_queue (photographie cohérente)"
+mysql_admin mysqldump --single-transaction --quick --skip-triggers --hex-blob --set-gtid-purged=OFF --no-tablespaces \
+  --default-character-set=utf8mb4 --databases "$db" "${db}_queue" >"$stage/database.sql"
+tail -n 1 "$stage/database.sql" | grep -q "Dump completed" || { echo "mysqldump incomplet" >&2; exit 1; }
+
+echo "== Fichiers (volume seuil_storage) et configuration (volumes seuil_config et seuil_migration)"
+compose exec -T web tar -C /app -cf - storage >"$stage/storage.tar"
+problem=$(seuil_check_storage_tar "$stage/storage.tar") ||
+  { echo "REFUS : ${problem} : la sauvegarde serait irrestaurable" >&2; exit 1; }
+# Les secrets ne touchent JAMAIS le disque de l'hôte en clair (revue de code i-m6) : tar dans le conteneur, tube vers age.
+seuil_db_tool tar -C / -cf - config/seuil.env config/installed migration/migration.env |
+  seuil_tool age -r "$recipient" >"$stage/config.tar.age" ||
+  { echo "configuration illisible dans les volumes seuil_config et seuil_migration" >&2; exit 1; }
+
+{
+  echo "arc-seuil-community-backup 1"
+  echo "created_at ${stamp}"
+  echo "commit $(git -c core.fsmonitor=false -c core.hooksPath=/dev/null rev-parse --short HEAD 2>/dev/null || echo inconnu)"
+  echo "database ${db} ${db}_queue"
+  for f in database.sql storage.tar config.tar.age; do echo "sha256 ${f} $(sha256 "$stage/$f")"; done
+} >"$stage/manifest.txt"
+
+echo "== Chiffrement (age) et signature vers ${archive}"
+tar -C "$stage" -cf - manifest.txt database.sql storage.tar config.tar.age | seuil_tool age -r "$recipient" >"$stage/archive.tar.age"
+rm -f "$stage/database.sql" "$stage/storage.tar" "$stage/config.tar.age"
+seuil_tool ssh-keygen -Y sign -q -f "$signing_key" -n seuil-backup "$stage/archive.tar.age"
+cp "$stage/archive.tar.age" "${archive}.part"
+cp "$stage/archive.tar.age.sig" "${archive}.sig.part"
+mv "${archive}.sig.part" "${archive}.sig"
+mv "${archive}.part" "$archive"
+digest=$(sha256 "$archive")
+echo "${digest}  $(basename "$archive")" >"${archive}.sha256"
+bytes=$(wc -c <"$archive" | tr -d ' ')
+compose exec -T web bin/rails "seuil:backup:record[backup.created,$(basename "$archive"),${bytes},${digest}]" >/dev/null
+echo "== Sauvegarde : ${archive} (${bytes} octets, sha256 ${digest}), signature ${archive}.sig"
+echo "   Copiez l'archive et sa signature HORS du serveur."

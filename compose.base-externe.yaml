@@ -1,0 +1,14 @@
+# Arc Seuil Community, base EXTERNE (lot du 11/12, item 8 ; docs/installation-assistant.md) : surcouche de
+# compose.community.yaml qui retire le MySQL local. Fichier .env à côté des deux, AVANT le premier démarrage :
+#
+#   SEUIL_EXTERNAL_DATABASE=1
+#   COMPOSE_FILE=compose.community.yaml:compose.base-externe.yaml
+#
+# puis des commandes SANS -f : docker compose up -d, docker compose logs installer… Une commande avec
+# « -f compose.community.yaml » seul ignore COMPOSE_FILE et démarre un MySQL local INUTILE (Arc Seuil reste sur la base
+# externe ; rien n'est perdu) : docker compose rm -sf mysql l'arrête. bin/community-backup et bin/community-restore
+# ajoutent cette surcouche d'eux-mêmes quand SEUIL_EXTERNAL_DATABASE=1.
+services:
+  mysql:
+    # Profil jamais activé : le service n'est ni créé ni démarré (Compose 2.17 à 2.33 mesurés).
+    profiles: [mysql-local]

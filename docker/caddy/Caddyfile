@@ -1,0 +1,13 @@
+# Arc Seuil — HTTPS local pour la recette sur appareil réel (profil compose `tls`, ADR-0022 proposée).
+# La caméra (getUserMedia) et le service worker du kiosque exigent un contexte sécurisé : Caddy termine TLS avec sa
+# propre autorité locale (certificat racine à installer sur l'iPad, docs/installation.md) et relaie vers Rails.
+{
+	local_certs
+	skip_install_trust
+	admin off
+}
+
+{$SEUIL_TLS_HOST:seuil.local}, localhost {
+	tls internal
+	reverse_proxy recette-web:3400
+}

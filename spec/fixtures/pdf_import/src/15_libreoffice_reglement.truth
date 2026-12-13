@@ -1,0 +1,23 @@
+<!-- Vérité de 15_libreoffice_reglement.pdf (PDF de relecture2, exporté par LibreOffice depuis mon-reglement-traitement-de-texte.docx),
+     écrite d'après le XML du .docx (word/document.xml : styles Title, Heading1/2, ListBullet/ListBullet2, ListNumber, gras,
+     italique, souligné, couleur C00000, alignements). Le PDF n'est pas réimprimé (print_bench ne lit que *.html). -->
+<html><body>
+<h1 style="text-align:center">Règlement des visiteurs</h1>
+<p>Bienvenue chez Acme SA. Ce règlement s'applique à toute personne extérieure, dès son arrivée et jusqu'à son départ. Il vise la sécurité des personnes, la protection des informations et le bon déroulement des visites dans nos ateliers de Neuchâtel.</p>
+<h2>1. Arrivée et départ</h2>
+<p>Chaque visiteur <b>s'annonce à la réception</b> et porte son badge de manière <i>visible</i>. Le badge est <u>rendu au départ</u>.</p>
+<ul><li>Présenter une pièce d'identité sur demande</li><li>Attendre son hôte au salon d'accueil<ul><li>Ne jamais circuler seul dans les ateliers</li></ul></li><li>Signaler son départ à la tablette</li></ul>
+<h2>2. En cas d'alarme</h2>
+<ol><li>Cesser toute activité et suivre son hôte.</li><li>Emprunter les issues de secours, jamais l'ascenseur.</li><li>Rejoindre le point de rassemblement, parking nord.</li></ol>
+<p><span style="color:#c00000"><b>Numéro d'urgence interne : 4444</b></span></p>
+<h3>2.1 Équipements de protection</h3>
+<table><tr><th>Zone</th><th>Équipement obligatoire</th><th>Fourni par</th></tr>
+<tr><td>Atelier de polissage</td><td>Lunettes et protections auditives</td><td>Accueil</td></tr>
+<tr><td>Galvanoplastie</td><td>Blouse, gants, lunettes</td><td>Responsable de zone</td></tr>
+<tr><td>Bureaux</td><td>Aucun</td><td>—</td></tr></table>
+<h2>3. Confidentialité</h2>
+<p>Les plans, pièces et documents vus pendant la visite sont confidentiels. Les photographies et les enregistrements sont interdits sans autorisation écrite de la direction. Les plans, pièces et documents vus pendant la visite sont confidentiels. Les photographies et les enregistrements sont interdits sans autorisation écrite de la direction. Les plans, pièces et documents vus pendant la visite sont confidentiels. Les photographies et les enregistrements sont interdits sans autorisation écrite de la direction.</p>
+<h2>4. Dispositions finales</h2>
+<p>En signant, le visiteur atteste avoir lu et compris le présent règlement.</p>
+<p style="text-align:right">La Direction, Neuchâtel</p>
+</body></html>

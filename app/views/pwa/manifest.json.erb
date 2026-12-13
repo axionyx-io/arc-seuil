@@ -1,0 +1,17 @@
+{
+  "name": "<%= t("seuil.product_name") %> — <%= t("kiosk.title") %>",
+  "short_name": "<%= t("seuil.product_name") %>",
+  "description": "<%= t("seuil.tagline") %>",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "/icon.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ],
+  "start_url": "/kiosk",
+  "scope": "/kiosk",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "<%= I18n.locale %>",
+  "theme_color": "#28343F",
+  "background_color": "#F4F5F6"
+}

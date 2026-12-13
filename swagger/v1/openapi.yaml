@@ -1,0 +1,280 @@
+---
+openapi: 3.0.3
+info:
+  title: Arc Seuil API
+  version: v1
+  description: 'API publique d''Arc Seuil, gestion des visiteurs. Jeton d''entité
+    en en-tête Authorization: Bearer <jeton>.'
+paths:
+  "/api/v1/announcements":
+    get:
+      summary: Visites annoncées (30 prochains jours)
+      tags:
+      - Intranet
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: 'annonces de l''entité du jeton : titre, date, site, entreprise
+            visiteuse'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        starts_at:
+                          type: string
+                          format: date-time
+                        site:
+                          type: string
+                        company:
+                          type: string
+                          nullable: true
+                        tenant:
+                          type: string
+                        audience:
+                          type: string
+                          nullable: true
+                          description: Équipes concernées (VIS-12)
+                        visitors:
+                          type: array
+                          items:
+                            type: string
+                          description: Noms des visiteurs, seulement si l'entité l'a
+                            activé (vide sinon)
+            application/rss+xml:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        title:
+                          type: string
+                        starts_at:
+                          type: string
+                          format: date-time
+                        site:
+                          type: string
+                        company:
+                          type: string
+                          nullable: true
+                        tenant:
+                          type: string
+                        audience:
+                          type: string
+                          nullable: true
+                          description: Équipes concernées (VIS-12)
+                        visitors:
+                          type: array
+                          items:
+                            type: string
+                          description: Noms des visiteurs, seulement si l'entité l'a
+                            activé (vide sinon)
+        '401':
+          description: jeton absent ou invalide
+  "/api/v1/ping":
+    get:
+      summary: Identité du jeton
+      tags:
+      - Diagnostic
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: jeton valide
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - product
+                - version
+                - tenant
+                - token
+                - time
+                properties:
+                  product:
+                    type: string
+                  version:
+                    type: string
+                    example: 1.0.0-rc.1
+                    description: version du produit (Seuil::VERSION, celle du CHANGELOG)
+                  tenant:
+                    type: object
+                    properties:
+                      public_id:
+                        type: string
+                      name:
+                        type: string
+                  token:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      scopes:
+                        type: array
+                        items:
+                          type: string
+                  time:
+                    type: string
+                    format: date-time
+        '401':
+          description: jeton absent, inconnu, révoqué ou expiré
+  "/api/v1/sites":
+    get:
+      summary: Sites de l'entité
+      tags:
+      - Sites
+      security:
+      - bearer: []
+      responses:
+        '200':
+          description: liste des sites rattachés à l'entité du jeton
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sites:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        public_id:
+                          type: string
+                        name:
+                          type: string
+                        address:
+                          type: string
+                          nullable: true
+                        time_zone:
+                          type: string
+                        shared:
+                          type: boolean
+  "/api/v1/sites/{id}":
+    get:
+      summary: Un site
+      tags:
+      - Sites
+      security:
+      - bearer: []
+      parameters:
+      - name: id
+        in: path
+        description: public_id du site
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: site de l'entité
+        '404':
+          description: 'site d''une autre entité : introuvable (SECU-04)'
+servers:
+- url: https://{host}
+  variables:
+    host:
+      default: seuil.example
+components:
+  schemas:
+    WebhookEvent:
+      type: object
+      required:
+      - id
+      - event
+      - occurred_at
+      - tenant
+      - data
+      properties:
+        id:
+          type: string
+          description: Identifiant de livraison (X-Seuil-Delivery)
+        event:
+          type: string
+        occurred_at:
+          type: string
+          format: date-time
+        tenant:
+          type: string
+        data:
+          type: object
+          description: visit { id, site, status, scheduled_at, ends_at, visitors }
+            ou check_in { id, visit, site, origin, arrived_at, left_at } ; aucune
+            donnée personnelle
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: Jeton d'API propre à une entité (portées read, write)
+security:
+- bearer: []
+x-webhooks:
+  visit.created:
+    post:
+      summary: 'Événement visit.created (POST signé : X-Seuil-Signature, X-Seuil-Timestamp)'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/WebhookEvent"
+      responses:
+        2XX:
+          description: Reçu
+  visit.updated:
+    post:
+      summary: 'Événement visit.updated (POST signé : X-Seuil-Signature, X-Seuil-Timestamp)'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/WebhookEvent"
+      responses:
+        2XX:
+          description: Reçu
+  visit.cancelled:
+    post:
+      summary: 'Événement visit.cancelled (POST signé : X-Seuil-Signature, X-Seuil-Timestamp)'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/WebhookEvent"
+      responses:
+        2XX:
+          description: Reçu
+  check_in.arrived:
+    post:
+      summary: 'Événement check_in.arrived (POST signé : X-Seuil-Signature, X-Seuil-Timestamp)'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/WebhookEvent"
+      responses:
+        2XX:
+          description: Reçu
+  check_in.left:
+    post:
+      summary: 'Événement check_in.left (POST signé : X-Seuil-Signature, X-Seuil-Timestamp)'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/WebhookEvent"
+      responses:
+        2XX:
+          description: Reçu

@@ -1,0 +1,84 @@
+# Annuaire fictif partagé par les seeds, l'adaptateur Directory::Fake et les tests.
+# Deux sociétés fictives (CDC §1.4) : Acme SA et Globex SA. Aucune personne réelle.
+groups:
+  - dn: "cn=Seuil-Admins,ou=groups,dc=acme,dc=example"
+    role: admin
+    tenant: acme
+  - dn: "cn=Seuil-Reception,ou=groups,dc=acme,dc=example"
+    role: reception
+    tenant: acme
+  - dn: "cn=Seuil-Security,ou=groups,dc=acme,dc=example"
+    role: security
+    tenant: acme
+  - dn: "cn=Seuil-Hosts,ou=groups,dc=acme,dc=example"
+    role: host
+    tenant: acme
+  - dn: "cn=Seuil-Admins,ou=groups-globex,dc=acme,dc=example"
+    role: admin
+    tenant: globex
+  - dn: "cn=Seuil-Reception,ou=groups-globex,dc=acme,dc=example"
+    role: reception
+    tenant: globex
+  - dn: "cn=Seuil-Hosts,ou=groups-globex,dc=acme,dc=example"
+    role: host
+    tenant: globex
+users:
+  - login: a.martin
+    guid: 7b1f0c1e-0001-4a1a-9a1a-000000000001
+    name: Anne Martin
+    email: a.martin@acme.example
+    department: Accueil
+    phone: "+41 21 000 00 01"
+    password: acme-demo-password
+    groups: ["cn=Seuil-Reception,ou=groups,dc=acme,dc=example", "cn=Seuil-Hosts,ou=groups,dc=acme,dc=example"]
+  - login: b.keller
+    guid: 7b1f0c1e-0001-4a1a-9a1a-000000000002
+    name: Beat Keller
+    email: b.keller@acme.example
+    department: Informatique
+    password: acme-demo-password
+    groups: ["cn=Seuil-Admins,ou=groups,dc=acme,dc=example", "cn=Seuil-Hosts,ou=groups,dc=acme,dc=example"]
+  - login: c.rossi
+    guid: 7b1f0c1e-0001-4a1a-9a1a-000000000003
+    name: Chiara Rossi
+    email: c.rossi@acme.example
+    department: Sécurité
+    password: acme-demo-password
+    groups: ["cn=Seuil-Security,ou=groups,dc=acme,dc=example"]
+  - login: d.favre
+    guid: 7b1f0c1e-0001-4a1a-9a1a-000000000004
+    name: David Favre
+    email: d.favre@acme.example
+    department: Ventes
+    manager: b.keller
+    password: acme-demo-password
+    groups: ["cn=Seuil-Hosts,ou=groups,dc=acme,dc=example"]
+  - login: e.parti
+    guid: 7b1f0c1e-0001-4a1a-9a1a-000000000005
+    name: Erika Parti
+    email: e.parti@acme.example
+    department: Ventes
+    password: acme-demo-password
+    disabled: true
+    groups: ["cn=Seuil-Hosts,ou=groups,dc=acme,dc=example"]
+  - login: f.dubois
+    guid: 7b1f0c1e-0002-4a1a-9a1a-000000000001
+    name: Florence Dubois
+    email: f.dubois@globex.example
+    department: Direction
+    password: globex-demo-password
+    groups: ["cn=Seuil-Admins,ou=groups-globex,dc=acme,dc=example"]
+  - login: g.meier
+    guid: 7b1f0c1e-0002-4a1a-9a1a-000000000002
+    name: Gian Meier
+    email: g.meier@globex.example
+    department: Ingénierie
+    password: globex-demo-password
+    groups: ["cn=Seuil-Hosts,ou=groups-globex,dc=acme,dc=example"]
+  - login: h.rochat
+    guid: 7b1f0c1e-0002-4a1a-9a1a-000000000003
+    name: Hugo Rochat
+    email: h.rochat@globex.example
+    department: Accueil
+    password: globex-demo-password
+    groups: ["cn=Seuil-Reception,ou=groups-globex,dc=acme,dc=example", "cn=Seuil-Hosts,ou=groups-globex,dc=acme,dc=example"]

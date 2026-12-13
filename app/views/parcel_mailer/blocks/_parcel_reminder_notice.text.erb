@@ -1,0 +1,4 @@
+<%# Bloc obligatoire « notice » de parcel_mailer.parcel_reminder (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<%= t("parcel_mailer.parcel_reminder.body", carrier: @parcel.carrier, site: @site.name, time: @received_at) %>
+<% if @waiting_area.present? %><%= t("parcel_mailer.where", place: @waiting_area) %>
+<% end %><%= t("parcel_mailer.action") %>

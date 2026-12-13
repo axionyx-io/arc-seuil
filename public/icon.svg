@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Arc Seuil">
+  <!-- Icône d'Arc Seuil (refonte visuelle du 27/11, remplace le rond rouge provisoire du lot 0) : une porte entrouverte
+       sur son seuil, ardoise et accent des jetons ADR-0027 ; marge de sécurité « maskable » (contenu dans 80 %). -->
+  <rect width="512" height="512" rx="112" fill="#28343F"/>
+  <path d="M168 384V148a28 28 0 0 1 28-28h120a28 28 0 0 1 28 28v236" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linejoin="round"/>
+  <path d="M196 140l96 24v228l-96-12z" fill="#C9D6DE"/>
+  <circle cx="270" cy="276" r="11" fill="#28343F"/>
+  <path d="M120 396h272" stroke="#E9B213" stroke-width="28" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,143 @@
+# Configuration produit d'Arc Seuil (lue par Seuil.config). Les valeurs sensibles viennent de l'environnement.
+default: &default
+  brand: <%= ENV.fetch("SEUIL_BRAND", "Arc Seuil") %>
+  mail_from: <%= ENV.fetch("SEUIL_MAIL_FROM", "Arc Seuil <accueil@seuil.invalid>").to_json %>
+  adapters:
+    # Annuaire, contrôle d'accès, intranet, SMS, Teams et boîte des invitations : « none » (non relié) par défaut en production, « fake » y est
+    # refusé au démarrage pour TOUS les domaines (Seuil::Adapters.production_guard!, G5 Axionyx du 14/11 10h10) ;
+    # simulation par défaut en développement et en test.
+    directory: <%= ENV.fetch("SEUIL_DIRECTORY_ADAPTER", Rails.env.production? ? "none" : "fake") %>
+    access_control: <%= ENV.fetch("SEUIL_ACCESS_CONTROL_ADAPTER", Rails.env.production? ? "none" : "fake") %>
+    wifi: <%= ENV.fetch("SEUIL_WIFI_ADAPTER", "daily_passphrase") %>  # SSID et phrase du site (Q2) ; contrôleur réel après Q2
+    printing: <%= ENV.fetch("SEUIL_PRINTING_ADAPTER", "browser") %>
+    # SMS et Teams : « none » (non relié) par défaut en production, « fake » y est refusé au démarrage
+    # (Seuil::Adapters.production_guard!) ; simulation par défaut en développement et en test.
+    sms: <%= ENV.fetch("SEUIL_SMS_ADAPTER", Rails.env.production? ? "none" : "fake") %>
+    messaging: <%= ENV.fetch("SEUIL_MESSAGING_ADAPTER", "smtp") %>
+    # Transport de secours quand le principal est indisponible (résilience : microsoft365 → smtp) ; vide = aucun.
+    messaging_fallback: <%= ENV.fetch("SEUIL_MESSAGING_FALLBACK", "").to_json %>
+    intranet: <%= ENV.fetch("SEUIL_INTRANET_ADAPTER", Rails.env.production? ? "none" : "fake") %>
+    teams: <%= ENV.fetch("SEUIL_TEAMS_ADAPTER", Rails.env.production? ? "none" : "fake") %>  # workflow quand le flux Teams du client est relié (INT-10)
+    mailbox: <%= ENV.fetch("SEUIL_MAILBOX_ADAPTER", Rails.env.production? ? "none" : "fake") %>  # imap quand la boîte des invitations est relevée (INT-11)
+  fake_directory: <%= ENV.fetch("SEUIL_FAKE_DIRECTORY", "db/seeds/directory.yml") %>
+  ldap:
+    host: <%= ENV.fetch("LDAP_HOST", "localhost") %>
+    port: <%= ENV.fetch("LDAP_PORT", 389).to_i %>
+    tls: <%= ENV.fetch("LDAP_TLS", "false") %>          # false | simple_tls | start_tls
+    tls_verify: <%= ENV.fetch("LDAP_TLS_VERIFY", "true") %>
+    ca_file: <%= ENV.fetch("LDAP_CA_FILE", "").to_json %>
+    base_dn: <%= ENV.fetch("LDAP_BASE_DN", "dc=acme,dc=example") %>
+    bind_dn: <%= ENV.fetch("LDAP_BIND_DN", "").to_json %>
+    bind_password: <%= ENV.fetch("LDAP_BIND_PASSWORD", "").to_json %>
+    flavor: <%= ENV.fetch("LDAP_FLAVOR", "openldap") %>  # active_directory | openldap
+    user_filter: <%= ENV.fetch("LDAP_USER_FILTER", "").to_json %>
+    timeout: <%= ENV.fetch("LDAP_TIMEOUT", 5).to_i %>
+  # Connecteur dormakaba Exos 9300 (INT-02) : URL, clé d'API et compte de service fournis par dormakaba ou le client
+  # (secrets dans .env). EXOS_SIMULATOR=true quand l'URL vise le simulateur fourni : tout badge est alors marqué
+  # « simulation » (jamais un faux « connecté »).
+  exos:
+    base_url: <%= ENV.fetch("EXOS_BASE_URL", "").to_json %>
+    api_key: <%= ENV.fetch("EXOS_API_KEY", "").to_json %>
+    username: <%= ENV.fetch("EXOS_USERNAME", "").to_json %>
+    password: <%= ENV.fetch("EXOS_PASSWORD", "").to_json %>
+    tenant_id: <%= ENV.fetch("EXOS_TENANT_ID", "1").to_json %>
+    person_type: <%= ENV.fetch("EXOS_PERSON_TYPE", "Visitor").to_json %>
+    timeout: <%= ENV.fetch("EXOS_TIMEOUT", 10).to_i %>
+    simulator: <%= ENV.fetch("EXOS_SIMULATOR", "false") == "true" %>
+  # Contrôleur Wi-Fi UniFi (INT-04, Q2) : bons d'accès individuels par l'Integration API (config/unifi_contract.yml).
+  unifi:
+    base_url: <%= ENV.fetch("UNIFI_BASE_URL", "").to_json %>
+    api_key: <%= ENV.fetch("UNIFI_API_KEY", "").to_json %>
+    site_id: <%= ENV.fetch("UNIFI_SITE_ID", "").to_json %>
+    ssid: <%= ENV.fetch("UNIFI_GUEST_SSID", "").to_json %>
+    timeout: <%= ENV.fetch("UNIFI_TIMEOUT", 10).to_i %>
+  # Microsoft Teams (INT-10, NOT-06) : URL du déclencheur du flux « Workflows » du client (secret : elle porte sa
+  # signature) ; contrat dans config/teams_contract.yml.
+  teams:
+    workflow_url: <%= ENV.fetch("TEAMS_WORKFLOW_URL", "").to_json %>
+    timeout: <%= ENV.fetch("TEAMS_TIMEOUT", 5).to_i %>  # borné court : une panne Microsoft ne retient jamais la file
+  # Passerelle SMS (INT-12, Q6) : fournisseur à choisir ; contrat dans config/sms_contract.yml (Twilio par défaut).
+  # account = identifiant du compte (AccountSid chez Twilio), token = jeton ou clé d'API, sender = numéro ou nom
+  # d'expéditeur autorisé par le fournisseur ; default_country_code sert aux numéros saisis en national (079…).
+  sms_gateway:
+    base_url: <%= ENV.fetch("SMS_GATEWAY_BASE_URL", "").to_json %>
+    account: <%= ENV.fetch("SMS_GATEWAY_ACCOUNT", "").to_json %>
+    token: <%= ENV.fetch("SMS_GATEWAY_TOKEN", "").to_json %>
+    sender: <%= ENV.fetch("SMS_GATEWAY_SENDER", "").to_json %>
+    default_country_code: <%= ENV.fetch("SMS_GATEWAY_DEFAULT_COUNTRY_CODE", "41").to_json %>
+    timeout: <%= ENV.fetch("SMS_GATEWAY_TIMEOUT", 10).to_i %>
+    # Anti-pompage (fraude IRSF, revue sécurité du 13/11) : indicatifs de pays permis (CH, LI, FR, DE, IT, AT par
+    # défaut ; réglables par entité dans tenants.settings « sms_country_codes ») et plafond quotidien de TOUTE la
+    # plateforme, en plus du plafond par entité (Notifier::DAILY_SMS_MAX).
+    allowed_country_codes: <%= ENV.fetch("SMS_ALLOWED_COUNTRY_CODES", "41,423,33,49,39,43").split(",").map(&:strip).reject(&:empty?).to_json %>
+    platform_daily_max: <%= ENV.fetch("SMS_PLATFORM_DAILY_MAX", 1000).to_i %>
+  # Démonstration seulement (SEUIL_SMS_ADAPTER=demo_email avec SEUIL_DEMO_MODE=1 ; refonte visuelle 27/11, point 18,
+  # ADR-0028 addendum) : chaque SMS est remis par e-mail (boîte de démonstration), et en plus par l'API arc-notifications
+  # d'Axionyx vers les seules adresses de la liste blanche (équipe ; vide = aucun envoi réel), sous un plafond par jour.
+  # URL de base (…/api/arc-notifications, HTTPS) et jeton de service : .env seulement.
+  demo_sms:
+    allowlist: <%= ENV.fetch("SEUIL_DEMO_SMS_EMAIL_ALLOWLIST", "").split(",").map { |a| a.strip.downcase }.reject(&:empty?).to_json %>
+    daily_max: <%= ENV.fetch("SEUIL_DEMO_SMS_EMAIL_DAILY_MAX", 30).to_i %>
+    url: <%= ENV.fetch("SEUIL_DEMO_ARC_NOTIFICATIONS_URL", "").to_json %>
+    token: <%= ENV.fetch("SEUIL_DEMO_ARC_NOTIFICATIONS_TOKEN", "").to_json %>
+    api_key: <%= ENV.fetch("SEUIL_DEMO_ARC_NOTIFICATIONS_API_KEY", "").to_json %>
+    mailbox: <%= ENV.fetch("SEUIL_DEMO_SMS_MAILBOX", "sms-demo@demo.invalid").to_json %>
+  # Pré-annonce depuis Outlook (INT-11, VIS-15) : adresse de la boîte dédiée (« visites@… » ; « visites+slug@… » désigne
+  # l'entité) et compte IMAP de cette seule boîte (TLS 993).
+  invitations:
+    address: <%= ENV.fetch("SEUIL_INVITATIONS_ADDRESS", "").to_json %>
+    imap_host: <%= ENV.fetch("SEUIL_INVITATIONS_IMAP_HOST", "").to_json %>
+    imap_port: <%= ENV.fetch("SEUIL_INVITATIONS_IMAP_PORT", 993).to_i %>
+    imap_user: <%= ENV.fetch("SEUIL_INVITATIONS_IMAP_USER", "").to_json %>
+    imap_password: <%= ENV.fetch("SEUIL_INVITATIONS_IMAP_PASSWORD", "").to_json %>
+    imap_folder: <%= ENV.fetch("SEUIL_INVITATIONS_IMAP_FOLDER", "INBOX").to_json %>
+    imap_archive: <%= ENV.fetch("SEUIL_INVITATIONS_IMAP_ARCHIVE", "Seuil-traite").to_json %>
+    # Identifiant (authserv-id, RFC 8601) que NOTRE serveur de réception inscrit dans Authentication-Results ; vide =
+    # aucune invitation n'est jamais dite « expéditeur authentifié ».
+    authserv_id: <%= ENV.fetch("SEUIL_INVITATIONS_AUTHSERV_ID", "").to_json %>
+  # Microsoft 365 par Graph sendMail (INT-03, Q-L2-11) : application Entra (client credentials), boîte d'envoi.
+  microsoft365:
+    tenant_id: <%= ENV.fetch("M365_TENANT_ID", "").to_json %>
+    client_id: <%= ENV.fetch("M365_CLIENT_ID", "").to_json %>
+    client_secret: <%= ENV.fetch("M365_CLIENT_SECRET", "").to_json %>
+    mailbox: <%= ENV.fetch("M365_MAILBOX", "").to_json %>
+    timeout: <%= ENV.fetch("M365_TIMEOUT", 10).to_i %>
+  # Administrateurs de la plateforme (logins séparés par des virgules) : seuls à pouvoir forcer une synchronisation
+  # de l'annuaire qui touche des entités où ils n'administrent pas (INT-01, revue G5 du point de contrôle 1).
+  platform_admins: <%= ENV.fetch("SEUIL_PLATFORM_ADMINS", "").split(",").map { |l| l.strip.downcase }.reject(&:empty?).to_json %>
+  # Webhooks sortants (INT-08) : HTTPS seulement (HTTP réservé au développement), hôtes autorisés facultatifs, garde
+  # SSRF par résolution DNS à l'enregistrement et à chaque envoi (jamais bouclage, lien local ni non routable).
+  webhooks:
+    allow_http: <%= ENV.fetch("SEUIL_WEBHOOKS_ALLOW_HTTP", "false") == "true" %>
+    allowed_hosts: <%= ENV.fetch("SEUIL_WEBHOOKS_ALLOWED_HOSTS", "").to_json %>
+    # Adresses privées (intranet d'une installation Community) : jamais par défaut ; jamais en édition Cloud.
+    allow_private: <%= ENV.fetch("SEUIL_WEBHOOKS_ALLOW_PRIVATE", "false") == "true" %>
+    check_dns: true
+  # Connexion unique OIDC (INT-09) : appels au fournisseur sous la garde SSRF des webhooks ; un fournisseur sur une adresse
+  # privée (Keycloak ou ADFS d'un intranet Community) seulement si SEUIL_SSO_ALLOW_PRIVATE=true ; jamais en édition Cloud.
+  sso:
+    allow_private: <%= ENV.fetch("SEUIL_SSO_ALLOW_PRIVATE", "false") == "true" %>
+    check_dns: true
+    # Adresse publique de l'application (audience et ACS SAML, retour OIDC) : jamais tirée de l'en-tête Host d'une
+    # requête. SEUIL_APP_URL, sinon https://SEUIL_HOST ; sans l'une ni l'autre, la connexion unique reste fermée en
+    # production (le développement et les tests prennent l'adresse de la requête).
+    app_url: <%= (ENV["SEUIL_APP_URL"].presence || (ENV["SEUIL_HOST"].present? ? "https://#{ENV["SEUIL_HOST"]}" : "")).to_json %>
+    # Déprovisionnement (revue sécurité 0ddf6fc LOW-1) : rôles des groupes SSO retirés après ce nombre de jours sans
+    # connexion (le fournisseur ne prévient pas d'un départ). Valeur PROPOSÉE, à confirmer par Axionyx.
+    # Lu brut : borné à 7..365 par Authentication::SsoUrls.role_max_idle_days (hors bornes ou illisible → 30, avertissement).
+    role_max_idle_days: <%= ENV.fetch("SEUIL_SSO_ROLE_MAX_IDLE_DAYS", "30").to_json %>
+    # Domaine prouvé par DNS revérifié chaque nuit ; preuve absente plus de N jours → domaine à reprouver. PROPOSÉ.
+    # Lu brut : borné à 1..60 par Authentication::SsoUrls.domain_grace_days (hors bornes ou illisible → 7, avertissement).
+    domain_recheck_grace_days: <%= ENV.fetch("SEUIL_SSO_DOMAIN_GRACE_DAYS", "7").to_json %>
+  login:
+    max_attempts: 5
+    lock_period_minutes: 15
+
+development:
+  <<: *default
+
+test:
+  <<: *default
+
+production:
+  <<: *default

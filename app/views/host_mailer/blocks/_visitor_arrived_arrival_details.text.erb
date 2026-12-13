@@ -1,0 +1,7 @@
+<%# Bloc obligatoire « arrival_details » de host_mailer.visitor_arrived (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<%= t("host_mailer.visitor_arrived.body", visitor: @visitor.full_name, site: @site.name, time: @arrived_at) %>
+<% if @participants > 1 %><%= @group ? t("host_mailer.visitor_arrived.participants", count: @participants) : t("host_mailer.visitor_arrived.visitors", count: @participants) %>
+<% end %><% if @company.present? %><%= t("host_mailer.visitor_arrived.company", company: @company) %>
+<% end %><% if @entrance.present? %><%= t("host_mailer.visitor_arrived.entrance", entrance: @entrance) %>
+<% end %><% if @waiting_area.present? %><%= t("host_mailer.visitor_arrived.waiting_area", place: @waiting_area) %>
+<% end %>

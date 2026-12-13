@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Passe Safari (WebKit de Playwright) : lance tous les exemples `:webkit` (spec/system/webkit) dans une image de test qui
+# a WebKit EN PLUS de Chromium, et écrit le journal ${SEUIL_WEBKIT_LOG_DIR:-tmp/recette}/webkit_<sha>.log (sha = tête
+# courante, tirée de git). Code de sortie ≠ 0 si un exemple échoue, si WebKit est absent de l'image, ou si l'image manque.
+#
+#   SEUIL_WEBKIT_IMAGE=seuil-test:webkit bin/webkit-pass             toute la passe
+#   SEUIL_WEBKIT_IMAGE=… bin/webkit-pass spec/system/webkit/x_spec.rb  une partie (journal webkit_<sha>-partiel.log)
+#   bin/webkit-pass --build                                          construit d'abord l'image (docker/webkit.Dockerfile)
+#
+# L'image se construit depuis l'image de test (SEUIL_WEBKIT_BASE, défaut seuil-test:local) ; elle n'est jamais construite
+# en silence ni retaguée : sans --build, une image absente est une erreur. Détail : docs/developpement.md, « Passe Safari ».
+set -uo pipefail
+cd "$(dirname "$0")/.."
+
+IMAGE="${SEUIL_WEBKIT_IMAGE:-seuil-test:webkit}"
+BASE="${SEUIL_WEBKIT_BASE:-seuil-test:local}"
+fail() { printf '\033[1;31mÉCHEC : %s\033[0m\n' "$*" >&2; exit 2; }
+
+if [ "${1:-}" = "--build" ]; then
+  shift
+  docker image inspect "$BASE" >/dev/null 2>&1 || fail "image de base $BASE absente (docker compose --profile ci build ci)"
+  DOCKER_BUILDKIT=0 docker build --cpu-shares 128 --build-arg BASE="$BASE" -t "$IMAGE" -f docker/webkit.Dockerfile docker/ ||
+    fail "construction de $IMAGE"
+fi
+
+docker image inspect "$IMAGE" >/dev/null 2>&1 ||
+  fail "image $IMAGE absente : WebKit absent, passe Safari NON exécutée (bin/webkit-pass --build, ou SEUIL_WEBKIT_IMAGE=…)"
+
+SHA="$(git rev-parse --short=8 HEAD)" || fail "tête git illisible"
+DIRTY=""
+[ -n "$(git status --porcelain --untracked-files=no)" ] && DIRTY="-modifie"
+SUFFIX=""
+[ "$#" -gt 0 ] && SUFFIX="-partiel"
+# Comparaison seulement (jamais une passe Safari) : SEUIL_WEBKIT_PASS_ENGINE=chromium rejoue la passe dans Chromium.
+ENGINE_ENV=()
+[ -n "${SEUIL_WEBKIT_PASS_ENGINE:-}" ] && ENGINE_ENV=(-e "SEUIL_WEBKIT_PASS_ENGINE=$SEUIL_WEBKIT_PASS_ENGINE") && SUFFIX="$SUFFIX-$SEUIL_WEBKIT_PASS_ENGINE"
+[ "${SEUIL_FIREFOX:-}" = "1" ] && ENGINE_ENV+=(-e SEUIL_FIREFOX=1) # Firefox exigé : son absence fait échouer la passe
+[ "${SEUIL_WEBKIT_SOFT:-}" = "1" ] && ENGINE_ENV+=(-e SEUIL_WEBKIT_SOFT=1) && SUFFIX="$SUFFIX-releve"
+LOG="${SEUIL_WEBKIT_LOG_DIR:-tmp/recette}/webkit_${SHA}${DIRTY}${SUFFIX}.log"
+mkdir -p "$(dirname "$LOG")"
+
+# Fichiers compose du projet (COMPOSE_FILE du .env s'il existe, sinon compose.yaml et compose.override.yaml), plus le
+# service `webkit` (compose.webkit.yaml).
+FILES="${COMPOSE_FILE:-$(sed -n 's/^COMPOSE_FILE=//p' .env 2>/dev/null | tail -1)}"
+if [ -z "$FILES" ]; then FILES="compose.yaml"; [ -f compose.override.yaml ] && FILES="$FILES:compose.override.yaml"; fi
+export COMPOSE_FILE="$FILES:compose.webkit.yaml" SEUIL_WEBKIT_IMAGE="$IMAGE"
+
+SPECS=("$@")
+[ "${#SPECS[@]}" -eq 0 ] && SPECS=(spec/system/webkit spec/system/firefox)
+
+{
+  echo "# Passe Safari (WebKit) — tête ${SHA}${DIRTY}, $(date -u '+%Y-%m-%d %H:%M:%S UTC'), image ${IMAGE} ($(docker image inspect -f '{{.Id}}' "$IMAGE" | cut -c8-19))"
+  echo "# bin/webkit-pass ${SPECS[*]}"
+} > "$LOG"
+
+docker compose up -d --wait mysql >/dev/null 2>&1 || fail "MySQL ne démarre pas"
+docker compose run --rm --pull never -e SEUIL_WEBKIT=1 "${ENGINE_ENV[@]}" webkit sh -c '
+  ls -d "$PLAYWRIGHT_BROWSERS_PATH"/webkit-*/INSTALLATION_COMPLETE >/dev/null 2>&1 ||
+    { echo "*** WebKit absent : passe Safari NON exécutée (aucun WebKit dans $PLAYWRIGHT_BROWSERS_PATH) ***"; exit 3; }
+  echo "# WebKit : $(ls -d "$PLAYWRIGHT_BROWSERS_PATH"/webkit-* | xargs -n1 basename), Playwright $(playwright --version)"
+  ls -d "$PLAYWRIGHT_BROWSERS_PATH"/firefox-*/INSTALLATION_COMPLETE >/dev/null 2>&1 &&
+    echo "# Firefox : $(ls -d "$PLAYWRIGHT_BROWSERS_PATH"/firefox-* | xargs -n1 basename) (exemples :firefox)" ||
+    echo "*** Firefox absent de l image : exemples :firefox NON exécutés (bin/webkit-pass --build) ***"
+  exec bin/rspec --tag webkit --tag firefox --format progress --format documentation --out tmp/webkit-pass-doc.txt "$@"
+' webkit-pass "${SPECS[@]}" 2>&1 | tee -a "$LOG"
+STATUS="${PIPESTATUS[0]}"
+[ -f tmp/webkit-pass-doc.txt ] && { echo "# Détail (format documentation)"; cat tmp/webkit-pass-doc.txt; } >> "$LOG"
+echo "# Code de sortie : ${STATUS}" >> "$LOG"
+echo "Journal : $LOG (code ${STATUS})"
+exit "$STATUS"

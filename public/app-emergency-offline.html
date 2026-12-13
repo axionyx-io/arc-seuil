@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arc Seuil — liste d'urgence hors ligne</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 1.25rem; background: #fff; color: #111; }
+    h1 { font-size: 1.4rem; }
+    .banner { background: #b00020; color: #fff; font-weight: 700; padding: 0.6rem; border-radius: 8px; }
+    a.pdf, a.retry { display: block; min-height: 48px; margin: 0.75rem 0; padding: 0.8rem 1rem; border: 2px solid #1f4e79; border-radius: 10px; color: #1f4e79; font-size: 1.1rem; text-decoration: none; }
+    .muted { color: #555; }
+  </style>
+</head>
+<body>
+  <p class="banner">Réseau indisponible — Netzwerk nicht verfügbar — Network unavailable</p>
+  <h1>Liste d'urgence (copie hors ligne)</h1>
+  <p class="muted">Copie de la dernière session autorisée sur ce poste<span id="owner-wrap" data-testid="offline-owner" hidden> (<span id="owner"></span>)</span>, avec son heure ; elle ne
+    contient pas les arrivées et départs plus récents. Procédure papier si aucune copie n'est disponible.</p>
+  <div id="lists" data-testid="offline-emergency"></div>
+  <a class="retry" data-testid="offline-retry" href="/app/emergency">Réessayer en ligne · Erneut online versuchen · Try online again</a>
+  <script src="/app-emergency-offline.js"></script>
+</body>
+</html>

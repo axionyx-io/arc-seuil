@@ -1,0 +1,53 @@
+{
+  "_": "Contrat du compteur du bloc « Texte » : même document compté par le client (char_limit.ts) et par le serveur (KioskLayoutDocument#typed_length) : points de code NFC, NUL ôté, donnée = sa balise, retour à la ligne = 1. Jamais moins que RichText::Document (NFC + 1 par donnée ; kn-m1, Axionyx 09/12 08:54Z) : U+0958, que NFC décompose, compte 2.",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Bienvenue 👋 café "
+          },
+          {
+            "type": "variable",
+            "attrs": {
+              "key": "tenant.name"
+            }
+          },
+          {
+            "type": "hardBreak"
+          },
+          {
+            "type": "text",
+            "text": "a\u0000b"
+          }
+        ]
+      }
+    ]
+  },
+  "typed": 35,
+  "texts": [
+    {
+      "_": "é décomposé (e + accent) : 1",
+      "text": "é",
+      "typed": 1
+    },
+    {
+      "_": "U+0958 (devanagari qa, exclu de la composition : NFC en fait deux) : 2, comme RichText::Document",
+      "text": "क़",
+      "typed": 2
+    },
+    {
+      "_": "émoji : 1 point de code",
+      "text": "👋",
+      "typed": 1
+    },
+    {
+      "_": "NUL ôté",
+      "text": "a\u0000b",
+      "typed": 2
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+// Service worker du back-office (URG-05, DISP-03, Q-L2-9), portée « /app » (pour couvrir « /app » lui-même ; seules
+// les navigations vers « /app » et « /app/… » sont traitées). Il ne garde que la page de repli hors ligne, sans donnée.
+// Les copies de la liste d'urgence sont rangées CHIFFRÉES par la page (lib/emergency_offline.ts), avec une clé non
+// extractible qu'elle garde en IndexedDB, dans un cache lié au marqueur de session et d'entité ; le service worker
+// ne les lit jamais, ne touche jamais à la clé et efface les copies sur le message « clear » (déconnexion, rôle sans
+// droit, autre session). Il n'est enregistré que pour un rôle autorisé.
+// v4 : la page de repli a changé (« sur ce poste () » sans copie) ; un nouveau nom fait installer
+// ce service worker sur les postes qui gardaient la v3, et l'activation efface la coquille v3.
+const SHELL = "seuil-app-offline-v4";
+const PREFIX = "seuil-emergency";
+const OFFLINE = "/app-emergency-offline.html";
+const OFFLINE_ASSETS = [OFFLINE, "/app-emergency-offline.js"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(OFFLINE_ASSETS.map((url) => new Request(url, { cache: "reload" })))));
+  self.skipWaiting();
+});
+
+// Anciennes versions supprimées : coquilles « seuil-app-offline-v1/v2/v3 », « seuil-emergency-v1 » (copie en clair du
+// premier service worker) et « seuil-emergency-v2-… » (copies chiffrées avec la clé du cookie du lot 2).
+const STALE = (key) => (key.startsWith("seuil-app-offline") && key !== SHELL) || key === `${PREFIX}-v1` || key.startsWith(`${PREFIX}-v2-`);
+self.addEventListener("activate", (event) => {
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter(STALE).map((key) => caches.delete(key)))));
+  self.clients.claim();
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data?.type !== "clear") return;
+  const keep = event.data.keep;
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith(PREFIX) && key !== keep).map((key) => caches.delete(key)))));
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  // Script de la page de repli : hors ligne, Safari ne le reprend pas de son cache HTTP comme
+  // Chromium ; la page s'affichait sans aucune liste. Il est servi depuis le cache du service worker quand le réseau manque.
+  if (request.mode !== "navigate") {
+    if (url.pathname === "/app-emergency-offline.js") {
+      event.respondWith(fetch(request).catch(() => caches.match(url.pathname, { cacheName: SHELL })));
+    }
+    return;
+  }
+  if (!(url.pathname === "/app" || url.pathname.startsWith("/app/"))) return;
+  event.respondWith(fetch(request).catch(() => caches.match(OFFLINE, { cacheName: SHELL })));
+});

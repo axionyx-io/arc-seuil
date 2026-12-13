@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Trop de tentatives de connexion · Zu viele Anmeldeversuche · Too many sign-in attempts (429)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/seuil-error.css">
+</head>
+<body class="seuil-error">
+  <!-- Page servie hors application, FR, DE, EN, style d'Arc Seuil (refonte visuelle du 27/11) ; page statique,
+       gabarit commun à toutes les pages d'erreur (seuil-error.css). -->
+  <main class="seuil-error__card">
+    <p class="seuil-error__brand"><img src="/icon.svg" alt="" width="28" height="28">Arc Seuil</p>
+    <p class="seuil-error__code">429</p>
+    <h1>Trop de tentatives de connexion <span lang="de">Zu viele Anmeldeversuche</span> <span lang="en">Too many sign-in attempts</span></h1>
+      <p>Pour protéger les comptes, la connexion est suspendue <span data-minutes>15</span> minutes. Réessayez plus tard ou utilisez le compte de secours.</p>
+      <p lang="de">Zum Schutz der Konten ist die Anmeldung für <span data-minutes>15</span> Minuten gesperrt. Versuchen Sie es später erneut oder verwenden Sie das Notfallkonto.</p>
+      <p lang="en">To protect accounts, sign-in is paused for <span data-minutes>15</span> minutes. Try again later or use the rescue account.</p>
+      <a class="seuil-error__back" href="/app/session/new"><span lang="fr">Retour à la connexion</span><span class="seuil-error__sep" aria-hidden="true"> · </span><span lang="de">Zurück zur Anmeldung</span><span class="seuil-error__sep" aria-hidden="true"> · </span><span lang="en">Back to sign-in</span></a>
+  </main>
+</body>
+</html>

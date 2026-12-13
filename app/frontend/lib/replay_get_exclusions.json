@@ -1,0 +1,81 @@
+{
+  "_comment": "Lectures GET jamais rejouées par app/frontend/lib/api.ts quand leur réponse se perd (décision d'Axionyx du 28/11, b) : elles journalisent (Seuil::Audit.record) ou ont un autre effet de bord. Motifs sur le chemin seul (sans requête ni extension), syntaxe commune JavaScript et Ruby. Source unique, lue par api.ts et prouvée par spec/requests/replay_get_exclusions_spec.rb (toutes les routes GET de /app, /api/v1, /kiosk, /visit). ",
+  "exclusions": [
+    {
+      "pattern": "^/app/sso/callback$",
+      "reason": "retour de connexion unique : consomme la demande gardée en session, ouvre une session, journalise (session.login…)"
+    },
+    {
+      "pattern": "^/app/visits/[^/]+/documents/[^/]+$",
+      "reason": "document de pré-visite téléchargé : visitor_document.downloaded"
+    },
+    {
+      "pattern": "^/app/watchlist(/[^/]+)?$",
+      "reason": "liste de surveillance consultée : watchlist.viewed"
+    },
+    {
+      "pattern": "^/app/watchlist_alerts(/[^/]+)?$",
+      "reason": "alertes de la liste de surveillance lues : watchlist_alert.read"
+    },
+    {
+      "pattern": "^/app/statistics(/contractors)?$",
+      "reason": "export CSV (export.created) et ventilation par entité (cross_tenant.read)"
+    },
+    {
+      "pattern": "^/app/export_links$",
+      "reason": "lien d'export programmé consommé (usage unique) et export.created"
+    },
+    {
+      "pattern": "^/app/audit_events$",
+      "reason": "export CSV du journal : export.created"
+    },
+    {
+      "pattern": "^/app/registry$",
+      "reason": "registre d'un accueil commun : cross_tenant.read"
+    },
+    {
+      "pattern": "^/app/presence$",
+      "reason": "présents d'un accueil commun (cross_tenant.read), export PDF ou CSV (export.created)"
+    },
+    {
+      "pattern": "^/app/emergency$",
+      "reason": "liste d'urgence : cross_tenant.read pendant une évacuation, PDF (export.created, emergency.offline_copy)"
+    },
+    {
+      "pattern": "^/app/evacuations/[^/]+/(report|roll_call)$",
+      "reason": "rapport d'évacuation (export.created, cross_tenant.read) et appel nominal (cross_tenant.read)"
+    },
+    {
+      "pattern": "^/app/check_ins/[^/]+/(label|photo)$",
+      "reason": "étiquette imprimée (label.printed), photo du visiteur vue (check_in.photo_viewed)"
+    },
+    {
+      "pattern": "^/app/parcels/[^/]+/(label_photo|signature)$",
+      "reason": "photo d'étiquette ou signature d'un colis vue : parcel.label_viewed, parcel.signature_viewed"
+    },
+    {
+      "pattern": "^/app/admin/data_subjects(/[^/]+/export)?$",
+      "reason": "recherche d'une personne (subject.searched) et export de ses données (subject.exported)"
+    },
+    {
+      "pattern": "^/app/admin/retention_rules$",
+      "reason": "règles de conservation par défaut créées à la première lecture (INSERT retention_rules)"
+    },
+    {
+      "pattern": "^/kiosk/label$",
+      "reason": "étiquette imprimée au kiosque : label.printed"
+    },
+    {
+      "pattern": "^/visit/kiosk$",
+      "reason": "téléphone du visiteur (KIO-14) : session à distance liée à ce téléphone, kiosk.remote_opened ou kiosk.remote_rejected"
+    },
+    {
+      "pattern": "^/visit/[^/]+$",
+      "reason": "page d'un lien visiteur : tâches de la visite créées à la première lecture (TaskList.for)"
+    },
+    {
+      "pattern": "^/app/admin/kiosk_releases$",
+      "reason": "aperçu de la publication de la tablette : promeut une version programmée échue (kiosk_release.published, idempotent, sous verrou)"
+    }
+  ]
+}

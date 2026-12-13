@@ -1,0 +1,22 @@
+.git
+.github
+docs/cdc
+docs/BRIEF_*.md
+log/*
+tmp/*
+storage/*
+node_modules
+public/vite*
+.env
+.env.*
+!.env.example
+# Jamais dans le contexte de construction (revue Axionyx de 3d2a79e, LOW-1) : secrets Kamal, sauvegardes, restes
+# de restauration, clés.
+.kamal/secrets
+.kamal/secrets-common
+backups
+storage.before-restore
+storage.before-restore-*
+.storage.restore
+.storage.restore-*
+config/*.key

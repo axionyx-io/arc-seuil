@@ -1,0 +1,22 @@
+# Disponibilité de l'édition Cloud (DISP-01, CDC §7.3 l. 748-750 « 99,5 % pour l'édition Cloud (engagement
+# contractuel) »). La CIBLE de 99,5 % est celle du CDC. Les AUTRES valeurs ci-dessous sont des PROPOSITIONS d'Axionyx,
+# marquées « à confirmer par Axionyx » : le contrat (Q7 du plan du lot 4) les fixe ; jusque-là, elles ne sont pas un
+# engagement. Toute modification ici se reporte dans l'engagement de disponibilité de l'édition Cloud.
+default: &default
+  target_percent: 99.5            # CDC DISP-01
+  time_zone: Europe/Zurich        # à confirmer par Axionyx (fuseau du contrat)
+  business_days: [1, 2, 3, 4, 5]  # à confirmer par Axionyx (lundi à vendredi)
+  business_hours: ["07:00", "19:00"] # à confirmer par Axionyx (heures ouvrées couvertes)
+  probe_interval_seconds: 60      # à confirmer par Axionyx (une mesure par minute)
+  min_coverage_percent: 95.0      # à confirmer par Axionyx (en dessous, le mois est « mesure insuffisante »)
+  maintenance_notice_hours: 48    # à confirmer par Axionyx (maintenance annoncée 48 h avant : hors mesure)
+  holidays: []                    # à confirmer par Axionyx (jours fériés exclus, AAAA-MM-JJ)
+
+development:
+  <<: *default
+
+test:
+  <<: *default
+
+production:
+  <<: *default

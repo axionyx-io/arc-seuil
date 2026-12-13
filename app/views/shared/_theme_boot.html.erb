@@ -1,0 +1,3 @@
+<%# Thème choisi posé avant l'affichage (ADR-0027) : fichier de notre origine, BLOQUANT (ni defer ni
+    async), avant la feuille de style ; jamais en ligne (CSP). %>
+<script src="/app-theme-boot.js" nonce="<%= content_security_policy_nonce %>"></script>

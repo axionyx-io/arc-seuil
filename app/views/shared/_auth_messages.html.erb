@@ -1,0 +1,12 @@
+<%# Message du serveur dans la carte : information neutre, succès ou erreur, avec icône (jamais la couleur seule). %>
+<% { notice: "notice", alert: "alert", info: "info" }.each do |key, kind| %>
+  <% next if flash[key].blank? %>
+  <div class="auth-message auth-message--<%= kind %>" role="<%= kind == "alert" ? "alert" : "status" %>" data-testid="auth-message-<%= kind %>">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <% if kind == "alert" %><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+      <% elsif kind == "notice" %><path d="M20 6 9 17l-5-5"/>
+      <% else %><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/><% end %>
+    </svg>
+    <span><%= flash[key] %></span>
+  </div>
+<% end %>

@@ -1,0 +1,41 @@
+{
+  "description": "Aiguillage à deux voies qui se rejoignent avant le récapitulatif, sur un champ oui/non",
+  "document": {
+    "version": 1,
+    "nodes": [
+      { "id": "start", "kind": "start" },
+      { "id": "identity", "kind": "step", "step": "identity" },
+      { "id": "host", "kind": "step", "step": "host" },
+      { "id": "form", "kind": "step", "step": "form" },
+      { "id": "heights", "kind": "branch", "condition": { "source": "answer", "field": "heights" } },
+      { "id": "safety", "kind": "step", "step": "safety" },
+      { "id": "tasks", "kind": "step", "step": "tasks" },
+      { "id": "photo", "kind": "step", "step": "photo" },
+      { "id": "policy", "kind": "step", "step": "policy" },
+      { "id": "summary", "kind": "step", "step": "summary" },
+      { "id": "end", "kind": "end" }
+    ],
+    "edges": [
+      { "from": "start", "to": "identity" },
+      { "from": "identity", "to": "host" },
+      { "from": "host", "to": "form" },
+      { "from": "form", "to": "heights" },
+      { "from": "heights", "to": "safety", "when": { "equals": true } },
+      { "from": "heights", "to": "photo", "when": { "equals": false } },
+      { "from": "heights", "to": "policy" },
+      { "from": "safety", "to": "tasks" },
+      { "from": "tasks", "to": "policy" },
+      { "from": "photo", "to": "summary" },
+      { "from": "policy", "to": "summary" },
+      { "from": "summary", "to": "end" }
+    ]
+  },
+  "cases": [
+    { "context": { "answers": { "heights": true } }, "path": ["identity", "host", "form", "safety", "tasks", "policy", "summary"] },
+    { "context": { "answers": { "heights": false } }, "path": ["identity", "host", "form", "photo", "summary"] },
+    { "context": { "answers": {} }, "path": ["identity", "host", "form", "policy", "summary"] },
+    { "context": {}, "path": ["identity", "host", "form", "policy", "summary"] },
+    { "context": { "answers": { "heights": "true" } }, "path": ["identity", "host", "form", "policy", "summary"] },
+    { "context": { "answers": { "heights": 1 } }, "path": ["identity", "host", "form", "policy", "summary"] }
+  ]
+}

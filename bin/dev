@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Hôte : démarre la pile de développement (web + vite + jobs + mysql + mailpit).
+# Conteneur : lance Rails et Vite via Procfile.dev (foreman).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [ "${SEUIL_IN_CONTAINER:-0}" = "1" ]; then
+  export PORT=3400
+  rm -f tmp/pids/server.pid
+  exec bundle exec foreman start -f Procfile.dev "$@"
+fi
+export UID GID="$(id -g)"
+exec docker compose --profile dev up "$@"

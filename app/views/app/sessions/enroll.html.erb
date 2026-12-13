@@ -1,0 +1,23 @@
+<% content_for(:title) { "#{t("seuil.product_name")} — #{t("app.sessions.enroll_title")}" } %>
+<% content_for(:auth, "1") %>
+<%# Enrôlement imposé au TOTP (SECU-03, 2FA tous comptes, ajout Axionyx 27/11) : aucune session encore ouverte. %>
+<div class="auth-page">
+<main class="auth" data-testid="auth-card">
+  <%= render "shared/auth_head", path: enroll_app_session_path %>
+  <h1><%= t("app.sessions.enroll_title") %></h1>
+  <p class="auth-lead"><%= t("app.sessions.enroll_lead") %></p>
+  <%= render "shared/auth_messages" %>
+  <p class="auth-qr"><%= image_tag @qr, alt: t("app.sessions.enroll_qr_alt"), width: 220, height: 220, data: { testid: "totp-qr" } %></p>
+  <p>
+    <%= t("app.sessions.enroll_secret") %> :
+    <code class="auth-secret" data-testid="totp-secret" data-secret="<%= @secret %>"><%= @secret.scan(/.{1,4}/).join(" ") %></code>
+  </p>
+  <%= form_with url: confirm_enrollment_app_session_path, method: :post, local: true do |f| %>
+    <div class="field">
+      <%= f.label :code, t("app.sessions.otp_code") %>
+      <%= f.text_field :code, autocomplete: "one-time-code", inputmode: "numeric", autofocus: true, required: true %>
+    </div>
+    <%= f.submit t("app.sessions.submit"), class: "button" %>
+  <% end %>
+</main>
+</div>

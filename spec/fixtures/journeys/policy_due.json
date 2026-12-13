@@ -1,0 +1,36 @@
+{
+  "description": "Règlement dû (KIO-05, M1) : « déjà venu » évite l'étape du règlement ; si une signature est due (document changé ou expiré), l'évaluateur la remet avant le récapitulatif, avec ses réglages",
+  "document": {
+    "version": 1,
+    "nodes": [
+      { "id": "start", "kind": "start" },
+      { "id": "identity", "kind": "step", "step": "identity" },
+      { "id": "host", "kind": "step", "step": "host" },
+      { "id": "form", "kind": "step", "step": "form" },
+      { "id": "returning", "kind": "branch", "condition": { "source": "fact", "fact": "returning" } },
+      { "id": "rules", "kind": "step", "step": "policy", "settings": { "documents": ["house_rules", "privacy"] } },
+      { "id": "summary", "kind": "step", "step": "summary" },
+      { "id": "end", "kind": "end" }
+    ],
+    "edges": [
+      { "from": "start", "to": "identity" },
+      { "from": "identity", "to": "host" },
+      { "from": "host", "to": "form" },
+      { "from": "form", "to": "returning" },
+      { "from": "returning", "to": "summary", "when": { "equals": true } },
+      { "from": "returning", "to": "rules" },
+      { "from": "rules", "to": "summary" },
+      { "from": "summary", "to": "end" }
+    ]
+  },
+  "cases": [
+    { "context": {}, "path": ["identity", "host", "form", "policy", "summary"] },
+    { "context": { "facts": { "returning": true } }, "path": ["identity", "host", "form", "summary"] },
+    { "context": { "facts": { "returning": true, "policy_due": false } }, "path": ["identity", "host", "form", "summary"] },
+    { "context": { "facts": { "returning": true, "policy_due": true } }, "path": ["identity", "host", "form", "policy", "summary"],
+      "nodes": ["identity", "host", "form", "rules", "summary"] },
+    { "context": { "facts": { "returning": false, "policy_due": true } }, "path": ["identity", "host", "form", "policy", "summary"],
+      "nodes": ["identity", "host", "form", "rules", "summary"] },
+    { "context": { "facts": { "returning": true, "policy_due": "yes" } }, "path": ["identity", "host", "form", "summary"] }
+  ]
+}

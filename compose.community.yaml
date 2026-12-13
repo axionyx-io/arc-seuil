@@ -1,0 +1,158 @@
+# Arc Seuil Community : installation par l'assistant web (V2-21, V2-22 ; docs/installation-assistant.md).
+#
+#   docker compose -f compose.community.yaml up -d           UNE commande : image, secrets, base, assistant, puis Arc Seuil
+#   docker compose -f compose.community.yaml logs installer  jeton d'installation ; puis http://localhost:8080/install
+#
+# Aucun fichier .env n'est nécessaire : les secrets sont générés au premier démarrage, jamais demandés ni affichés.
+# Base externe (item 8 du lot du 11/12, docs/installation-assistant.md) : AVANT le premier up -d, un fichier .env à côté
+# de ce fichier avec SEUIL_EXTERNAL_DATABASE=1 et COMPOSE_FILE=compose.community.yaml:compose.base-externe.yaml, puis des
+# commandes SANS -f (docker compose up -d) : la surcouche retire le MySQL local. Sans réglage : MySQL fourni, partout.
+# Deux volumes de configuration (ADR-0006 : l'application ne tient que le DML) :
+#   seuil_config    (/config)    secrets de l'application et compte applicatif ; web et jobs le montent EN LECTURE SEULE ;
+#   seuil_migration (/migration) compte de migration (DDL) et root MySQL ; JAMAIS monté dans web ni jobs.
+# Déroulé : config génère les secrets ; mysql crée ses deux comptes ; installer sert l'assistant (réseau interne) puis
+# s'arrête ; migrate applique le schéma (db:prepare) à chaque démarrage, après l'installation ; web tient le port publié,
+# relaie vers l'assistant tant que le schéma n'est pas à jour, puis sert Arc Seuil ; jobs attend le même schéma.
+# Mise à jour : git pull, puis docker compose -f compose.community.yaml up -d : pull_policy: build (x-image) reconstruit
+# l'image depuis le clone, depuis le cache, davantage si les dépendances ou le Dockerfile changent (mesuré : 21,4 et
+# 22,8 s à cache chaud, nouveau code servi ; preuves 6 et 7 du 10/12).
+# Connecteur ajouté : bin/seuil-config par le service config (docs/installation-assistant.md, « Variables »).
+# compose.yaml reste la pile de DÉVELOPPEMENT (bin/setup, bin/ci) ; compose.production.yaml, la surcouche de la voie
+# manuelle (.env.production.example, docs/installation.md).
+# Port publié sur la boucle locale par défaut (SECU-10, comme compose.yaml) : votre reverse proxy TLS s'y branche ;
+# SEUIL_BIND_ADDRESS et SEUIL_HTTP_PORT pour changer. Sauvegarde : bin/community-backup, bin/community-restore.
+name: ${SEUIL_COMMUNITY_PROJECT:-arc-seuil}
+
+x-image: &image
+  build:
+    context: .
+    target: production
+  image: arc-seuil-community:local
+  # Image locale jamais tirée d'un registre : sans cela, « up -d » sans --build affiche 5 « pull access denied »
+  # (geste de relecture2, 10/12 ; Axionyx 08h07 : tout service construit localement).
+  pull_policy: build
+
+x-env: &env
+  RAILS_ENV: production
+  SEUIL_CONFIG_DIR: /config
+  SEUIL_CONFIG_FILE: /config/seuil.env
+  SEUIL_MIGRATION_DIR: /migration
+  SEUIL_PUBLIC_PORT: ${SEUIL_HTTP_PORT:-8080}
+
+# Seul config est attendu au démarrage (quelques secondes) : la commande rend la main aussitôt.
+x-after-config: &after-config
+  config:
+    condition: service_completed_successfully
+
+services:
+  config:
+    <<: *image
+    command: ["bin/seuil-boot", "config"]
+    restart: "no"
+    environment:
+      <<: *env
+      # Contrôlée par bin/seuil-boot config : seules « 1 » (base externe) et vide (MySQL fourni) sont
+      # admises ; toute autre valeur (« 0 » compris) est une erreur de saisie : config échoue et rien ne démarre.
+      SEUIL_EXTERNAL_DATABASE: ${SEUIL_EXTERNAL_DATABASE:-}
+    volumes:
+      - seuil_config:/config
+      - seuil_migration:/migration
+
+  mysql:
+    image: mysql:8.4.11
+    restart: unless-stopped
+    # Aucun profil : MySQL fourni sans aucun réglage, sur toute version de Compose v2. Base EXTERNE (lot du 11/12, item
+    # 8) : la surcouche compose.base-externe.yaml lui donne un profil jamais activé (ni créé ni démarré). Un profil
+    # interpolé ici (« ${…:+bundled} ») le retirait MÊME SANS réglage sur Compose 2.17 à 2.20 (mesuré, Axionyx 09h27).
+    # Sauvegarde et restauration passent alors par un conteneur migrate éphémère (bin/community-backup, -restore).
+    # Mots de passe lus COMME DONNÉES dans les deux fichiers générés par config (docker/mysql/entrypoint.sh, jamais
+    # sourcés) ; seuls les 5 dont l'image MySQL et docker/mysql/init.sh ont besoin sont exportés (init.sh crée à la
+    # création du volume les deux comptes de l'ADR-0006 : migration DDL, application DML seulement).
+    entrypoint: ["bash", "/usr/local/bin/seuil-mysql-entrypoint.sh"]
+    command: ["docker-entrypoint.sh", "mysqld", "--mysql-native-password=OFF"]
+    volumes:
+      - seuil_mysql:/var/lib/mysql
+      - seuil_config:/config:ro
+      - seuil_migration:/migration:ro
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/seuil.cnf:ro
+      - ./docker/mysql/init.sh:/docker-entrypoint-initdb.d/10-seuil.sh:ro
+      # Lecture de seuil.env et migration.env comme DONNÉES, jamais sourcés (10/12) : point d'entrée, et
+      # bin/community-backup, bin/community-restore.
+      - ./docker/mysql/entrypoint.sh:/usr/local/bin/seuil-mysql-entrypoint.sh:ro
+      - ./docker/mysql/env_read.sh:/usr/local/lib/seuil/env_read.sh:ro
+      # Client de bin/community-backup et bin/community-restore vers une base externe en « Vérifier » quand MySQL local
+      # tourne encore (base externe sans la surcouche compose.base-externe.yaml ; 10/12).
+      - ${SEUIL_DB_CA_FILE:-/dev/null}:/run/seuil/db-ca.pem:ro
+    depends_on: *after-config
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"] # répond dès que le serveur tourne, sans mot de passe
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+
+  # Base EXTERNE, « Vérifier le certificat » (G5 FINAL M2, Axionyx 11h44) : fichier CA de l'hôte désigné par
+  # SEUIL_DB_CA_FILE (.env à côté de ce fichier, hors archive), monté au chemin FIXE /run/seuil/db-ca.pem dans CHACUN
+  # des 4 services qui parlent à la base (liste propre à chaque service : la fusion « << » remplacerait la liste).
+  # Défaut /dev/null : rien de fourni (certificats du système).
+  installer:
+    <<: *image
+    command: ["bin/seuil-boot", "installer"]
+    restart: on-failure
+    environment: *env
+    volumes:
+      - seuil_config:/config
+      - seuil_migration:/migration
+      - ${SEUIL_DB_CA_FILE:-/dev/null}:/run/seuil/db-ca.pem:ro
+    depends_on: *after-config
+
+  migrate:
+    <<: *image
+    command: ["bin/seuil-boot", "migrate"]
+    restart: on-failure
+    environment: *env
+    volumes:
+      - seuil_config:/config
+      - seuil_migration:/migration
+      - ${SEUIL_DB_CA_FILE:-/dev/null}:/run/seuil/db-ca.pem:ro
+    depends_on: *after-config
+
+  web:
+    <<: *image
+    command: ["bin/seuil-boot", "web"]
+    restart: unless-stopped
+    environment:
+      <<: *env
+      # Porte /up : 503 (« unhealthy ») si l'installation reste bloquée plus de N MINUTES après la remise des codes ;
+      # entier de 1 à 1440, sinon 15 (lib/seuil/installer/gate.rb).
+      SEUIL_GATE_UNHEALTHY_AFTER: ${SEUIL_GATE_UNHEALTHY_AFTER:-15}
+    volumes:
+      - seuil_config:/config:ro
+      - seuil_storage:/app/storage
+      - ${SEUIL_DB_CA_FILE:-/dev/null}:/run/seuil/db-ca.pem:ro
+    depends_on: *after-config
+    ports:
+      - "${SEUIL_BIND_ADDRESS:-127.0.0.1}:${SEUIL_HTTP_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 120s
+
+  jobs:
+    <<: *image
+    command: ["bin/seuil-boot", "jobs"]
+    restart: unless-stopped
+    environment: *env
+    volumes:
+      - seuil_config:/config:ro
+      - seuil_storage:/app/storage
+      - ${SEUIL_DB_CA_FILE:-/dev/null}:/run/seuil/db-ca.pem:ro
+    depends_on: *after-config
+
+volumes:
+  seuil_config:
+  seuil_migration:
+  seuil_mysql:
+  seuil_storage:

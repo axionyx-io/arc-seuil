@@ -1,0 +1,199 @@
+#!/usr/bin/env bash
+# Essai de la voie « assistant » avec une base EXTERNE et SEUIL_EXTERNAL_DATABASE=1 (lot du 11/12, item 8 ;
+# docs/installation-assistant.md, « Base externe : pas de MySQL local »), dans un projet compose SÉPARÉ, sur une machine
+# jetable (Docker dans Docker) :
+#   1. MySQL « externe » de l'essai, PAR DÉFAUT (journal binaire actif ; conteneur hors de la pile, port publié sur
+#      l'hôte, deux comptes de l'ADR-0006) ; l'écran 2 refuse tant que log_bin_trust_function_creators=0 (item 15) ;
+#   2. .env : SEUIL_EXTERNAL_DATABASE=1 et COMPOSE_FILE (surcouche compose.base-externe.yaml), puis up -d : AUCUN conteneur mysql ni
+#      volume seuil_mysql (témoins positifs par la même requête : web existe ; sans la variable, compose liste mysql) ;
+#   3. assistant joué par HTTP en « Base externe » (TLS exigé), installation, Arc Seuil servi ;
+#   4. bin/community-backup (conteneur migrate éphémère), volumes DÉTRUITS (down -v), bases externes VIDÉES,
+#      bin/community-restore --check-only puis --yes ; relevé avant/après identique (script/community/releve-restauration.*),
+#      triggers d'ajout seul refusant UPDATE et DELETE ; toujours aucun conteneur mysql.
+# Usage : script/community/essai-base-externe [--keep]
+# Variables : SEUIL_COMMUNITY_PROJECT (défaut seuil-essai-externe), SEUIL_HTTP_PORT (défaut 8280), SEUIL_ESSAI_DB_PORT
+# (défaut 33306). Le MySQL du mode intégré et son aller-retour sont joués par script/community/essai.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+root=$(pwd)
+keep=0; [ "${1:-}" = "--keep" ] && keep=1
+export SEUIL_COMMUNITY_PROJECT="${SEUIL_COMMUNITY_PROJECT:-seuil-essai-externe}"
+export SEUIL_HTTP_PORT="${SEUIL_HTTP_PORT:-8280}"
+db_port="${SEUIL_ESSAI_DB_PORT:-33306}"
+base="http://127.0.0.1:${SEUIL_HTTP_PORT}"
+work=$(mktemp -d "${TMPDIR:-/tmp}/seuil-essai-externe.XXXXXX"); chmod 700 "$work"
+jar="$work/cookies"
+ext="${SEUIL_COMMUNITY_PROJECT}-db-externe"
+[ ! -e "${root}/.env" ] || { echo "un fichier .env existe déjà dans ${root} : essai refusé (il serait remplacé)" >&2; exit 1; }
+# Outils de lib/seuil/backup_common.sh (relevé des triggers par seuil_migrate_run) : ruby de l'image de l'application,
+# comme bin/community-backup et bin/community-restore (sans elle : seuil-dev:local, absente d'une machine neuve ; revue de code 08:21).
+export SEUIL_TOOL_IMAGE="${SEUIL_TOOL_IMAGE:-arc-seuil-community:local}"
+# Surcouche de la base externe ajoutée dès l'étape 2 (essai_overlay), comme le font bin/community-backup et -restore.
+essai_overlay=""
+dc() { docker compose -p "$SEUIL_COMMUNITY_PROJECT" -f "${root}/compose.community.yaml" ${essai_overlay:+-f "$essai_overlay"} "$@"; }
+step() { printf '\n== %s ==\n' "$*"; }
+ok() { printf '   OK  %s\n' "$*"; }
+ko() { printf '   ÉCHEC  %s\n' "$*" >&2; exit 1; }
+. "${root}/script/community/releve-restauration.sh"
+cleanup() {
+  local code=$?
+  rm -f "${root}/.env"
+  if [ "$keep" = 0 ]; then
+    dc down -v >/dev/null 2>&1 || true
+    docker rm -f -v "$ext" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$work"
+  [ "$code" = 0 ] && echo "ESSAI BASE EXTERNE VERT" || echo "ESSAI BASE EXTERNE ROUGE (code ${code})" >&2
+}
+trap cleanup EXIT
+csrf() { grep -o 'name="csrf" value="[0-9a-f]*"' | head -1 | sed 's/.*value="//; s/"//'; }
+get() { curl -s -c "$jar" -b "$jar" "$base$1"; }
+post() { local path=$1; shift; local c; c=$(get "$path" | csrf)
+  curl -s -o "$work/last.html" -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" --data "csrf=$c" "$@" "$base$path"; }
+rails() { dc exec -T web bin/rails runner "$@"; }
+app_up() { local body; body=$(curl -s -w ' %{http_code}' "$base/up"); [ "${body##* }" = 200 ] && ! printf '%s' "$body" | grep -q "installation en cours"; }
+wait_app() { for _ in $(seq 1 "${1:-90}"); do app_up && return 0; sleep 2; done; return 1; }
+# Conteneurs et volumes de la pile, par les étiquettes de compose (même requête pour le témoin positif).
+containers_of() { docker ps -aq --filter "label=com.docker.compose.project=${SEUIL_COMMUNITY_PROJECT}" --filter "label=com.docker.compose.service=$1"; }
+volume_exists() { docker volume ls -q | grep -qx "${SEUIL_COMMUNITY_PROJECT}_$1"; }
+no_local_mysql() { # $1 : moment ; témoin : web existe par la même requête
+  [ -n "$(containers_of web)" ] || ko "$1 : témoin positif muet (aucun conteneur web lu par la même requête)"
+  [ -z "$(containers_of mysql)" ] && ! volume_exists seuil_mysql && volume_exists seuil_config &&
+    ok "$1 : aucun conteneur mysql ni volume seuil_mysql (témoins : conteneur web et volume seuil_config présents)" ||
+    ko "$1 : conteneur mysql ($(containers_of mysql | wc -l)) ou volume seuil_mysql présent"
+}
+# Sans tube interrompu (tr | head sous pipefail = SIGPIPE, code 141 : 1re relance du 11/12).
+pw() { head -c 60 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-40; }
+app_pw=$(pw); admin_pw=$(pw); root_pw=$(pw)
+
+step "1. MySQL externe de l'essai (hors de la pile)"
+docker rm -f -v "$ext" >/dev/null 2>&1 || true
+# Serveur PAR DÉFAUT (journal binaire actif, comme un MySQL 8.4 réel ; item 15, revue de code 06:32) : aucune option.
+docker run -d --name "$ext" -p "0.0.0.0:${db_port}:3306" -e "MYSQL_ROOT_PASSWORD=${root_pw}" mysql:8.4.11 >/dev/null
+ext_sql() { docker exec -i -e "MYSQL_PWD=${root_pw}" "$ext" mysql -uroot "$@"; }
+# Serveur FINAL seulement, par TCP : l'image mysql initialise d'abord un serveur temporaire SANS réseau (socket seule)
+# puis le redémarre ; « SELECT 1 » par la socket répondait pendant cette phase et la suite tombait dans le trou
+# (dind du 11/12 sur 9db1fa34, Compose 2.20.3 : « Can't connect … mysqld.sock » 19 s après le lancement).
+ext_ready() { ext_sql --protocol=TCP -h127.0.0.1 -P3306 -e "SELECT 1" >/dev/null 2>&1; }
+for _ in $(seq 1 90); do ext_ready && break; sleep 2; done
+ext_ready || ko "MySQL externe ne répond pas"
+ext_sql <<SQL
+CREATE USER 'seuil_mig'@'%' IDENTIFIED BY '${admin_pw}';
+GRANT ALL PRIVILEGES ON \`seuil\_%\`.* TO 'seuil_mig'@'%';
+CREATE USER 'seuil_app'@'%' IDENTIFIED BY '${app_pw}';
+GRANT SELECT, INSERT, UPDATE, DELETE ON \`seuil\_%\`.* TO 'seuil_app'@'%';
+SQL
+# Adresse de l'hôte vue des conteneurs de la pile : son adresse propre (stable même si le réseau de la pile est recréé).
+host_ip=$(hostname -i | awk '{print $1}')
+[ -n "$host_ip" ] || ko "adresse de l'hôte introuvable"
+binlog=$(ext_sql -N -e "SELECT CONCAT(@@log_bin, ' ', @@log_bin_trust_function_creators)")
+[ "$binlog" = "1 0" ] || ko "MySQL externe : journal binaire attendu actif et variable à 0, lu « ${binlog} »"
+ok "MySQL 8.4.11 externe par défaut sur ${host_ip}:${db_port} (log_bin=1, log_bin_trust_function_creators=0), comptes seuil_mig (DDL) et seuil_app (DML)"
+
+step "2. SEUIL_EXTERNAL_DATABASE=1, puis up -d"
+[ -z "$(docker volume ls -q | grep -E "^${SEUIL_COMMUNITY_PROJECT}_" || true)" ] || ko "volumes ${SEUIL_COMMUNITY_PROJECT}_* déjà présents"
+dc config --services | grep -qx mysql && ok "témoin : sans .env, compose liste le service mysql" || ko "témoin : mysql absent sans .env"
+printf 'SEUIL_EXTERNAL_DATABASE=1\nCOMPOSE_FILE=compose.community.yaml:compose.base-externe.yaml\n' >"${root}/.env"
+# Commande NUE du guide (le .env donne COMPOSE_FILE) : mysql retiré ; témoin, même requête : web listé.
+nue=$(cd "$root" && docker compose -p "$SEUIL_COMMUNITY_PROJECT" config --services)
+! grep -qx mysql <<<"$nue" && grep -qx web <<<"$nue" &&
+  ok "commande nue (COMPOSE_FILE du .env) : mysql hors de la liste des services (web y est)" || ko "commande nue : mysql toujours listé"
+# Limite dite au guide : « -f compose.community.yaml » seul ignore COMPOSE_FILE (MySQL local inutile, sans risque).
+dc config --services | grep -qx mysql && ok "limite connue : « -f compose.community.yaml » seul liste mysql (dit au guide)" ||
+  ko "« -f compose.community.yaml » seul : comportement inattendu"
+essai_overlay="${root}/compose.base-externe.yaml"
+! dc config --services | grep -qx mysql && ok "avec la surcouche : mysql hors de la liste des services" || ko "surcouche : mysql toujours listé"
+dc up -d >"$work/up.log" 2>&1 || ko "up -d : $(tail -5 "$work/up.log")"
+for _ in $(seq 1 120); do [ "$(curl -s -o /dev/null -w '%{http_code}' "$base/install")" = 200 ] && break; sleep 2; done
+no_local_mysql "après up -d"
+
+step "3. Assistant en base externe (TLS exigé)"
+token=$(dc logs installer 2>/dev/null | grep -A3 "JETON D'INSTALLATION" | grep -oE '[0-9a-f]{64}' | tail -1)
+[ -n "$token" ] || ko "jeton absent des journaux"
+post /install/token --data "token=${token}" | grep -q "/install/database" || ko "jeton refusé"
+external=(--data "mode=external&name=seuil_production&host=${host_ip}&port=${db_port}&app_user=seuil_app&admin_user=seuil_mig&tls=required"
+          --data-urlencode "app_password=${app_pw}" --data-urlencode "admin_password=${admin_pw}")
+# Item 15 : journal binaire actif, compte de migration sans SUPER → refus clair à l'écran 2, AVANT toute installation.
+post /install/database "${external[@]}" --data "action=test" >/dev/null
+grep -q "Le journal binaire de ce serveur MySQL est actif" "$work/last.html" && ! grep -q "Connexion réussie" "$work/last.html" &&
+  ok "écran 2, MySQL par défaut (journal binaire actif) : « Le journal binaire de ce serveur MySQL est actif… »" ||
+  ko "écran 2, journal binaire actif : refus absent ($(grep -oE 'class="alert"[^<]*<' "$work/last.html"))"
+post /install/database "${external[@]}" --data "action=next" | grep -q "/install/address" && ko "écran 2 : « Continuer » accepté malgré le journal binaire"
+ok "écran 2 : « Continuer » refusé tant que le journal binaire bloquerait les triggers"
+ext_sql -e "SET PERSIST log_bin_trust_function_creators=1"
+post /install/database "${external[@]}" --data "action=test" >/dev/null
+grep -q "Connexion réussie" "$work/last.html" && ok "après SET PERSIST log_bin_trust_function_creators=1 (guide) : test de connexion réussi" ||
+  ko "test de connexion : $(grep -oE 'class="alert"[^<]*<' "$work/last.html")"
+post /install/database "${external[@]}" --data "action=next" | grep -q "/install/address" || ko "écran 2 : $(grep -oE 'class="alert"[^<]*<' "$work/last.html")"
+post /install/address --data-urlencode "url=http://localhost:${SEUIL_HTTP_PORT}" | grep -q "/install/tenant" || ko "écran adresse"
+post /install/tenant --data-urlencode "tenant_name=Acme SA" --data "slug=acme&login=admin.local" \
+  --data-urlencode "admin_name=Dupont, Claire" | grep -q "/install/mail" || ko "écran entité"
+post /install/mail --data "skip=1" | grep -q "/install/summary" || ko "écran messagerie"
+run_csrf=$(get /install/summary | csrf)
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" --data "csrf=${run_csrf}" "$base/install/run" |
+  grep -q "^303 .*/install/progress" || ko "lancement de l'installation"
+for _ in $(seq 1 150); do
+  [ "$(curl -s -I -o /dev/null -w '%{http_code}' -c "$jar" -b "$jar" "$base/install/done")" = 200 ] && break
+  curl -s -o "$work/last.html" -c "$jar" -b "$jar" "$base/install/progress" >/dev/null
+  grep -q "progress__failed" "$work/last.html" && ko "installation en échec : $(dc logs --tail 30 installer)"
+  sleep 3
+done
+button=$(get /install/done)
+form="csrf=$(printf '%s' "$button" | csrf)&reveal=$(printf '%s' "$button" | grep -o 'name="reveal" value="[0-9a-f]*"' | head -1 | sed 's/.*value="//; s/"//')"
+curl -s -c "$jar" -b "$jar" --data "$form" "$base/install/done" | grep -q "otpauth://" || ko "page des codes absente"
+ok "installation finie en base externe"
+wait_app 120 || ko "Arc Seuil ne répond pas après l'installation"
+[ "$(rails 'puts ActiveRecord::Base.connection_db_config.configuration_hash[:host]')" = "$host_ip" ] &&
+  ok "Arc Seuil servi, connecté à la base externe ${host_ip}" || ko "Arc Seuil ne parle pas à la base externe"
+no_local_mysql "installation finie"
+
+step "4. Sauvegarde, volumes détruits, bases externes vidées, restauration"
+age_key="$work/age.txt"; sign_dir="$work/sign"
+dc exec -T web age-keygen 2>/dev/null >"$age_key"; chmod 600 "$age_key"
+recipient=$(grep -oE 'age1[0-9a-z]{58}' "$age_key" | head -1)
+SEUIL_BACKUP_SIGNING_KEY="$sign_dir/key" bin/community-backup --init-signing-key >/dev/null
+marker=$(rails 'puts Tenant.find_by!(slug: "acme").public_id')
+rails 'ActsAsTenant.with_tenant(Tenant.find_by!(slug: "acme")) { VisitorType.create!(key: "essai_externe", name_i18n: { "fr" => "Essai" }) }' ||
+  ko "type de visiteur d essai non créé"
+releve_avant # semis de visites, passages, signatures (storage), journal : relevé comparé après restauration
+SEUIL_BACKUP_SIGNING_KEY="$sign_dir/key" bin/community-backup --recipient "$recipient" --output "$work/backups" | tee "$work/backup.txt"
+archive=$(ls "$work"/backups/arc-seuil-backup-*.tar.age | head -1)
+ok "sauvegarde : $(basename "$archive")"
+no_local_mysql "après la sauvegarde"
+key_before=$(dc exec -T web sh -c 'grep "^SECRET_KEY_BASE=" /config/seuil.env' | sha256sum)
+dc down -v >/dev/null
+[ -z "$(docker volume ls -q | grep -E "^${SEUIL_COMMUNITY_PROJECT}_" || true)" ] && ok "volumes détruits" || ko "volumes détruits"
+for suffix in "" _cache _queue _cable; do ext_sql -e "DROP DATABASE IF EXISTS \`seuil_production${suffix}\`"; done
+[ "$(ext_sql -N -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name LIKE 'seuil\\_production%'")" = 0 ] &&
+  ok "bases externes vidées (serveur externe « neuf »)" || ko "bases externes non vidées"
+# Item 15 étendu (revue de code 06:44) : serveur externe « neuf » par défaut, variable remise à 0 : refus AVANT toute écriture,
+# --check-only puis --yes ; aucun volume de la pile, base externe toujours vide ; puis variable à 1 (guide).
+ext_sql -e "SET PERSIST log_bin_trust_function_creators=0"
+for mode in --check-only "--created-at 20000101T000000Z --yes"; do
+  # shellcheck disable=SC2086 # deux arguments voulus pour --yes
+  if bin/community-restore "$archive" --identity "$age_key" --signer "$sign_dir/key.pub" $mode >"$work/refus.txt" 2>&1; then
+    ko "restauration ${mode} acceptée sur un journal binaire actif : $(tail -3 "$work/refus.txt" | tr '\n' ' ')"
+  fi
+  grep -q "REFUS : le journal binaire de ${host_ip} est actif" "$work/refus.txt" || ko "refus ${mode} sans la cause : $(tail -3 "$work/refus.txt" | tr '\n' ' ')"
+  [ -z "$(docker volume ls -q | grep -E "^${SEUIL_COMMUNITY_PROJECT}_" || true)" ] || ko "refus ${mode} : des volumes ont été créés"
+  [ "$(ext_sql -N -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name LIKE 'seuil\\_production%'")" = 0 ] ||
+    ko "refus ${mode} : la base externe a été écrite"
+  ok "journal binaire actif, variable à 0 : restauration ${mode%% *} REFUSÉE avant toute écriture (aucun volume, base externe vide) : « $(grep -o 'REFUS : [^:]*' "$work/refus.txt" | head -1) »"
+done
+ext_sql -e "SET PERSIST log_bin_trust_function_creators=1"
+bin/community-restore "$archive" --identity "$age_key" --signer "$sign_dir/key.pub" --check-only | tee "$work/check.txt"
+grep -q "triggers possibles ; base cible vide" "$work/check.txt" && ok "variable à 1 : contrôle préalable de la base externe réussi" ||
+  ko "contrôle préalable absent du --check-only"
+created=$(grep -oE -- '--created-at [0-9TZ]+' "$work/check.txt" | cut -d' ' -f2)
+bin/community-restore "$archive" --identity "$age_key" --signer "$sign_dir/key.pub" --created-at "$created" --yes | tee "$work/restore.txt"
+grep -q "== Base externe ${host_ip} (aucun MySQL local)" "$work/restore.txt" && ! grep -q "ATTENTION" "$work/restore.txt" &&
+  ok "restauration : base externe annoncée, aucun MySQL local démarré, aucun avertissement (.env présent)" ||
+  ko "restauration : annonce de la base externe absente ou avertissement"
+wait_app 120 || ko "Arc Seuil restauré : /up"
+ok "Arc Seuil restauré : /up 200"
+[ "$(dc exec -T web sh -c 'grep "^SECRET_KEY_BASE=" /config/seuil.env' | sha256sum)" = "$key_before" ] && ok "clés retrouvées" || ko "clés retrouvées"
+[ "$(rails 'puts Tenant.find_by!(slug: "acme").public_id')" = "$marker" ] && ok "base retrouvée (même entité)" || ko "base retrouvée (même entité)"
+[ "$(rails 'ActsAsTenant.with_tenant(Tenant.find_by!(slug: "acme")) { puts VisitorType.where(key: "essai_externe").pick(:active_key) }')" = essai_externe ] &&
+  ok "ligne d une table à colonne générée retrouvée (visitor_types)" || ko "ligne visitor_types perdue"
+releve_apres
+no_local_mysql "après la restauration"

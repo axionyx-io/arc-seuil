@@ -1,0 +1,42 @@
+<% content_for(:title) { "#{t("seuil.product_name")} — #{t("app.sessions.title")}" } %>
+<% content_for(:auth, "1") %>
+<div class="auth-page">
+<main class="auth" data-testid="auth-card">
+  <%= render "shared/auth_head", path: new_app_session_path %>
+  <h1><%= t("app.sessions.title") %></h1>
+  <p class="auth-lead"><%= t("app.sessions.lead") %></p>
+  <%= render "shared/auth_messages" %>
+  <%= form_with url: app_session_path, scope: :session, method: :post, local: true do |f| %>
+    <div class="field">
+      <%= f.label :login, t("app.sessions.login") %>
+      <%= f.text_field :login, autocomplete: "username", autofocus: true, required: true, inputmode: "email", autocapitalize: "none", spellcheck: false %>
+    </div>
+    <div class="field">
+      <%= f.label :password, t("app.sessions.password") %>
+      <%= f.password_field :password, autocomplete: "current-password", required: true %>
+    </div>
+    <%= f.submit t("app.sessions.submit"), class: "button" %>
+  <% end %>
+  <%# Connexion unique (INT-09) : à côté du formulaire de l'annuaire et du compte de secours, jamais à sa place (R1). %>
+  <% if @sso_unavailable %>
+    <div class="auth-message auth-message--alert" role="alert" data-testid="sso-unavailable"><span><%= t("app.sessions.sso.unavailable") %></span></div>
+  <% end %>
+  <% if sso_enabled? %>
+    <section class="auth-sso" aria-labelledby="sso-title" data-testid="sso">
+      <p class="auth-or"><span><%= t("app.sessions.sso.or") %></span></p>
+      <h2 id="sso-title"><%= t("app.sessions.sso.title") %></h2>
+      <p class="auth-sso__lead" data-testid="sso-lead"><%= t("app.sessions.sso.lead") %></p>
+      <% if Seuil::Demo.enabled? %><p class="auth-sso__demo" data-testid="sso-demo"><%= t("app.sessions.sso.demo_lead") %></p><% end %>
+      <%= form_with url: app_sso_path, method: :post, local: true do |f| %>
+        <div class="field">
+          <%= f.label :email, t("app.sessions.sso.email") %>
+          <%= f.email_field :email, autocomplete: "email", required: true, maxlength: 254, size: nil, autocapitalize: "none", spellcheck: false %>
+        </div>
+        <%= f.submit t("app.sessions.sso.submit"), class: "button button--ghost" %>
+      <% end %>
+    </section>
+  <% end %>
+</main>
+</div>
+<%# Aucune session : aucune copie hors ligne de la liste d'urgence ne reste sur le poste (G5 PC3). %>
+<script src="/app-emergency-purge.js" defer nonce="<%= content_security_policy_nonce %>"></script>

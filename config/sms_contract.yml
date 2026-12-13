@@ -1,0 +1,33 @@
+# Correspondance entre Arc Seuil et la passerelle SMS du fournisseur retenu (INT-12, NOT-07, URG-07).
+#
+# ⚠ CONTRAT À VÉRIFIER. Le fournisseur n'est pas encore choisi par Axionyx (Q6). Ce fichier décrit par défaut l'API
+# « Messages » de Twilio (REST 2010-04-01, documentation publique : POST …/Accounts/{AccountSid}/Messages.json,
+# authentification Basic AccountSid:AuthToken, corps x-www-form-urlencoded, statut relu par GET …/Messages/{Sid}.json).
+# Un autre fournisseur se branche en réécrivant ce fichier (chemins, champs, statuts), sans toucher au code. Tant que
+# `bin/contract-check sms --confirm` n'a pas été concordant contre le compte réel, verified reste false et l'écran
+# dit « contrat NON vérifié », jamais « réel ».
+verified: false
+provider: "twilio"
+auth:
+  scheme: "basic"              # basic (compte:jeton) | bearer (jeton) | header (jeton dans header_name)
+  header_name: null
+send:
+  method: POST
+  path: "/2010-04-01/Accounts/%{account}/Messages.json"
+  encoding: "form"             # form | json
+  fields: { to: "To", from: "From", body: "Body" }
+  id_field: "sid"
+  status_field: "status"
+  error_code_field: "error_code"
+status:
+  method: GET
+  path: "/2010-04-01/Accounts/%{account}/Messages/%{id}.json"
+  status_field: "status"
+  error_code_field: "error_code"
+health: { method: GET, path: "/2010-04-01/Accounts/%{account}.json" }
+# Statuts du fournisseur ramenés aux quatre d'Arc Seuil ; tout autre statut est « unknown ».
+statuses:
+  queued: [ "accepted", "scheduled", "queued", "sending" ]
+  sent: [ "sent" ]
+  delivered: [ "delivered", "read" ]
+  failed: [ "failed", "undelivered", "canceled" ]

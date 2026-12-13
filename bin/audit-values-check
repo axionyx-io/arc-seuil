@@ -1,0 +1,33 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Vérification des valeurs du Journal relevées par la suite complète (ADM-10, contrôle d'Axionyx du 28/11, 19h48) :
+# fusionne <dossier>/*.jsonl (spec/support/audit_value_collector.rb) et échoue sur toute valeur de type code, tout nom de
+# champ ou acteur sans libellé FR/DE/EN à l'écran, toute action ou tout objet sans libellé d'export.
+# Usage : bin/audit-values-check [dossier]   (défaut : tmp/audit_values ; étape de bin/ci après « Tests : RSpec »)
+require "bundler/setup"
+require_relative "../spec/support/audit_value_guard"
+
+dir = ARGV[0] || File.join(AuditValueGuard::ROOT, "tmp/audit_values")
+events = AuditValueGuard.load_events(dir)
+# Garde contre un vert vide : sans relevé (suite non lancée, SEUIL_AUDIT_VALUES_DIR absent), rien n'est prouvé.
+if events.size < 100
+  warn "audit-values-check : #{events.size} événement(s) relevé(s) dans #{dir} ; la suite complète doit d'abord tourner avec SEUIL_AUDIT_VALUES_DIR."
+  exit 1
+end
+errors = events.select { |e| e["collector_error"] }
+findings = AuditValueGuard.findings(events.reject { |e| e["collector_error"] })
+open_findings = findings.reject { |f| AuditValueGuard.pending?(f) }
+stale = AuditValueGuard::PENDING.reject { |entry| findings.any? { |f| AuditValueGuard.pending_entry?(entry, f) } }
+
+puts "audit-values-check : #{events.size} événements distincts relevés, #{findings.size} manque(s), dont #{findings.size - open_findings.size} en attente (PENDING)."
+findings.select { |f| AuditValueGuard.pending?(f) }.each do |f|
+  puts "  EN ATTENTE [#{f[:type]}] #{f[:key]} = #{f[:value].inspect} ; actions : #{f[:actions].sort.join(', ')}"
+end
+open_findings.each do |f|
+  shown = f[:value].nil? ? "" : " = #{f[:value].inspect}"
+  puts "  BRUT [#{f[:type]}] #{f[:key]}#{shown} (sans libellé : #{f[:locales].join(', ')}) ; actions : #{f[:actions].sort.join(', ')}"
+end
+stale.each { |entry| puts "  PÉRIMÉ : #{entry.inspect} n'est plus brut ; le retirer de AuditValueGuard::PENDING." }
+errors.each { |e| puts "  RELEVÉ EN ERREUR : #{e['collector_error']} (#{e['action']})" }
+exit(open_findings.empty? && stale.empty? && errors.empty? ? 0 : 1)

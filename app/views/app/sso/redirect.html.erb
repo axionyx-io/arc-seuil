@@ -1,0 +1,13 @@
+<% content_for(:title) { "#{t("seuil.product_name")} — #{t("app.sessions.sso.title")}" } %>
+<% content_for(:auth, "1") %>
+<%# Départ vers le fournisseur de connexion unique (INT-09) : navigation par /app-sso-continue.js, lien sinon. %>
+<div class="auth-page">
+<main class="auth" data-testid="auth-card">
+  <%= render "shared/auth_head" %>
+  <h1><%= t("app.sessions.sso.title") %></h1>
+  <p class="auth-lead"><%= t("app.sessions.sso.redirect_lead") %></p>
+  <%= render "shared/auth_messages" %>
+  <p><a id="sso-go" class="button" href="<%= @provider_url %>" data-testid="sso-go" rel="noreferrer"><%= t("app.sessions.sso.redirect") %></a></p>
+</main>
+</div>
+<script src="/app-sso-continue.js" defer nonce="<%= content_security_policy_nonce %>"></script>

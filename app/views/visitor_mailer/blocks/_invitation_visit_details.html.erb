@@ -1,0 +1,5 @@
+<%# Bloc obligatoire « visit_details » de visitor_mailer.invitation (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<p><%= t("visitor_mailer.invitation.body", tenant: @tenant.name, host: @visit.host_user.name, when: @when) %></p>
+<p><%= t("visitor_mailer.invitation.where", site: [ @site.name, @site.address ].compact_blank.join(", ")) %></p>
+<p><%= t("visitor_mailer.invitation.duration", duration: @duration) %></p>
+<% if @purpose %><p><%= t("visitor_mailer.invitation.purpose", purpose: @purpose) %></p><% end %>

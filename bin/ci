@@ -1,0 +1,11 @@
+#!/usr/bin/env ruby
+# Installation neuve (volume de gems vide, GitHub Actions, bin/ci-fresh) : les gems doivent être installées avant
+# de charger Bundler ; `bin/setup` (première étape) ne vient qu'après. Sans réseau ni changement, `bundle check` suffit.
+Dir.chdir(File.expand_path("..", __dir__)) do
+  system("bundle check > /dev/null 2>&1") || system("bundle install", exception: true)
+end
+require_relative "../config/boot"
+require "active_support/continuous_integration"
+
+CI = ActiveSupport::ContinuousIntegration
+require_relative "../config/ci.rb"

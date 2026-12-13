@@ -1,0 +1,8 @@
+<% content_for(:title) { t("guest.replaced.title") } %>
+<%# Lien remplacé par celui d'un e-mail plus récent (CI finale du 28/11) : nom de l'entité seulement. %>
+<main class="guest-expired" data-testid="link-replaced">
+  <%= render "guest/links/shell_brand" %>
+  <h1><%= t("guest.replaced.title") %></h1>
+  <p><%= t("guest.replaced.lead", tenant: @tenant_name) %></p>
+  <%= render "guest/links/shell_back" %>
+</main>

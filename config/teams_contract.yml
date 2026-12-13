@@ -1,0 +1,16 @@
+# Correspondance entre Arc Seuil et le flux Teams du client (INT-10, NOT-06).
+#
+# ⚠ CONTRAT À VÉRIFIER sur le tenant Microsoft 365 du client (pièce extérieure : tenant de test). Microsoft retire les
+# connecteurs Office 365 ; le chemin retenu est un flux « Workflows » de Teams (Power Automate), déclencheur « Quand
+# une requête de webhook Teams est reçue », suivi de l'action « Publier une carte dans une conversation ou un canal »
+# vers le destinataire (« Conversation avec le bot Flow », destinataire = champ recipient). L'URL du déclencheur porte
+# sa propre signature (sig=…) : c'est un secret (TEAMS_WORKFLOW_URL), jamais journalisé. Le corps est une carte
+# adaptative dans le format attendu par ce déclencheur. Tant que verified: false, l'écran dit « contrat NON vérifié ».
+# (Graph seul ne convient pas : une application sans bot ne peut pas écrire dans la conversation d'un utilisateur.)
+verified: false
+body:
+  recipient_field: "recipient"
+  type: "message"
+  card_content_type: "application/vnd.microsoft.card.adaptive"
+  card_version: "1.4"
+success_codes: [ 200, 202 ]

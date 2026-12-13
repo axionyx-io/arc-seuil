@@ -1,0 +1,46 @@
+# Documents internes Axionyx (fournis localement, jamais publiés)
+/docs/cdc/
+/docs/BRIEF_*.md
+
+# Secrets locaux (générés par bin/setup)
+/.env
+/.env.*
+!/.env.example
+!/.env.production.example
+/config/*.key
+/config/credentials.yml.enc
+
+# Rails
+/.bundle
+/log/*
+!/log/.keep
+/tmp/*
+!/tmp/.keep
+/tmp/storage/*
+!/tmp/storage/.keep
+/storage/*
+!/storage/.keep
+/db/*.sqlite3*
+/public/assets
+/coverage
+/spec/examples.txt
+# (les journaux de CI de recette versionnés le sont hors de log/)
+
+# Vite Ruby
+/public/vite*
+/node_modules
+*.local
+
+# Sauvegardes chiffrées (bin/backup, DISP-05) et copies gardées par bin/restore
+/backups/
+/.env.before-restore-*
+/.env.from-backup
+/storage.before-restore-*
+/.env.restore-*
+/.storage.restore-*
+
+# Secrets du déploiement Kamal (modèle versionné : .kamal/secrets.example)
+/.kamal/secrets
+/.kamal/secrets-common
+# Caches Python des scripts de recette (revue 2c73ff5)
+__pycache__/

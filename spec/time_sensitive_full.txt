@@ -1,0 +1,69 @@
+# Liste COMPLÈTE « dépend de maintenant » (≈ 440 exemples, ≈ 55 min par heure sur machine chargée) : lancée à la main,
+# jamais par bin/ci (qui lance spec/time_sensitive.txt, ciblée) :
+#   bin/time-sensitive-pass --full            # 23:55 puis 00:05 (heure de Zurich)
+#   bin/time-sensitive-pass --full 00:05      # une seule heure
+#   bin/time-sensitive-pass 23:55 spec/requests/kiosk   # une heure, des specs choisies
+# (toujours par le script : il choisit une nuit FUTURE ; une date passée ferait échoir les cookies dans le navigateur).
+# Passe à 23:55 puis 00:05, heure de Zurich (ordre d'Axionyx du 28/11, 20h29 ; bin/time-sensitive-pass, étape de
+# bin/ci après la RSpec principale). La démonstration se teste autour de MINUIT : ces specs tournent avec l'horloge
+# GLOBALE de la suite (SEUIL_SPEC_NOW, spec/support/global_clock.rb) posée sur une nuit future (mardi → mercredi, jamais
+# un changement d'heure). Une spec qui rougit ici suppose une heure : soit elle teste autre chose et pose SA propre
+# heure (:midday, travel_to), soit c'est un défaut du produit visible à minuit.
+# Une ligne = un fichier ou un dossier de spec/ ; « # » commence un commentaire. Familles : là où « aujourd'hui »,
+# « ce soir » ou « fin de journée » du site décident du résultat.
+
+# Le mécanisme lui-même
+spec/lib/seuil/spec_clock_spec.rb
+
+# Jeu de démonstration (showcase, seeds, recalage)
+spec/seuil/seeds
+spec/services/demo_date_shift_spec.rb
+spec/requests/demo_date_shift_links_spec.rb
+
+# Urgence : évacuation, liste d'urgence, appel nominal, copie hors ligne
+spec/requests/app/evacuations_spec.rb
+spec/requests/app/evacuation_duration_spec.rb
+spec/requests/app/evacuation_report_spec.rb
+spec/requests/app/evacuation_sms_spec.rb
+spec/requests/app/emergency_pdf_spec.rb
+spec/requests/app/emergency_site_choice_spec.rb
+spec/requests/app/emergency_group_count_spec.rb
+spec/requests/app/emergency_offline_audit_spec.rb
+spec/requests/app/offline_marker_cookie_spec.rb
+spec/requests/app/roll_calls_spec.rb
+spec/services/evacuation_departures_spec.rb
+spec/system/reception/emergency_spec.rb
+spec/system/reception/emergency_offline_spec.rb
+spec/system/reception/roll_call_spec.rb
+
+# Visites : création, rappel, modification, approbation, retard, absents
+spec/models/visit_spec.rb
+spec/models/visit_announced_spec.rb
+spec/requests/app/visits_spec.rb
+spec/requests/app/visit_changes_spec.rb
+spec/requests/app/approvals_spec.rb
+spec/requests/app/late_status_spec.rb
+spec/services/visit_reminder_spec.rb
+spec/services/visit_recurrence_spec.rb
+spec/services/visit_booking_prepare_spec.rb
+spec/services/no_shows_spec.rb
+spec/system/visits_spec.rb
+spec/system/approvals_spec.rb
+spec/system/home_next_spec.rb
+
+# Borne
+spec/requests/kiosk
+spec/system/kiosk
+
+# Départs automatiques, présents du jour, tâches du soir
+spec/services/auto_checkout_spec.rb
+spec/services/overstay_alert_spec.rb
+spec/requests/app/registry_spec.rb
+spec/requests/app/registry_auto_departures_spec.rb
+spec/requests/app/presence_spec.rb
+spec/system/reception/registry_spec.rb
+spec/system/reception/presence_spec.rb
+
+# Statistiques du jour
+spec/jobs/statistics_job_spec.rb
+spec/requests/app/statistics_spec.rb

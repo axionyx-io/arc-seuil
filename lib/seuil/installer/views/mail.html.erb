@@ -1,0 +1,20 @@
+<% v = local(:values) %>
+<p class="step"><%= h(t("step", n: 5)) %></p>
+<h1><%= h(t("mail.heading")) %></h1>
+<% if local(:errors).any? %><p class="alert" role="alert"><%= h(t("errors_title")) %></p><% end %>
+<p><%= h(t("mail.intro")) %></p>
+<form method="post" action="/install/mail">
+  <%= csrf_field %>
+  <%= field("host", t("mail.host")) %>
+  <%= field("port", t("mail.port")) %>
+  <%= field("user", t("mail.user"), required: false) %>
+  <%= field("password", t("mail.password"), type: "password", autocomplete: "new-password", required: false) %>
+  <div class="check"><input type="checkbox" id="f-starttls" name="starttls" value="1"<%= ' checked' if v["starttls"] %>><label for="f-starttls"><%= h(t("mail.starttls")) %></label></div>
+  <%= field("from", t("mail.from"), type: "email") %>
+  <div class="actions"><a class="back" href="/install/tenant"><%= h(t("back")) %></a><button type="submit"><%= h(t("continue")) %></button></div>
+</form>
+<form method="post" action="/install/mail" class="skip">
+  <%= csrf_field %>
+  <input type="hidden" name="skip" value="1">
+  <button type="submit" class="secondary"><%= h(t("mail.skip")) %></button>
+</form>

@@ -1,0 +1,15 @@
+<% d = @session[:data] %>
+<p class="step"><%= h(t("step", n: 6)) %></p>
+<h1><%= h(t("summary.heading")) %></h1>
+<dl class="summary">
+  <dt><%= h(t("summary.database")) %></dt>
+  <dd><%= h(d["database"]["mode"] == "external" ? "#{t('summary.external')} : #{d['database']['host']}:#{d['database']['port']}" : t("summary.bundled")) %> — <%= h(d["database"]["name"]) %></dd>
+  <dt><%= h(t("summary.address")) %></dt><dd><%= h(d["address"]["url"]) %></dd>
+  <dt><%= h(t("summary.tenant")) %></dt><dd><%= h(d["tenant"]["tenant_name"]) %> (<%= h(d["tenant"]["slug"]) %>)</dd>
+  <dt><%= h(t("summary.admin")) %></dt><dd><%= h(d["tenant"]["admin_name"]) %> (<%= h(d["tenant"]["login"]) %>)</dd>
+  <dt><%= h(t("summary.mail")) %></dt><dd><%= h(d["mail"]["skip"] ? t("summary.mail_none") : "#{d['mail']['host']}:#{d['mail']['port']} — #{d['mail']['from']}") %></dd>
+</dl>
+<form method="post" action="/install/run">
+  <%= csrf_field %>
+  <div class="actions"><a class="back" href="/install/mail"><%= h(t("back")) %></a><button type="submit"><%= h(t("summary.install")) %></button></div>
+</form>

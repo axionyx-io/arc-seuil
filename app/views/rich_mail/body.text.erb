@@ -1,0 +1,5 @@
+<%# Partie texte du corps personnalisé (V2 point 15, G10). -%>
+<%= rich_mail_body(:text, rich_mail_blocks.index_with { |kind| render(rich_mail_partial(kind)).to_s.strip }) %>
+
+--
+<%= @tenant.name %> — <%= t("seuil.product_name") %>

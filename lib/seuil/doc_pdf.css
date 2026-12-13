@@ -1,0 +1,53 @@
+/* Impression A4 du guide d'administration (lib/seuil/doc_pdf.rb). Polices DejaVu de vendor/fonts (NOTICE). */
+@font-face { font-family: "DejaVu Sans"; src: url("%FONTS%/DejaVuSans.ttf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "DejaVu Sans"; src: url("%FONTS%/DejaVuSans-Bold.ttf"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "DejaVu Sans"; src: url("%FONTS%/DejaVuSans-Oblique.ttf"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "DejaVu Sans"; src: url("%FONTS%/DejaVuSans-BoldOblique.ttf"); font-weight: 700; font-style: italic; }
+
+@page { size: A4; margin: 18mm 16mm 20mm 16mm; }
+html { font-family: "DejaVu Sans", sans-serif; font-size: 9.5pt; line-height: 1.45; color: #1d2733; }
+body { margin: 0; }
+a { color: #0b5a73; text-decoration: none; }
+code { font-family: "DejaVu Sans", sans-serif; font-size: 0.92em; background: #eef2f5; padding: 0 0.25em; border-radius: 2px; }
+.ref { color: #5b6773; font-size: 0.88em; }
+
+/* Page de titre : titre au centre, colophon (génération, empreinte) en pied ; il occupait seul la dernière page (réserve
+   de la remise v5). */
+.cover { height: 250mm; display: flex; flex-direction: column; page-break-after: always; }
+.cover__main { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.cover__product { font-size: 14pt; letter-spacing: 0.08em; text-transform: uppercase; color: #0b5a73; margin: 0; }
+.cover__title { font-size: 28pt; line-height: 1.15; margin: 6mm 0; border: 0; }
+.cover__version { color: #5b6773; margin: 0; }
+
+.toc { page-break-after: always; }
+/* Sommaire sur deux colonnes : il tient sur une page (sa fin débordait seule sur la page 3, verdict de la remise v4). */
+.toc ol { list-style: none; padding: 0; margin: 0; columns: 2; column-gap: 8mm; }
+.toc li { break-inside: avoid; }
+.toc li { margin: 0.15em 0; }
+.toc__l2 { font-weight: 700; margin-top: 0.6em !important; break-after: avoid; }
+.toc__l3 { padding-left: 1.2em; }
+
+h2 { font-size: 16pt; color: #0b5a73; border-bottom: 1.5pt solid #0b5a73; padding-bottom: 1mm; margin: 0 0 4mm; page-break-before: always; }
+h3 { font-size: 12.5pt; margin: 7mm 0 2mm; }
+h4 { font-size: 10.5pt; margin: 5mm 0 1.5mm; }
+h5 { font-size: 10pt; margin: 4mm 0 1mm; }
+h2, h3, h4, h5 { page-break-after: avoid; break-after: avoid; }
+p, li { orphans: 3; widows: 3; }
+ul, ol { padding-left: 5mm; }
+li { margin: 0.2em 0; }
+
+figure { margin: 3mm 0 4mm; page-break-inside: avoid; break-inside: avoid; }
+/* 235 mm : une vue d'ensemble haute (menu entier) garde toute la largeur utile ; une page A4 a 259 mm utiles. */
+figure img { display: block; max-width: 100%; max-height: 235mm; margin: 0 auto; border: 0.5pt solid #c8d0d8; }
+/* Capture de téléphone (étroite et haute) : 150 mm, elle suit le texte qui la précède (page presque vide sinon). */
+figure.figure--portrait img { max-height: 150mm; }
+figcaption { font-size: 8.5pt; color: #5b6773; text-align: center; margin-top: 1.5mm; }
+
+table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 8.8pt; }
+tr { page-break-inside: avoid; break-inside: avoid; }
+th, td { border: 0.5pt solid #c8d0d8; padding: 1.2mm 1.8mm; text-align: left; vertical-align: top; }
+th { background: #eef2f5; }
+blockquote { margin: 3mm 0; padding: 2mm 4mm; border-left: 2pt solid #0b5a73; background: #f5f8fa; }
+
+.colophon { margin-top: 0; padding-top: 3mm; border-top: 0.5pt solid #c8d0d8; font-size: 8pt; color: #5b6773; page-break-inside: avoid; }
+.colophon code { word-break: break-all; }

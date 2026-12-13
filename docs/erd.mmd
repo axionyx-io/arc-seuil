@@ -1,0 +1,913 @@
+erDiagram
+	direction TB
+	ApiToken {
+		integer created_by_id FK
+		datetime expires_at
+		integer id PK
+		datetime last_used_at
+		string name
+		string public_id
+		datetime revoked_at
+		json scopes
+		integer tenant_id FK
+		string token_digest
+	}
+	AuditAnchor {
+		integer events_count
+		integer id PK
+		string last_digest
+		integer tenant_id FK
+	}
+	AuditEvent {
+		string action
+		integer actor_id
+		string actor_label
+		string actor_type
+		text after
+		text before
+		string digest
+		integer id PK
+		string ip
+		datetime occurred_at
+		string prev_digest
+		string request_id
+		integer subject_id
+		string subject_type
+		integer tenant_id FK
+		string user_agent
+	}
+	Badge {
+		string access_profile
+		string adapter
+		datetime alerted_at
+		integer attempts
+		integer check_in_id FK
+		datetime deactivated_at
+		string external_ref
+		datetime failing_since
+		integer id PK
+		datetime issued_at
+		datetime next_attempt_at
+		string person_ref
+		string revoke_reason
+		datetime revoke_requested_at
+		text sync_error
+		string sync_state
+		integer tenant_id FK
+		datetime valid_until
+	}
+	CheckIn {
+		datetime arrived_at
+		string badge_number
+		text data
+		text declared_company
+		text declared_job_title
+		string declared_salutation
+		string departure_origin
+		string entrance_key
+		integer id PK
+		integer journey_version_id FK
+		integer kiosk_id FK
+		datetime left_at
+		datetime left_recorded_at
+		integer open_visitor_id
+		string origin
+		datetime overstay_alerted_at
+		datetime photo_consent_at
+		string photo_consent_sha256
+		string public_id
+		datetime safety_viewed_at
+		integer site_id FK
+		json skipped_screens
+		integer tenant_id FK
+		integer visit_id FK
+		integer visitor_id FK
+	}
+	ContractorStat {
+		text company
+		date day
+		integer id PK
+		integer minutes
+		integer open
+		integer people
+		integer site_id FK
+		integer stays
+		integer tenant_id FK
+		integer visitor_type_id FK
+	}
+	DailyStat {
+		integer announced_arrivals
+		integer arrivals
+		json arrivals_by_hour
+		integer cancelled
+		date day
+		integer desk_arrivals
+		integer host_user_id FK
+		integer id PK
+		integer kiosk_arrivals
+		integer no_shows
+		integer policy_required
+		integer policy_signed
+		integer site_id FK
+		integer stay_minutes
+		integer stays
+		integer tenant_id FK
+		integer visitor_type_id FK
+		integer visits
+	}
+	EmailTemplate {
+		boolean attach_plans
+		boolean attach_policies
+		json body_doc
+		integer id PK
+		text intro
+		string locale
+		text outro
+		string subject
+		string template
+		integer tenant_id FK
+	}
+	EmployeePresence {
+		datetime arrived_at
+		integer id PK
+		datetime left_at
+		integer open_user_id
+		string origin
+		string public_id
+		integer site_id FK
+		integer tenant_id FK
+		integer user_id FK
+	}
+	EmployeeQrCode {
+		integer id PK
+		datetime issued_at
+		string public_id
+		datetime revoked_at
+		integer tenant_id FK
+		integer user_id FK
+	}
+	Evacuation {
+		boolean drill
+		datetime ended_at
+		integer id PK
+		integer ongoing_site_id
+		string public_id
+		json report
+		integer site_id FK
+		integer sms_count
+		datetime sms_sent_at
+		datetime started_at
+		integer tenant_id FK
+		integer triggered_by_id FK
+	}
+	EvacuationSms {
+		integer check_in_id FK
+		integer evacuation_id FK
+		integer id PK
+		integer notification_id FK
+		string status
+		integer tenant_id FK
+	}
+	EvacuationStaff {
+		string department
+		integer evacuation_id FK
+		integer id PK
+		text name
+		integer site_staff_id FK
+		integer tenant_id FK
+	}
+	ExportLink {
+		datetime expires_at
+		integer id PK
+		date period_from
+		date period_to
+		integer scheduled_export_id FK
+		integer tenant_id FK
+		string token_digest
+		integer uses_left
+	}
+	FormField {
+		integer id PK
+		string key
+		string kind
+		json label_i18n
+		json options
+		integer position
+		string requirement
+		integer tenant_id FK
+		integer visitor_type_id FK
+	}
+	GroupRoleMapping {
+		string group_dn
+		string group_dn_display
+		integer id PK
+		string public_id
+		integer role_id FK
+		integer tenant_id FK
+	}
+	InboundInvitation {
+		text attendees
+		datetime decided_at
+		integer duration_min
+		integer host_user_id FK
+		string ical_uid_digest
+		integer id PK
+		string kind
+		text location
+		string message_digest
+		string public_id
+		datetime received_at
+		boolean sender_authenticated
+		integer sequence
+		datetime starts_at
+		string status
+		text subject
+		integer tenant_id FK
+		integer visit_id FK
+	}
+	JourneyVersion {
+		integer author_id FK
+		json document
+		integer draft_visitor_type_id
+		datetime frozen_at
+		integer id PK
+		integer number
+		string public_id
+		string sha256
+		integer tenant_id FK
+		integer visitor_type_id FK
+	}
+	Kiosk {
+		datetime activated_at
+		string activation_code_digest
+		datetime activation_expires_at
+		datetime applied_at
+		string applied_config_version
+		json applied_releases
+		datetime busy_since
+		string device_token_digest
+		string entrance_key
+		datetime failed_at
+		string failed_config_version
+		integer id PK
+		datetime last_seen_at
+		string name
+		string printer_name
+		string public_id
+		datetime revoked_at
+		integer site_id FK
+		string user_agent
+	}
+	KioskLayout {
+		json document
+		integer id PK
+		integer lock_version
+		string public_id
+		integer site_id FK
+		integer tenant_id FK
+		integer updated_by_id FK
+	}
+	KioskRelease {
+		integer author_id FK
+		datetime cancelled_at
+		integer cancelled_by_id FK
+		integer id PK
+		integer number
+		string public_id
+		datetime publish_at
+		datetime published_at
+		integer scheduled_site_id
+		integer site_id FK
+		json snapshot
+		string snapshot_sha256
+		string state
+		datetime superseded_at
+		integer tenant_id FK
+	}
+	KioskRemoteSession {
+		datetime expires_at
+		integer id PK
+		integer kiosk_id FK
+		datetime opened_at
+		string phone_digest
+		string token_digest
+		datetime used_at
+	}
+	Notification {
+		integer attempts
+		text cc
+		string channel
+		text demo_body
+		text demo_email
+		string demo_relay
+		text error
+		integer id PK
+		string locale
+		string provider_ref
+		text recipient
+		datetime sent_at
+		boolean simulated
+		string status
+		string template
+		integer tenant_id FK
+		integer visit_id FK
+	}
+	NotificationPreference {
+		integer delegate_user_id FK
+		datetime delegated_at
+		boolean email
+		integer id PK
+		boolean teams
+		integer tenant_id FK
+		integer user_id FK
+	}
+	Parcel {
+		string carrier
+		datetime closed_at
+		integer closed_by_id FK
+		text collector_name
+		integer id PK
+		datetime last_reminded_at
+		datetime notified_at
+		string public_id
+		datetime received_at
+		integer received_by_id FK
+		integer recipient_user_id FK
+		text reference
+		integer reminders_count
+		string signature_sha256
+		integer site_id FK
+		string status
+		integer tenant_id FK
+	}
+	Policy {
+		boolean active
+		json body_doc_i18n
+		string body_format
+		json body_i18n
+		integer id PK
+		string kind
+		string public_id
+		integer tenant_id FK
+		json title_i18n
+		integer validity_days
+		integer version
+	}
+	RetentionRule {
+		string data_type
+		integer days
+		integer id PK
+		datetime last_purge_at
+		integer tenant_id FK
+	}
+	RichTextAsset {
+		integer byte_size
+		string content_type
+		string filename
+		integer height
+		integer id PK
+		string public_id
+		string sha256
+		integer tenant_id FK
+		integer width
+	}
+	Role {
+		integer id PK
+		string key
+		json name_i18n
+		json permissions
+		integer tenant_id FK
+	}
+	RoleAssignment {
+		string ad_group_dn
+		integer id PK
+		integer role_id FK
+		string source
+		integer tenant_id FK
+		integer user_id FK
+	}
+	RollCallMark {
+		string assembly_point
+		integer check_in_id FK
+		integer employee_presence_id FK
+		integer evacuation_id FK
+		integer id PK
+		integer marked_by_id FK
+		datetime marked_safe_at
+		integer site_staff_id FK
+		integer tenant_id FK
+	}
+	ScheduledExport {
+		string frequency
+		integer id PK
+		integer last_notification_id FK
+		date last_period_to
+		datetime last_run_at
+		integer period_attempts
+		string public_id
+		integer site_id FK
+		integer tenant_id FK
+		integer user_id FK
+	}
+	Session {
+		datetime expires_at
+		integer id PK
+		string ip
+		integer tenant_id FK
+		string token_digest
+		string user_agent
+		integer user_id FK
+	}
+	Signature {
+		integer check_in_id FK
+		datetime expires_at
+		integer id PK
+		string image_sha256
+		string locale
+		integer policy_id FK
+		string policy_sha256
+		integer policy_version
+		datetime signed_at
+		integer tenant_id FK
+		string via
+		integer visitor_id FK
+	}
+	Site {
+		text address
+		json assembly_points
+		time auto_checkout_at
+		json entrances
+		integer id PK
+		string name
+		string public_id
+		json retired_entrance_keys
+		string time_zone
+	}
+	SiteStaff {
+		boolean active
+		datetime deactivated_at
+		string department
+		integer id PK
+		text name
+		string public_id
+		integer site_id FK
+		integer tenant_id FK
+		integer user_id FK
+	}
+	SiteTenant {
+		integer id PK
+		boolean primary
+		json settings
+		integer site_id FK
+		integer tenant_id FK
+		text wifi_passphrase
+		json wifi_passphrase_digests
+		text wifi_passphrase_pending
+		datetime wifi_passphrase_updated_at
+		string wifi_ssid
+	}
+	SmsCredit {
+		date day
+		integer id PK
+		integer owner_id
+		string scope
+		integer used
+	}
+	SsoDomain {
+		datetime check_failed_since
+		datetime checked_at
+		string domain
+		integer id PK
+		string public_id
+		integer sso_provider_id FK
+		integer tenant_id FK
+		datetime verified_at
+		string verified_by
+	}
+	SsoIdentity {
+		integer id PK
+		datetime last_login_at
+		string public_id
+		integer sso_provider_id FK
+		string subject_digest
+		integer tenant_id FK
+		integer user_id FK
+	}
+	SsoProvider {
+		string client_id
+		text client_secret
+		json discovery
+		boolean enabled
+		string groups_claim
+		integer id PK
+		string issuer
+		json jwks
+		string metadata_error
+		datetime metadata_failed_at
+		datetime metadata_fetched_at
+		string protocol
+		string public_id
+		string saml_groups_attribute
+		text saml_idp_certificate
+		string saml_idp_entity_id
+		string saml_idp_sso_url
+		string saml_login_attribute
+		integer tenant_id FK
+	}
+	Task {
+		datetime confirmed_at
+		string confirmed_via
+		integer id PK
+		string kind
+		json label_i18n
+		boolean required
+		integer tenant_id FK
+		integer visit_id FK
+		integer visitor_id FK
+	}
+	Tenant {
+		boolean active
+		string badge_mode
+		json colors
+		boolean contractor_company_stats
+		string default_locale
+		boolean employee_presence_enabled
+		integer id PK
+		boolean include_purpose
+		boolean internal_install
+		boolean intranet_visitor_names
+		datetime intranet_visitor_names_since
+		json locales
+		string name
+		boolean photo_enabled
+		boolean policy_presign
+		json privacy_doc
+		json privacy_text
+		string public_id
+		json settings
+		string slug
+		text sms_gateway_credentials
+		boolean two_factor_required
+		integer visitor_search_tokens_last_id
+		datetime visitor_search_tokens_ready_at
+		boolean wallet_pass
+	}
+	User {
+		boolean active
+		string ad_guid
+		datetime deactivated_at
+		string department
+		string email
+		integer failed_logins
+		integer id PK
+		datetime last_login_at
+		datetime last_synced_at
+		datetime locked_at
+		string login
+		integer manager_id FK
+		string name
+		text otp_backup_codes
+		datetime otp_enabled_at
+		datetime otp_last_used_at
+		text otp_secret
+		string password_digest
+		text phone
+		string public_id
+		string source
+	}
+	Visit {
+		boolean announce
+		string announcement_audience
+		string announcement_title
+		datetime anonymized_at
+		datetime approval_decided_at
+		integer approved_by_id FK
+		integer calendar_sequence
+		datetime cancelled_at
+		integer created_by_id FK
+		integer duration_min
+		integer host_user_id FK
+		integer id PK
+		boolean intranet_names
+		datetime intranet_published_at
+		string invitation_locale
+		integer participants_count
+		string public_id
+		text purpose
+		json recurrence
+		datetime recurrence_at
+		integer recurrence_parent_id FK
+		datetime scheduled_at
+		integer site_id FK
+		string status
+		integer tenant_id FK
+		integer visitor_type_id FK
+	}
+	VisitLink {
+		datetime expires_at
+		integer id PK
+		string purpose
+		datetime revoked_at
+		string revoked_reason
+		integer tenant_id FK
+		string token_digest
+		text url_token
+		datetime used_at
+		integer uses_left
+		integer visit_id FK
+		integer visitor_id FK
+	}
+	VisitVisitor {
+		integer id PK
+		string locale
+		string public_id
+		datetime questionnaire_at
+		text questionnaire_data
+		datetime reminded_at
+		boolean sms_opt_in
+		text sms_phone
+		string sms_phone_source
+		boolean sms_wifi_consent
+		string status
+		integer tenant_id FK
+		integer visit_id FK
+		integer visitor_id FK
+	}
+	Visitor {
+		datetime anonymized_at
+		text company
+		string company_normalized
+		text custom_fields
+		text email
+		string email_digest
+		text first_name
+		integer id PK
+		text job_title
+		text last_name
+		string last_name_normalized
+		string locale
+		string name_normalized
+		integer owner_user_id FK
+		text phone
+		integer possible_duplicate_of_id FK
+		string public_id
+		string salutation
+		datetime sms_consent_at
+		datetime sms_consent_withdrawn_at
+		integer tenant_id FK
+	}
+	VisitorCorrection {
+		integer check_in_id FK
+		integer id PK
+		boolean kiosk_contact_created
+		text proposed_changes
+		string public_id
+		integer tenant_id FK
+		integer visitor_id FK
+	}
+	VisitorDocument {
+		integer id PK
+		string public_id
+		string request_key
+		integer tenant_id FK
+		datetime uploaded_at
+		integer visit_visitor_id FK
+	}
+	VisitorSearchToken {
+		integer id PK
+		integer tenant_id FK
+		string token
+		integer visitor_id FK
+	}
+	VisitorType {
+		string access_profile
+		string active_key
+		boolean announce_default
+		json document_requests
+		json flow
+		json flow_rules
+		boolean group_visit
+		integer id PK
+		string key
+		json label_fields
+		json name_i18n
+		integer position
+		boolean print_label
+		string public_id
+		boolean questionnaire
+		boolean requires_approval
+		datetime retired_at
+		json safety_doc_i18n
+		string safety_frequency
+		json safety_text_i18n
+		boolean send_policy
+		boolean send_safety_docs
+		boolean send_wifi
+		json task_templates
+		integer tenant_id FK
+	}
+	WatchlistAlert {
+		integer check_in_id FK
+		string entry_kind
+		datetime handled_at
+		integer handled_by_id FK
+		integer id PK
+		string match_kind
+		string matched_on
+		string public_id
+		decimal score
+		string shared_entry_digest
+		integer shared_source_tenant_id
+		string state
+		integer tenant_id FK
+		string trigger
+		integer visit_id FK
+		integer visitor_id FK
+		integer watchlist_entry_id FK
+	}
+	WatchlistEntry {
+		text company
+		text first_name
+		integer id PK
+		string kind
+		text last_name
+		string name_normalized
+		string public_id
+		text reason
+		datetime reviewed_at
+		integer tenant_id FK
+	}
+	WebhookDelivery {
+		integer attempts
+		datetime delivered_at
+		string event
+		integer id PK
+		string last_error
+		json payload
+		string public_id
+		string status
+		integer tenant_id FK
+		integer webhook_endpoint_id FK
+	}
+	WebhookEndpoint {
+		boolean active
+		json events
+		integer id PK
+		string public_id
+		text secret
+		integer tenant_id FK
+		string url
+	}
+	WifiCredential {
+		string adapter
+		string auth
+		integer check_in_id FK
+		string delivery
+		string external_id
+		integer id PK
+		text password
+		datetime revoked_at
+		datetime sent_at
+		string ssid
+		integer tenant_id FK
+		string username
+		datetime valid_from
+		datetime valid_until
+	}
+	Tenant ||--}o ApiToken : ""
+	User o|--}o ApiToken : ""
+	Tenant o|--}o AuditAnchor : ""
+	Tenant ||--}o AuditEvent : ""
+	Tenant ||--}o Badge : ""
+	CheckIn ||--|o Badge : ""
+	Tenant ||--}o CheckIn : ""
+	Visit ||--}o CheckIn : ""
+	Visitor ||--}o CheckIn : ""
+	Site ||--}o CheckIn : ""
+	Kiosk o|--}o CheckIn : ""
+	JourneyVersion o|--}o CheckIn : ""
+	CheckIn ||--|o WifiCredential : ""
+	CheckIn o|--}o Signature : ""
+	CheckIn o|--}o RollCallMark : ""
+	Tenant ||--}o ContractorStat : ""
+	Site ||--}o ContractorStat : ""
+	VisitorType ||--}o ContractorStat : ""
+	Tenant ||--}o DailyStat : ""
+	Site ||--}o DailyStat : ""
+	VisitorType ||--}o DailyStat : ""
+	User ||--}o DailyStat : ""
+	Tenant ||--}o EmailTemplate : ""
+	Tenant ||--}o EmployeePresence : ""
+	Site ||--}o EmployeePresence : ""
+	User ||--}o EmployeePresence : ""
+	Tenant ||--}o EmployeeQrCode : ""
+	User ||--}o EmployeeQrCode : ""
+	Tenant ||--}o Evacuation : ""
+	Site ||--}o Evacuation : ""
+	User o|--}o Evacuation : ""
+	Evacuation ||--}o RollCallMark : ""
+	Tenant ||--}o EvacuationSms : ""
+	Evacuation ||--}o EvacuationSms : ""
+	CheckIn ||--}o EvacuationSms : ""
+	Notification o|--}o EvacuationSms : ""
+	Tenant ||--}o EvacuationStaff : ""
+	Evacuation ||--}o EvacuationStaff : ""
+	SiteStaff ||--}o EvacuationStaff : ""
+	Tenant ||--}o ExportLink : ""
+	ScheduledExport ||--}o ExportLink : ""
+	Tenant ||--}o FormField : ""
+	VisitorType ||--}o FormField : ""
+	Tenant ||--}o GroupRoleMapping : ""
+	Role ||--}o GroupRoleMapping : ""
+	Tenant ||--}o InboundInvitation : ""
+	User ||--}o InboundInvitation : ""
+	Visit o|--}o InboundInvitation : ""
+	Tenant ||--}o JourneyVersion : ""
+	VisitorType ||--}o JourneyVersion : ""
+	User o|--}o JourneyVersion : ""
+	Site ||--}o Kiosk : ""
+	Tenant ||--}o KioskLayout : ""
+	Site ||--}o KioskLayout : ""
+	User o|--}o KioskLayout : ""
+	Tenant ||--}o KioskRelease : ""
+	Site ||--}o KioskRelease : ""
+	User o|--}o KioskRelease : ""
+	Kiosk ||--}o KioskRemoteSession : ""
+	Tenant ||--}o Notification : ""
+	Visit o|--}o Notification : ""
+	Tenant ||--}o NotificationPreference : ""
+	User ||--}o NotificationPreference : ""
+	Tenant ||--}o Parcel : ""
+	Site ||--}o Parcel : ""
+	User ||--}o Parcel : ""
+	Tenant ||--}o Policy : ""
+	Policy ||--}o Signature : ""
+	Tenant ||--}o RetentionRule : ""
+	Tenant ||--}o RichTextAsset : ""
+	Tenant o|--}o Role : ""
+	Role ||--}o RoleAssignment : ""
+	Tenant ||--}o RoleAssignment : ""
+	User ||--}o RoleAssignment : ""
+	Tenant ||--}o RollCallMark : ""
+	EmployeePresence o|--}o RollCallMark : ""
+	SiteStaff o|--}o RollCallMark : ""
+	User o|--}o RollCallMark : ""
+	Tenant ||--}o ScheduledExport : ""
+	User ||--}o ScheduledExport : ""
+	Site o|--}o ScheduledExport : ""
+	Notification o|--}o ScheduledExport : ""
+	User ||--}o Session : ""
+	Tenant o|--}o Session : ""
+	Tenant ||--}o Signature : ""
+	Visitor ||--}o Signature : ""
+	Site ||--}o SiteTenant : ""
+	Site o|..}o Tenant : ""
+	Tenant ||--}o SiteStaff : ""
+	Site ||--}o SiteStaff : ""
+	User o|--}o SiteStaff : ""
+	Tenant ||--}o SiteTenant : ""
+	Tenant ||--}o SsoDomain : ""
+	SsoProvider ||--}o SsoDomain : ""
+	Tenant ||--}o SsoIdentity : ""
+	SsoProvider ||--}o SsoIdentity : ""
+	User ||--}o SsoIdentity : ""
+	Tenant ||--}o SsoProvider : ""
+	Tenant ||--}o Task : ""
+	Visit ||--}o Task : ""
+	Visitor o|--}o Task : ""
+	Tenant o|..}o User : ""
+	User o|--}o User : ""
+	Tenant ||--}o Visit : ""
+	Site ||--}o Visit : ""
+	User ||--}o Visit : ""
+	VisitorType ||--}o Visit : ""
+	Visit o|--}o Visit : ""
+	Visit ||--}o VisitVisitor : ""
+	Visit o|..}o Visitor : ""
+	Visit ||--}o VisitLink : ""
+	Tenant ||--}o VisitLink : ""
+	Visitor o|--}o VisitLink : ""
+	Tenant ||--}o VisitVisitor : ""
+	Visitor ||--}o VisitVisitor : ""
+	VisitVisitor ||--}o VisitorDocument : ""
+	Tenant ||--}o Visitor : ""
+	User o|--}o Visitor : ""
+	Visitor o|--}o Visitor : ""
+	Visitor ||--}o VisitorSearchToken : ""
+	Tenant ||--}o VisitorCorrection : ""
+	Visitor ||--}o VisitorCorrection : ""
+	CheckIn ||--}o VisitorCorrection : ""
+	Tenant ||--}o VisitorDocument : ""
+	Tenant ||--}o VisitorSearchToken : ""
+	Tenant ||--}o VisitorType : ""
+	Tenant ||--}o WatchlistAlert : ""
+	WatchlistEntry o|--}o WatchlistAlert : ""
+	Visitor o|--}o WatchlistAlert : ""
+	Visit o|--}o WatchlistAlert : ""
+	CheckIn o|--}o WatchlistAlert : ""
+	User o|--}o WatchlistAlert : ""
+	Tenant ||--}o WatchlistEntry : ""
+	Tenant ||--}o WebhookDelivery : ""
+	WebhookEndpoint ||--}o WebhookDelivery : ""
+	Tenant ||--}o WebhookEndpoint : ""
+	Tenant ||--}o WifiCredential : ""

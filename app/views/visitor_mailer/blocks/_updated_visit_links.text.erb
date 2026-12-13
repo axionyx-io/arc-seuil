@@ -1,0 +1,13 @@
+<%# Bloc obligatoire « visit_links » de visitor_mailer.updated (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<% if @sign_url %>
+
+<%= t(@sign_for_tasks ? "visitor_mailer.invitation.tasks" : "visitor_mailer.invitation.sign") %>
+<%= @sign_url %>
+<% end %>
+
+<% if @cancel_url %>
+<%= t("visitor_mailer.invitation.cancel") %>
+<%= @cancel_url %>
+<% end %>
+
+<%= t("visitor_mailer.updated.meeting") %>

@@ -1,0 +1,32 @@
+<%# Bloc obligatoire « visit_links » de visitor_mailer.invitation (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<% if @sign_url %>
+<%= t(@sign_for_tasks ? "visitor_mailer.invitation.tasks" : "visitor_mailer.invitation.sign") %>
+<%= @sign_url %>
+<% end %>
+<% if @questionnaire_url %>
+<%= t("visitor_mailer.invitation.questionnaire") %>
+<%= @questionnaire_url %>
+
+<% end %>
+<% if @sms_url %>
+<%= t(@reminder_planned ? "visitor_mailer.invitation.sms" : "visitor_mailer.invitation.sms_wifi_only") %>
+<%= @sms_url %>
+<% end %>
+<% if @cancel_url %>
+<%= t("visitor_mailer.invitation.cancel") %>
+<%= @cancel_url %>
+<% end %>
+
+<%= t("visitor_mailer.invitation.attachments") %>
+
+<% if @privacy_url %>
+<%= labelled(t("visitor_mailer.invitation.privacy"), @privacy_url) %>
+<% end %>
+<% if @privacy_notice %>
+<%= t("visitor_mailer.invitation.privacy") %>
+<%= @privacy_notice %>
+<% end %>
+<% if @intranet_names %>
+
+<%= t("visitor_mailer.invitation.intranet_names", tenant: @tenant.name) %>
+<% end %>

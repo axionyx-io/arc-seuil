@@ -1,0 +1,51 @@
+{
+  "description": "Faits du contexte (déjà venu, langue, pré-annoncé) et champ liste, aiguillages enchaînés",
+  "document": {
+    "version": 1,
+    "nodes": [
+      { "id": "start", "kind": "start" },
+      { "id": "identity", "kind": "step", "step": "identity" },
+      { "id": "host", "kind": "step", "step": "host" },
+      { "id": "form", "kind": "step", "step": "form" },
+      { "id": "returning", "kind": "branch", "condition": { "source": "fact", "fact": "returning" } },
+      { "id": "policy", "kind": "step", "step": "policy" },
+      { "id": "work", "kind": "branch", "condition": { "source": "answer", "field": "work" } },
+      { "id": "tasks", "kind": "step", "step": "tasks" },
+      { "id": "locale", "kind": "branch", "condition": { "source": "fact", "fact": "locale" } },
+      { "id": "safety", "kind": "step", "step": "safety" },
+      { "id": "announced", "kind": "branch", "condition": { "source": "fact", "fact": "announced" } },
+      { "id": "photo", "kind": "step", "step": "photo" },
+      { "id": "summary", "kind": "step", "step": "summary" },
+      { "id": "end", "kind": "end" }
+    ],
+    "edges": [
+      { "from": "start", "to": "identity" },
+      { "from": "identity", "to": "host" },
+      { "from": "host", "to": "form" },
+      { "from": "form", "to": "returning" },
+      { "from": "returning", "to": "work", "when": { "equals": true } },
+      { "from": "returning", "to": "policy" },
+      { "from": "policy", "to": "work" },
+      { "from": "work", "to": "tasks", "when": { "equals": "electricity" } },
+      { "from": "work", "to": "tasks", "when": { "equals": "plumbing" } },
+      { "from": "work", "to": "locale" },
+      { "from": "tasks", "to": "locale" },
+      { "from": "locale", "to": "safety", "when": { "equals": "de" } },
+      { "from": "locale", "to": "announced" },
+      { "from": "safety", "to": "announced" },
+      { "from": "announced", "to": "summary", "when": { "equals": true } },
+      { "from": "announced", "to": "photo" },
+      { "from": "photo", "to": "summary" },
+      { "from": "summary", "to": "end" }
+    ]
+  },
+  "cases": [
+    { "context": {}, "path": ["identity", "host", "form", "policy", "photo", "summary"] },
+    { "context": { "facts": { "returning": true } }, "path": ["identity", "host", "form", "photo", "summary"] },
+    { "context": { "facts": { "returning": false, "locale": "de" } }, "path": ["identity", "host", "form", "policy", "safety", "photo", "summary"] },
+    { "context": { "answers": { "work": "electricity" }, "facts": { "announced": true } }, "path": ["identity", "host", "form", "policy", "tasks", "summary"] },
+    { "context": { "answers": { "work": "plumbing" }, "facts": { "returning": true, "locale": "de", "announced": false } }, "path": ["identity", "host", "form", "tasks", "safety", "photo", "summary"] },
+    { "context": { "answers": { "work": "none" }, "facts": { "locale": "fr" } }, "path": ["identity", "host", "form", "policy", "photo", "summary"] },
+    { "context": { "answers": { "returning": true } }, "path": ["identity", "host", "form", "policy", "photo", "summary"] }
+  ]
+}

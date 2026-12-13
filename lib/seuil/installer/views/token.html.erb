@@ -1,0 +1,13 @@
+<p class="step"><%= h(t("step", n: 1)) %></p>
+<h1><%= h(t("token.heading")) %></h1>
+<% if local(:error) %><p class="alert" role="alert"><%= h(t("token.#{local(:error)}")) %></p><% end %>
+<% unless local(:error) == "locked" %>
+<p><%= h(t("token.intro")) %></p>
+<pre class="command"><%= h(t("token.command")) %></pre>
+<form method="post" action="/install/token?lang=<%= h(@lang) %>">
+  <%= csrf_field %>
+  <div class="field"><label for="f-token"><%= h(t("token.label")) %></label>
+  <input id="f-token" name="token" type="password" autocomplete="off" required autofocus spellcheck="false"></div>
+  <div class="actions"><button type="submit"><%= h(t("continue")) %></button></div>
+</form>
+<% end %>

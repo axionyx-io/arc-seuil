@@ -1,0 +1,173 @@
+{
+ "safety": [
+  {
+   "de": "Melden Sie sich vor jedem Einsatz am Empfang. Schutzausrüstung obligatorisch. Kein Eingriff an einer Maschine ohne Zustimmung Ihres Gastgebers.",
+   "en": "Report to reception before any work. Protective equipment required. No work on a machine without your host's approval.",
+   "fr": "Signalez-vous à la réception avant toute intervention. Équipements de protection obligatoires. Aucune intervention sur une machine sans l'accord de votre hôte."
+  }
+ ],
+ "privacy": [
+  {
+   "de": "Ihre Daten werden von Acme SA (Rue de l'Exemple 1, CH-1000 Lausanne, info@acme.example) zur Verwaltung Ihres Besuchs und für die Sicherheit des Standorts verarbeitet und danach gemäss unseren Aufbewahrungsregeln gelöscht.",
+   "en": "Your data is processed by Acme SA (Rue de l'Exemple 1, CH-1000 Lausanne, info@acme.example) to manage your visit and site safety, then deleted according to our retention rules.",
+   "fr": "Vos données sont traitées par Acme SA (Rue de l'Exemple 1, CH-1000 Lausanne, info@acme.example) pour la gestion de votre visite et la sécurité du site, puis effacées selon nos règles de conservation."
+  },
+  {
+   "de": "Ihre Daten werden vom Unternehmen, das Sie empfängt, zur Verwaltung Ihres Besuchs verarbeitet und danach gemäss seinen Aufbewahrungsregeln gelöscht.",
+   "en": "Your data is processed by the company receiving you to manage your visit, then deleted according to its retention rules.",
+   "fr": "Vos données sont traitées par l'entreprise qui vous reçoit, pour la gestion de votre visite, puis effacées selon ses règles de conservation."
+  }
+ ],
+ "entrances": [
+  [
+   {
+    "key": "principale",
+    "name_i18n": {
+     "de": "Haupteingang",
+     "en": "Main entrance",
+     "fr": "Entrée principale"
+    },
+    "notify_emails": [],
+    "waiting_area_i18n": {}
+   },
+   {
+    "key": "entree-44c38de9",
+    "name_i18n": {
+     "de": "Lieferanteneingang",
+     "en": "Deliveries entrance",
+     "fr": "Entrée des livraisons"
+    },
+    "notify_emails": [],
+    "waiting_area_i18n": {
+     "de": "Laderampe",
+     "en": "Loading dock",
+     "fr": "Quai de livraison"
+    }
+   }
+  ],
+  [
+   {
+    "key": "principale",
+    "name_i18n": {
+     "de": "Haupteingang",
+     "en": "Main entrance",
+     "fr": "Entrée principale"
+    },
+    "notify_emails": [],
+    "waiting_area_i18n": {}
+   }
+  ],
+  [
+   {
+    "key": "principale",
+    "name_i18n": {
+     "de": "Haupteingang",
+     "en": "Main entrance",
+     "fr": "Entrée principale"
+    },
+    "notify_emails": [],
+    "waiting_area_i18n": {}
+   }
+  ]
+ ],
+ "site_texts": [
+  {
+   "welcome": {
+    "de": "Willkommen bei Acme SA — die Rohwerkemanufaktur im Dienst der Uhrenmarken",
+    "en": "Welcome to Acme SA — the watch movement blank manufacturer serving the brands",
+    "fr": "Bienvenue chez Acme SA — La fabrique d'ébauches horlogères au service des marques"
+   },
+   "farewell": {
+    "de": "Vielen Dank für Ihren Besuch bei Acme SA.",
+    "en": "Thank you for visiting Acme SA.",
+    "fr": "Merci de votre visite chez Acme SA."
+   },
+   "instructions": {
+    "de": "Fotos und Videos in den Werkstätten verboten: Die Teile der Kundenmarken sind vertraulich.",
+    "en": "No photos or videos in the workshops: client brands' parts are confidential.",
+    "fr": "Photos et vidéos interdites dans les ateliers : les pièces des marques clientes sont confidentielles."
+   },
+   "waiting_area": {
+    "de": "Empfang",
+    "en": "Reception",
+    "fr": "Réception"
+   },
+   "badge_instructions": {
+    "de": "Tragen Sie Ihren Badge während des ganzen Besuchs sichtbar.",
+    "en": "Keep your badge visible throughout your visit.",
+    "fr": "Gardez votre badge visible pendant toute la visite."
+   }
+  },
+  {
+   "welcome": {
+    "de": "Willkommen am Produktionsstandort — Acme SA",
+    "en": "Welcome to the production site — Acme SA",
+    "fr": "Bienvenue sur le site de production — Acme SA"
+   },
+   "farewell": {
+    "de": "Vielen Dank für Ihren Besuch. Bitte geben Sie Ihre Schutzausrüstung zurück.",
+    "en": "Thank you for your visit. Please return your protective equipment.",
+    "fr": "Merci de votre visite. Pensez à rendre vos équipements de protection."
+   },
+   "instructions": {
+    "de": "Besuche nur nach Vereinbarung. Schutzausrüstung in den Werkstätten obligatorisch; Fotografieren verboten.",
+    "en": "Visits by appointment only. Protective equipment required in the workshops; no photos.",
+    "fr": "Visites sur rendez-vous uniquement. Équipements de protection obligatoires dans les ateliers ; photos interdites."
+   },
+   "waiting_area": {
+    "de": "Empfang des Produktionsstandorts",
+    "en": "Production site reception",
+    "fr": "Réception du site de production"
+   },
+   "badge_instructions": {
+    "de": "Tragen Sie Ihren Badge während des ganzen Besuchs sichtbar.",
+    "en": "Keep your badge visible throughout your visit.",
+    "fr": "Gardez votre badge visible pendant toute la visite."
+   }
+  },
+  {
+   "welcome": {
+    "de": "Willkommen bei Acme SA",
+    "en": "Welcome to Acme SA",
+    "fr": "Bienvenue chez Acme SA"
+   },
+   "instructions": {
+    "de": "Ihre Gastgeberin oder Ihr Gastgeber holt Sie ab: Bitte warten Sie in der Empfangslounge.",
+    "en": "Your host will come to collect you: please wait in the reception lounge.",
+    "fr": "Votre hôte vient vous chercher : restez au salon d'accueil."
+   },
+   "waiting_area": {
+    "de": "Empfangslounge, Erdgeschoss",
+    "en": "Reception lounge, ground floor",
+    "fr": "Salon d'accueil, rez-de-chaussée"
+   },
+   "badge_instructions": {
+    "de": "Tragen Sie Ihren Badge während des ganzen Besuchs sichtbar.",
+    "en": "Keep your badge visible throughout your visit.",
+    "fr": "Gardez votre badge visible pendant toute la visite."
+   }
+  },
+  {
+   "welcome": {
+    "de": "Willkommen in der gemeinsamen Eingangshalle",
+    "en": "Welcome to the shared lobby",
+    "fr": "Bienvenue dans le hall partagé"
+   },
+   "instructions": {
+    "de": "Ihre Gastgeberin oder Ihr Gastgeber holt Sie ab: Bitte warten Sie in der Empfangslounge.",
+    "en": "Your host will come to collect you: please wait in the reception lounge.",
+    "fr": "Votre hôte vient vous chercher : restez au salon d'accueil."
+   },
+   "waiting_area": {
+    "de": "Empfangslounge, Erdgeschoss",
+    "en": "Reception lounge, ground floor",
+    "fr": "Salon d'accueil, rez-de-chaussée"
+   },
+   "badge_instructions": {
+    "de": "Tragen Sie Ihren Badge während des ganzen Besuchs sichtbar.",
+    "en": "Keep your badge visible throughout your visit.",
+    "fr": "Gardez votre badge visible pendant toute la visite."
+   }
+  }
+ ]
+}

@@ -1,0 +1,15 @@
+<% if @host_missing %><%= t("parcel_mailer.host_missing", name: @parcel.recipient_user.name) %>
+
+<% end %><%= t("parcel_mailer.greeting", name: @parcel.recipient_user.name) %>
+<% if (intro = custom_part(:intro, :text)) %>
+<%= intro %>
+<% end %>
+
+<%= render "parcel_mailer/blocks/parcel_received_notice" -%>
+
+<% if (outro = custom_part(:outro, :text)) %>
+<%= outro %>
+
+<% end %>
+--
+<%= @tenant.name %> — <%= t("seuil.product_name") %>

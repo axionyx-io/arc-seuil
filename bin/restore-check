@@ -1,0 +1,195 @@
+#!/usr/bin/env bash
+# Restauration testée sur une installation NEUVE (DISP-05 « restauration testée chaque trimestre », critère de sortie
+# du lot 3). Ne touche jamais l'installation courante ni ses volumes.
+#   bin/restore-check                                  démonstration autonome : installation source neuve (seeds,
+#                                                      signature avec image, photo, logo), sauvegarde avec une clé
+#                                                      age éphémère, restauration sur une installation neuve,
+#                                                      comparaison des comptes
+#   bin/restore-check ARCHIVE.tar.age --identity CLÉ_AGE --signer CLÉ.pub   contrôle trimestriel d'une vraie sauvegarde
+# Déroulé (comme bin/ci-fresh) : commit courant extrait dans un worktree, projet compose séparé
+# (seuil-restore-<sha>), base MySQL sur un volume VIDE, .env neuf (mots de passe MySQL ET clés de données
+# régénérés : la restauration doit ramener les clés de l'archive), gems et paquets npm de la pile courante (volumes
+# externes, jamais supprimés), puis bin/restore, seuil:smoke et seuil:audit:verify dans ce projet. À la fin :
+# conteneurs et volume MySQL de CE projet supprimés (`down -v`), worktree, clé éphémère et archive de
+# démonstration effacés. Jamais `docker volume prune` ni `--remove-orphans` (docs/developpement.md, règle 6).
+# Le contrôle des montages du code (refus en production) ne s'applique pas à ce projet isolé et jetable : exemption
+# explicite SEUIL_CODE_MOUNT_CHECK=restore-check, valable seulement pour un projet seuil-restore-* (backup_common.sh).
+# Journal : tmp/restore-check/<sha>.log.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$(pwd)
+
+archive="" identity="" signer=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --identity) identity="$2"; shift 2 ;;
+    --signer) signer="$2"; shift 2 ;;
+    -*) echo "option inconnue : $1" >&2; exit 2 ;;
+    *) archive="$1"; shift ;;
+  esac
+done
+if [ -n "$archive" ]; then
+  [ -f "$archive" ] && [ -f "$identity" ] && [ -f "$signer" ] ||
+    { echo "usage : bin/restore-check [ARCHIVE --identity CLÉ_AGE --signer CLÉ.pub]" >&2; exit 2; }
+  archive=$(cd "$(dirname "$archive")" && pwd)/$(basename "$archive")
+  identity=$(cd "$(dirname "$identity")" && pwd)/$(basename "$identity")
+  signer=$(cd "$(dirname "$signer")" && pwd)/$(basename "$signer")
+fi
+
+avail_kb=$(df -Pk "$root" | awk 'NR==2{print $4}')
+[ "$avail_kb" -gt $((5 * 1024 * 1024)) ] || { echo "moins de 5 Go libres : abandon" >&2; exit 1; }
+[ -f .env ] || { echo ".env absent : lancer bin/setup une première fois" >&2; exit 1; }
+
+sha=$(git rev-parse --short HEAD)
+project="seuil-restore-${sha}"
+base="${root}/tmp/restore-check"
+work="${base}/worktree-${sha}"
+# Clés éphémères et archive : hors du dépôt (il est monté dans le conteneur web), dossier 0700.
+stage=$(mktemp -d "${TMPDIR:-/tmp}/seuil-restore-check.XXXXXX")
+log="${base}/${sha}.log"
+main_project="${SEUIL_MAIN_PROJECT:-seuil}" # projet compose de la pile courante (compose.yaml : name: seuil)
+export UID GID="$(id -g)"
+# Sous-réseau propre à chaque worktree (13/11, pool Docker presque plein, plusieurs instances en parallèle) : dérivé du
+# décalage de ports de .env (SEUIL_WEB_PORT 3400 → 0, 3500 → 1…), jamais celui d'une autre instance.
+# shellcheck source=lib/seuil/port_offset.sh
+source lib/seuil/port_offset.sh
+port_offset=$(seuil_port_offset "${SEUIL_RESTORE_SUBNET:-}") || exit 1
+mkdir -p "$base"
+chmod 700 "$stage"
+
+git worktree add --detach "$work" HEAD >/dev/null
+compose_flags="-p ${project} --project-directory ${work} -f ${work}/compose.yaml -f ${work}/compose.restore.yaml"
+# Outils (age-keygen, ssh-keygen) : ceux de l'hôte, sinon ceux de l'image sans .env ni dépôt (lib/seuil/backup_common.sh).
+compose() { docker compose "$@"; }
+# shellcheck source=lib/seuil/backup_common.sh
+source lib/seuil/backup_common.sh
+fresh() { docker compose -p "$project" --project-directory "$work" -f "$work/compose.yaml" -f "$work/compose.restore.yaml" "$@"; }
+cleanup() {
+  fresh down -v >/dev/null 2>&1 || true
+  git worktree remove --force "$work" >/dev/null 2>&1 || true
+  rm -rf "$stage"
+}
+trap cleanup EXIT
+
+cat >"$work/compose.restore.yaml" <<YAML
+networks:
+  default:
+    internal: true # aucune sortie : l'installation de contrôle porte de vraies données (contre-G5 b13, N3)
+    ipam:
+      config:
+        - subnet: ${SEUIL_RESTORE_SUBNET:-10.250.$((228 + port_offset)).0/24}
+volumes:
+  seuil_bundle:
+    external: true
+    name: ${main_project}_seuil_bundle
+  seuil_node_modules:
+    external: true
+    name: ${main_project}_seuil_node_modules
+YAML
+
+# .env neuf : mêmes réglages, secrets régénérés (MySQL et clés de données) ; installation sans fichier. Sorties
+# neutralisées (G5 b13, L3) : l'installation de contrôle porte de vraies données, elle ne doit joindre ni la messagerie,
+# ni l'annuaire, ni le contrôle d'accès, ni l'intranet de production : adaptateurs factices, secrets externes retirés.
+gen() { head -c 48 /dev/urandom | base64 | tr -d '/+=\n' | head -c 40; }
+fresh_install() {
+  (umask 077 && grep -v -E '^(SEUIL_DATABASE_NAME|SMTP_[A-Z_]*|LDAP_[A-Z_]*|EXOS_[A-Z_]*|M365_[A-Z_]*|SEUIL_INTRANET_WEBHOOK_[A-Z_]*|SEUIL_[A-Z_]*_ADAPTER|SEUIL_BACKUP_[A-Z_]*|SEUIL_OPS_TOKEN|SEUIL_PLATFORM_ADMINS)=' \
+    .env >"$work/.env") || true
+  chmod 600 "$work/.env"
+  # Adaptateurs NEUTRES (config/adapters_neutres.env), jamais « fake » : refusé au démarrage en production (C17), où ce
+  # contrôle tourne aussi (ADR-0026) ; audit de recette du 17/11.
+  grep -E '^SEUIL_[A-Z_]+_ADAPTER=' config/adapters_neutres.env >>"$work/.env"
+  printf 'SMTP_HOST=127.0.0.1\nSMTP_PORT=9\n' >>"$work/.env"
+  for key in MYSQL_ROOT_PASSWORD SEUIL_DATABASE_PASSWORD SEUIL_DATABASE_ADMIN_PASSWORD SECRET_KEY_BASE \
+             ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY \
+             ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT SEUIL_FILE_ENCRYPTION_KEY \
+             OPENLDAP_BIND_PASSWORD SAMBA_ADMIN_PASSWORD LDAP_ADMIN_PASSWORD LDAP_USER_PASSWORD; do
+    grep -v "^${key}=" "$work/.env" >"$stage/env.tmp" || true
+    printf '%s=%s\n' "$key" "$(gen)" >>"$stage/env.tmp"
+    cat "$stage/env.tmp" >"$work/.env"
+  done
+  # Les mots de passe de l'annuaire de démonstration suivent la régénération (leurs conteneurs ne démarrent pas ici).
+  sed -i.bak "s|^LDAP_BIND_PASSWORD=.*|LDAP_BIND_PASSWORD=$(grep '^OPENLDAP_BIND_PASSWORD=' "$work/.env" | cut -d= -f2-)|" "$work/.env" && rm -f "$work/.env.bak"
+  rm -rf "$stage/env.tmp" "$work/storage" "$work"/.env.before-restore-* "$work/.env.from-backup"
+}
+fresh_install
+
+check() {
+  echo "# bin/restore-check ${sha} — $(date -u +%FT%TZ)"
+  source_counts=""
+  if [ -z "$archive" ]; then
+    echo "== Démonstration : installation source neuve (seeds, signature avec image, photo, logo)"
+    seuil_require_tools "docker compose build web" seuil-dev:local age-keygen ssh-keygen
+    (umask 077 && SEUIL_TOOL_MOUNTS="-v ${stage}:${stage}" seuil_tool age-keygen -o "$stage/key.txt" 2>/dev/null)
+    identity="$stage/key.txt"
+    recipient=$(grep -o 'age1[0-9a-z]*' "$identity" | head -n 1)
+    (umask 077 && SEUIL_TOOL_MOUNTS="-v ${stage}:${stage}" seuil_tool ssh-keygen -q -t ed25519 -N "" -C seuil-backup -f "$stage/signing_key")
+    signer="$stage/signing_key.pub"
+    fresh up -d --wait mysql
+    fresh run --rm -T web bin/rails db:prepare
+    fresh run --rm -T web bin/rails seuil:restore:demo_data
+    source_counts=$(fresh run --rm -T web bin/rails seuil:restore:counts 2>/dev/null | tail -n 1)
+    SEUIL_COMPOSE_FLAGS="$compose_flags" SEUIL_CODE_MOUNT_CHECK=restore-check SEUIL_BACKUP_AGE_RECIPIENT="$recipient" SEUIL_BACKUP_SIGNING_KEY="$stage/signing_key" \
+      "$work/bin/backup" --output "$stage"
+    archive=$(ls "$stage"/seuil-backup-*.tar.age | head -n 1)
+    echo "== Source supprimée (conteneurs, volume MySQL, fichiers, secrets)"
+    fresh down -v
+    fresh_install
+  fi
+
+  echo "== Contrôle de l'archive (signature, contenu) et base"
+  SEUIL_COMPOSE_FLAGS="$compose_flags" SEUIL_CODE_MOUNT_CHECK=restore-check "$work/bin/restore" "$archive" --identity "$identity" --signer "$signer" --check-only \
+    >"$stage/check.out" 2>&1 || true
+  cat "$stage/check.out"
+  db=$(sed -n 's/.*, base \([A-Za-z0-9_]*\)$/\1/p' "$stage/check.out" | head -n 1)
+  created=$(sed -n 's/.*sauvegarde du \([0-9TZ]*\),.*/\1/p' "$stage/check.out" | head -n 1)
+  [ -n "$db" ] && [ -n "$created" ] || { echo "archive refusée"; exit 1; }
+  printf 'SEUIL_DATABASE_NAME=%s\n' "$db" >>"$work/.env"
+  echo "   ${db}"
+
+  echo "== Installation neuve (projet ${project}, volume MySQL vide)"
+  fresh up -d --wait mysql
+
+  echo "== Restauration"
+  if SEUIL_COMPOSE_FLAGS="$compose_flags" SEUIL_CODE_MOUNT_CHECK=restore-check "$work/bin/restore" "$archive" --identity "$identity" --signer "$signer" \
+       --created-at 19700101T000000Z --yes; then
+    echo "date d'archive non confirmée acceptée"; exit 1
+  fi
+  echo "   date non confirmée : refusée"
+  SEUIL_COMPOSE_FLAGS="$compose_flags" SEUIL_CODE_MOUNT_CHECK=restore-check "$work/bin/restore" "$archive" --identity "$identity" --signer "$signer" \
+    --created-at "$created" --yes
+
+  if [ -n "$source_counts" ]; then
+    echo "== Seconde restauration sur l'installation remplie : sauvegarde de sécurité attendue avant le remplacement"
+    SEUIL_COMPOSE_FLAGS="$compose_flags" SEUIL_CODE_MOUNT_CHECK=restore-check SEUIL_BACKUP_AGE_RECIPIENT="$recipient" SEUIL_BACKUP_SIGNING_KEY="$stage/signing_key" \
+      "$work/bin/restore" "$archive" --identity "$identity" --signer "$signer" --created-at "$created" --yes
+    safety=$(ls "$work"/backups/pre-restore/seuil-backup-*.tar.age 2>/dev/null | head -n 1)
+    [ -n "$safety" ] && [ -f "${safety}.sig" ] || { echo "sauvegarde de sécurité absente"; exit 1; }
+    echo "   sauvegarde de sécurité : $(basename "$safety") (signée)"
+  fi
+
+  echo "== Fumée et journal d'audit sur l'installation restaurée"
+  fresh run --rm -T web bin/rails seuil:smoke
+  fresh run --rm -T web bin/rails seuil:audit:verify
+
+  if [ -n "$source_counts" ]; then
+    echo "== Comptes : source contre restauration"
+    restored=$(fresh run --rm -T web bin/rails seuil:restore:counts 2>/dev/null | tail -n 1)
+    echo "   source      ${source_counts}"
+    echo "   restauration ${restored}"
+    # La restauration ajoute un seul événement à la chaîne globale (backup.restored) ; la sauvegarde a écrit
+    # backup.created APRÈS la photographie de la base.
+    events=$(printf '%s' "$source_counts" | sed -E 's/.*"audit_events":([0-9]+).*/\1/')
+    expected=$(printf '%s' "$source_counts" | sed -E "s/\"audit_events\":[0-9]+/\"audit_events\":$((events + 1))/")
+    [ "$restored" = "$expected" ] || { echo "comptes différents"; exit 1; }
+  fi
+}
+
+# Sous-shell hors de toute liste || : set -e y arrête le contrôle à la première étape en échec.
+set +e
+(set -e; check) >"$log" 2>&1
+status=$?
+set -e
+
+grep -a -E '^(==|   |✔|✘|\(global\)|[a-z0-9-]+ +(OK|ROMPU|TRONQUÉ))|"ok":' "$log" | sed 's/\x1b\[[0-9;]*m//g' || true
+echo "== bin/restore-check ${sha} : $([ "$status" = 0 ] && echo VERTE || echo "ROUGE (code ${status}, journal ${log})")"
+exit "$status"

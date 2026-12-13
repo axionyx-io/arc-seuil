@@ -1,0 +1,3 @@
+<%# Bloc obligatoire « notice » de host_mailer.approval_requested (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<p><%= t("host_mailer.approval_requested.body", host: @visit.host_user.name, site: @site.name, time: @when, count: @count) %></p>
+<p><%= t("host_mailer.approval_requested.action") %> <a href="<%= @link %>"><%= @link %></a></p>

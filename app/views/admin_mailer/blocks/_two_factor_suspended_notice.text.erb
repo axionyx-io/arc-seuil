@@ -1,0 +1,4 @@
+<%# Bloc obligatoire « notice » de admin_mailer.two_factor_suspended (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<%= t("admin_mailer.two_factor_suspended.body", login: @login, at: @at, minutes: @minutes) %>
+
+<%= t("admin_mailer.two_factor_suspended.action") %>

@@ -1,0 +1,60 @@
+/* Assistant d'installation d'Arc Seuil : feuille servie à part (CSP sans style en ligne). Contrastes AA. */
+:root { --ink: #14212b; --muted: #4a5a66; --line: #c9d3da; --accent: #0b5d7a; --accent-ink: #ffffff; --bg: #f3f6f8;
+        --danger: #9b1c1c; --danger-bg: #fdecec; --ok: #14532d; --ok-bg: #e7f6ec; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+.top { display: flex; justify-content: space-between; align-items: center; max-width: 44rem; margin: 0 auto; padding: 1rem; }
+.brand { font-weight: 700; letter-spacing: .02em; margin: 0; }
+.langs a { color: var(--accent); margin-left: .5rem; padding: .25rem .4rem; border-radius: 4px; }
+.langs a[aria-current] { background: var(--accent); color: var(--accent-ink); text-decoration: none; }
+.card { max-width: 44rem; margin: 0 auto 3rem; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 1.5rem 2rem 2rem; }
+h1 { font-size: 1.5rem; margin: .2rem 0 1rem; }
+.step { color: var(--muted); margin: 0; font-size: .9rem; }
+.field { margin: 0 0 1rem; }
+.field label, fieldset legend { display: block; font-weight: 600; margin-bottom: .3rem; }
+input[type=text], input[type=password], input[type=url], input[type=email] {
+  width: 100%; min-height: 44px; padding: .5rem .7rem; font: inherit; border: 1px solid #7d8b95; border-radius: 6px; }
+input:focus-visible, button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px solid #f0a500; outline-offset: 2px; }
+.field--error input { border-color: var(--danger); }
+.help { color: var(--muted); font-size: .9rem; margin: .3rem 0 0; }
+.error { color: var(--danger); font-size: .9rem; margin: .3rem 0 0; font-weight: 600; }
+.alert { background: var(--danger-bg); color: var(--danger); border-left: 4px solid var(--danger); padding: .7rem 1rem; border-radius: 4px; }
+.success { background: var(--ok-bg); color: var(--ok); border-left: 4px solid var(--ok); padding: .7rem 1rem; border-radius: 4px; }
+.note { background: #fff7e0; border-left: 4px solid #8a5a00; padding: .7rem 1rem; color: #4d3200; }
+fieldset { border: 0; padding: 0; margin: 0 0 1rem; }
+.choice { display: flex; gap: .6rem; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: .8rem; margin-bottom: .6rem; }
+.choice input, .check input { width: 22px; height: 22px; margin-top: .15rem; flex: none; }
+.choice label span { display: block; color: var(--muted); font-size: .9rem; }
+.check { display: flex; gap: .6rem; align-items: center; margin: 0 0 1rem; min-height: 44px; }
+/* Écran 2 : hôte, port et comptes visibles dès que « Serveur MySQL existant » est coché, sans script (CSP) ; masqués seulement
+   quand « base fournie » l'est (sans :has, le groupe reste visible : rien n'est perdu). */
+fieldset.external { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .9rem; margin: 0 0 1rem; }
+fieldset.external > legend { padding: 0 .3rem; }
+form:has(#mode-bundled:checked) fieldset.external { display: none; }
+.actions { display: flex; gap: .8rem; align-items: center; justify-content: flex-end; margin-top: 1.2rem; flex-wrap: wrap; }
+button { min-height: 44px; padding: .55rem 1.3rem; font: inherit; font-weight: 600; border-radius: 6px; border: 1px solid var(--accent);
+         background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+button.secondary { background: #fff; color: var(--accent); }
+.back { margin-right: auto; color: var(--accent); }
+.skip { margin-top: .6rem; display: flex; justify-content: flex-end; }
+.command, code { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; }
+.command { background: #0f1b24; color: #e9f1f5; padding: .7rem 1rem; border-radius: 6px; overflow-x: auto; }
+.summary { display: grid; grid-template-columns: max-content 1fr; gap: .4rem 1.2rem; }
+.summary dt { font-weight: 600; }
+.summary dd { margin: 0; overflow-wrap: anywhere; }
+.secrets code { font-size: 1.1rem; background: #eef3f6; padding: .1rem .4rem; border-radius: 4px; }
+.wrap { overflow-wrap: anywhere; font-size: .85rem; }
+.qr { width: 220px; max-width: 100%; background: #fff; padding: .5rem; border: 1px solid var(--line); }
+.qr svg { width: 100%; height: auto; display: block; }
+.codes { columns: 2; padding-left: 1.2rem; }
+.progress { list-style: none; padding: 0; }
+.progress li { padding: .5rem .8rem; border-left: 4px solid var(--line); margin-bottom: .4rem; }
+.progress__done { border-color: var(--ok) !important; color: var(--ok); }
+.progress__done::before { content: "✓ "; }
+.progress__current { border-color: var(--accent) !important; font-weight: 600; }
+.progress__current::before { content: "… "; }
+.progress__failed { border-color: var(--danger) !important; color: var(--danger); font-weight: 600; }
+.progress__failed::before { content: "✗ "; }
+.progress__todo { color: var(--muted); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 600px) { .card { padding: 1rem; border-radius: 0; } .summary { grid-template-columns: 1fr; } }

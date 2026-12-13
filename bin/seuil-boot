@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# Arc Seuil : point d'entrée des services de compose.community.yaml (installation par l'assistant, V2-21 et V2-22 ;
+# docs/installation-assistant.md). Une seule commande : docker compose -f compose.community.yaml up -d.
+#   bin/seuil-boot config     crée seuil.env et migration.env (secrets aléatoires) s'ils manquent ; jamais réécrits
+#   bin/seuil-boot installer  assistant (réseau interne) jusqu'à /config/installed, puis sortie 0 ; sortie 0 aussitôt
+#                             si l'installation est déjà faite (codes-lost si les codes attendaient : server.rb)
+#   bin/seuil-boot migrate    efface /config/migrated, attend /config/installed, db:prepare par le compte de migration,
+#                             puis écrit /config/migrated (empreinte du schéma de l'image) et sort 0
+#   bin/seuil-boot web        Thruster sur :8080 du premier au dernier instant, devant web-app (page 502 « démarre »)
+#   bin/seuil-boot web-app    (lancé par Thruster) porte vers l'assistant sur 127.0.0.1:3000 tant que /config/migrated
+#                             n'est pas à jour, puis Arc Seuil sur le même port
+#   bin/seuil-boot jobs       attend /config/migrated à jour, puis les tâches de fond
+# Deux volumes (ADR-0006) : seuil_config (/config, application) et seuil_migration (/migration, compte de migration et
+# root MySQL), ce dernier jamais monté dans web ni jobs. config/boot.rb lit SEUIL_CONFIG_FILE et SEUIL_MIGRATION_FILE.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export SEUIL_CONFIG_DIR="${SEUIL_CONFIG_DIR:-/config}"
+export SEUIL_MIGRATION_DIR="${SEUIL_MIGRATION_DIR:-/migration}"
+export SEUIL_CONFIG_FILE="${SEUIL_CONFIG_FILE:-$SEUIL_CONFIG_DIR/seuil.env}"
+installed="$SEUIL_CONFIG_DIR/installed"
+migrated="$SEUIL_CONFIG_DIR/migrated"
+# Empreinte du schéma de CETTE image : web et jobs ne démarrent que sur un marqueur écrit par migrate avec la même.
+schema_version() { cat db/*structure.sql | sha256sum | cut -c1-16; }
+
+case "${1:-web}" in
+  config)
+    # SEUIL_EXTERNAL_DATABASE : Compose retire le MySQL local dès qu'elle n'est pas VIDE, « 0 » compris ;
+    # seule « 1 » est admise : toute autre valeur arrête ici la pile (web et jobs attendent config) avant que quiconque
+    # ne croie sa base démarrée.
+    case "${SEUIL_EXTERNAL_DATABASE:-}" in
+      "" | 1) ;;
+      *)
+        echo "[config] SEUIL_EXTERNAL_DATABASE=${SEUIL_EXTERNAL_DATABASE} refusée : « 1 » pour une base externe (aucun MySQL local), vide ou absente pour le MySQL fourni. Avec cette valeur, le MySQL local ne serait PAS démarré. Corrigez le fichier .env à côté de compose.community.yaml, puis relancez docker compose -f compose.community.yaml up -d." >&2
+        exit 1
+        ;;
+    esac
+    umask 077
+    exec ruby -e 'require "./lib/seuil/installer/config_store"
+      store = Seuil::Installer::ConfigStore.new(ENV.fetch("SEUIL_CONFIG_DIR"), migration_dir: ENV.fetch("SEUIL_MIGRATION_DIR"))
+      puts(store.generate! == :created ? "[config] secrets générés (seuil.env, migration.env, 0600)" : "[config] configuration présente, inchangée")'
+    ;;
+  installer)
+    # Installation déjà faite : server.rb décide (codes-lost si l'assistant redémarre pendant que les codes attendent),
+    # dit « rien à faire » et sort 0 ; aucun court-circuit ici (essai d'installation en conteneurs du 10/12 : il empêchait codes-lost).
+    exec ruby lib/seuil/installer/server.rb
+    ;;
+  migrate)
+    rm -f "$migrated"
+    trap 'exit 143' TERM INT
+    waited=0
+    until [ -f "$installed" ]; do
+      [ $((waited % 60)) = 0 ] && echo "[migrate] en attente de la fin de l'installation (assistant : docker compose -f compose.community.yaml logs installer)"
+      sleep 3; waited=$((waited + 3))
+    done
+    version=$(schema_version)
+    export SEUIL_MIGRATION_FILE="$SEUIL_MIGRATION_DIR/migration.env"
+    for attempt in 1 2 3 4 5 6 7 8 9 10; do
+      bin/rails db:prepare && break
+      [ "$attempt" = 10 ] && { echo "[migrate] db:prepare en échec" >&2; exit 1; }
+      echo "[migrate] db:prepare en échec (essai ${attempt}/10, MySQL pas encore prêt ?) ; nouvel essai dans 6 s" >&2
+      sleep 6
+    done
+    tmp="$migrated.tmp-$$"
+    printf '%s %s\n' "$version" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >"$tmp" && mv "$tmp" "$migrated"
+    echo "[migrate] schéma à jour (${version})"
+    ;;
+  web)
+    # Thruster tient :8080 du premier au dernier instant (Axionyx 10/12 07h57 : plus de bascule de port,
+    # donc ni refus de connexion ni 502 vide). Il lit sa page 502 (BAD_GATEWAY_PAGE) une fois, à son démarrage : « Arc
+    # Seuil démarre… » dans la langue de l'installation si elle est faite, sinon en FR, DE et EN (constantes de gate.rb).
+    rm -f tmp/pids/server.pid
+    mkdir -p tmp
+    ruby lib/seuil/installer/gate.rb --starting-page tmp/seuil-starting.html
+    export BAD_GATEWAY_PAGE="$PWD/tmp/seuil-starting.html"
+    exec bin/thrust bin/seuil-boot web-app
+    ;;
+  web-app)
+    # Derrière Thruster (TARGET_PORT, 3000) : la porte sur 127.0.0.1 tant que /config/migrated n'est pas à jour, puis
+    # Arc Seuil sur le même port ; entre les deux, Thruster sert sa page 502 « démarre » (jamais un corps vide).
+    unset SEUIL_MIGRATION_FILE
+    version=$(schema_version)
+    # Thruster relaie l'arrêt (docker compose stop) à ce processus ; bash ignore TERM pendant wait : on le relaie à la porte.
+    child=""
+    trap '[ -n "$child" ] && kill -TERM "$child" 2>/dev/null; exit 143' TERM INT
+    ruby lib/seuil/installer/gate.rb "$version" & child=$!
+    wait "$child"
+    trap - TERM INT
+    exec bin/rails server
+    ;;
+  jobs)
+    unset SEUIL_MIGRATION_FILE
+    trap 'exit 143' TERM INT
+    version=$(schema_version)
+    waited=0
+    until [ -f "$migrated" ] && [ "$(cut -d' ' -f1 "$migrated")" = "$version" ]; do
+      [ $((waited % 60)) = 0 ] && echo "[jobs] en attente de l'installation et des migrations (schéma ${version})"
+      sleep 3; waited=$((waited + 3))
+    done
+    exec bin/jobs
+    ;;
+  *)
+    echo "usage : bin/seuil-boot config|installer|migrate|web|web-app|jobs" >&2; exit 64 ;;
+esac

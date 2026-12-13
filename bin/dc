@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Exécute une commande dans le conteneur web : bin/dc bin/rails console, bin/dc bin/rspec spec/models
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export UID GID="$(id -g)"
+exec docker compose run --rm "${SEUIL_DC_SERVICE:-web}" "$@"

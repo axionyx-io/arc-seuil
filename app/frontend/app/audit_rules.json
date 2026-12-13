@@ -1,0 +1,33 @@
+{
+  "protocols": {
+    "ldap": "LDAP",
+    "oidc": "OpenID Connect",
+    "saml": "SAML 2.0",
+    "smtp": "SMTP"
+  },
+  "boolean_keys": [
+    "active",
+    "added",
+    "announced",
+    "authenticated",
+    "by_creator",
+    "certificate_changed",
+    "consent",
+    "drill",
+    "effective",
+    "enabled",
+    "final",
+    "for_self",
+    "forced",
+    "generated",
+    "remote",
+    "reopened",
+    "requested",
+    "scheduled_link",
+    "secret_changed",
+    "shared",
+    "simulated",
+    "update"
+  ],
+  "internal_keys": ["session"]
+}

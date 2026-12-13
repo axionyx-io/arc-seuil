@@ -1,0 +1,41 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Garde de bin/ci (14/11, lot 4) : db/structure.sql ne doit jamais être réécrit par la CI. « record » prend l'empreinte
+# avant toute migration, « check » échoue si le fichier a changé depuis (sans git : marche aussi dans un worktree monté
+# dans un conteneur, où .git pointe hors du conteneur). La garde compare des empreintes et des numéros de version : elle
+# ne dépend d'aucune sortie d'un client MySQL ou MariaDB. Régénérer exprès : SEUIL_SCHEMA_DUMP=1 (docs/developpement.md).
+require "digest"
+require "fileutils"
+
+root = File.expand_path("..", __dir__)
+schema = File.join(root, "db/structure.sql")
+stamp = File.join(root, "tmp/structure.sql.sha256")
+digest = Digest::SHA256.file(schema).hexdigest
+
+case ARGV.first
+when "record"
+  FileUtils.mkdir_p(File.dirname(stamp))
+  File.write(stamp, digest)
+  puts "db/structure.sql : empreinte #{digest[0, 12]} enregistrée"
+when "check"
+  abort "db/structure.sql : aucune empreinte (lancer « record » en début de CI)" unless File.exist?(stamp)
+  expected = File.read(stamp).strip
+  abort "db/structure.sql a été RÉÉCRIT pendant la CI (#{expected[0, 12]} → #{digest[0, 12]}) : dump pollué ; " \
+        "restaurer le fichier (git checkout db/structure.sql) et chercher la tâche db:* qui l'a écrit" unless expected == digest
+  puts "db/structure.sql inchangé (#{digest[0, 12]})"
+when "versions"
+  # Revue 8827f0d (LOW) : toute migration de db/migrate est reportée À LA MAIN dans db/structure.sql (règle 9) ; une
+  # migration oubliée ne se voyait plus qu'indirectement. Chaque version doit figurer dans l'INSERT de schema_migrations,
+  # et l'INSERT ne cite aucune version sans fichier.
+  migrations = Dir[File.join(root, "db/migrate/*.rb")].map { |f| File.basename(f)[/\A\d+/] }.compact.sort
+  listed = File.read(schema)[/INSERT INTO `schema_migrations` \(version\) VALUES\n(.*?);/m, 1].to_s.scan(/'(\d+)'/).flatten.sort
+  missing = migrations - listed
+  orphans = listed - migrations
+  abort "db/structure.sql ne reporte pas les migrations #{missing.join(', ')} : reporter tables, colonnes et version à la " \
+        "main (docs/developpement.md, règle 9)" if missing.any?
+  abort "db/structure.sql cite des versions sans migration : #{orphans.join(', ')}" if orphans.any?
+  puts "db/structure.sql reporte les #{migrations.size} migrations de db/migrate"
+else
+  abort "usage : bin/structure-guard record|check|versions"
+end

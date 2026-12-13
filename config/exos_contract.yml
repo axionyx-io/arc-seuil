@@ -1,0 +1,27 @@
+# Correspondance entre Arc Seuil et l'API REST de dormakaba Exos 9300 (INT-02).
+#
+# ⚠ CONTRAT SUPPOSÉ, NON VÉRIFIÉ. La documentation de référence de l'API Exos (« dormakaba Open API », v3.0.0 selon
+# des intégrateurs tiers) n'est pas publique (recherche du 23/10/2026, docs/installation.md). Les concepts
+# viennent d'intégrations tierces publiées (Nexus Smart ID, itsense, anny) : URL d'API, clé d'API, login à jeton,
+# tenantId, personne (prénom, nom, type), médium avec date de fin (ValidTo), droits de type « Profile ». Les CHEMINS
+# et NOMS DE CHAMPS ci-dessous sont des hypothèses : à remplacer par ceux de la documentation fournie par dormakaba
+# ou le client (question Q1), sans toucher au code. Le simulateur (lib/seuil/exos_simulator.rb) implémente ce même
+# fichier : tant qu'il n'est pas confirmé, un badge émis via Exos n'est démontré que contre le simulateur.
+verified: false
+auth:
+  login: { method: POST, path: "/api/login" }          # corps : username, password, tenantId → jeton
+  token_field: "token"
+  api_key_header: "X-Api-Key"
+persons:
+  create: { method: POST, path: "/api/persons" }        # → identifiant de la personne
+  id_field: "id"
+  fields: { first_name: "firstName", last_name: "lastName", company: "company", person_type: "personType" }
+media:
+  issue: { method: POST, path: "/api/persons/%{person_id}/accesstokens" }
+  revoke: { method: DELETE, path: "/api/accesstokens/%{token_id}" }
+  show: { method: GET, path: "/api/accesstokens/%{token_id}" }
+  id_field: "id"
+  status_field: "status"
+  active_status: "Active"
+  fields: { valid_to: "validTo", profile: "profile", profile_type: "profileType", applicability: "applicability" }
+health: { method: GET, path: "/api/health" }

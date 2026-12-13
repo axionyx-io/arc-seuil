@@ -1,0 +1,527 @@
+/* Arc Seuil — feuille chargée en DERNIER (ordre alphabétique de Propshaft) : refonte visuelle du 27/11.
+   Pages hors application (connexion, second facteur, enrôlement, codes de secours, choix de l'entité,
+   connexion unique, activation de la borne) dans le langage de bobine (ADR-0027) : carte centrée, police Roboto
+   Condensed auto-hébergée (CSP font-src 'self'), champs tous à la même largeur, message DANS la carte (jamais une bande
+   d'alerte pleine largeur pour une simple invitation à se connecter ; refonte visuelle du 27/11). */
+@font-face { font-family: "Roboto Condensed"; font-style: normal; font-weight: 400; font-display: swap; src: url("roboto-condensed-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Roboto Condensed"; font-style: normal; font-weight: 500; font-display: swap; src: url("roboto-condensed-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Roboto Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("roboto-condensed-latin-700-normal.woff2") format("woff2"); }
+
+/* Aucun champ ni bouton ne dépasse son conteneur : un champ dans une grille garde sa largeur (min-width: 0), et un
+   attribut size (posé par Rails avec maxlength) ne l'élargit jamais. */
+body.app input:not([type="checkbox"]):not([type="radio"]), body.app select, body.app textarea { max-width: 100%; min-width: 0; }
+body.app .field > :is(input, select, textarea) { width: 100%; }
+
+body.app .auth-page { min-height: calc(100vh - var(--demo-banner-h, 0px)); display: grid; place-items: center; padding: clamp(16px, 6vh, 72px) 16px; }
+body.app main.auth, body.app .auth {
+  width: min(100%, 28rem); margin: 0; padding: clamp(20px, 5vw, 36px); background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow);
+}
+body.app .auth-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 24px; }
+body.app .auth-brand { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-family: var(--font-title); font-weight: 700;
+  font-size: 1rem; letter-spacing: .14em; text-transform: uppercase; color: var(--title); }
+body.app .auth-brand img { width: 32px; height: 32px; }
+body.app .auth .language-links { margin: 0; gap: 2px; justify-content: flex-end; }
+body.app .auth .language-links :is(a, span) { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 8px; border-radius: 8px;
+  font-family: var(--font-title); font-size: .95rem; letter-spacing: .04em; color: var(--muted); text-decoration: none; }
+body.app .auth .language-links a:hover { color: var(--title); background: var(--surface-2); }
+body.app .auth .language-links span[aria-current] { color: var(--title); background: var(--surface-2); font-weight: 700; }
+body.app .auth h1 { font-size: 1.6rem; margin: 0 0 6px; }
+body.app .auth-lead { margin: 0 0 20px; color: var(--muted); }
+body.app .auth form { margin: 0; }
+body.app .auth .field { margin-bottom: 16px; }
+body.app .auth .field label { color: var(--text); font-weight: 500; }
+body.app .auth .field input { min-height: 48px; font-size: 1.05rem; background: var(--bg); }
+body.app .auth .button { width: 100%; min-height: 48px; font-size: 1rem; }
+body.app .auth .button + .button, body.app .auth form + p .button { margin-top: 12px; }
+/* Séparation des deux façons de se connecter : un filet et « ou », pas un second titre lourd. */
+body.app .auth-sso { margin-top: 24px; padding-top: 0; border-top: 0; }
+body.app .auth-or { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; color: var(--muted); font-size: .95rem; }
+body.app .auth-or::before, body.app .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+body.app .auth-sso h2 { font-size: 1.05rem; margin: 0 0 4px; }
+body.app .auth-sso__lead { margin: 0 0 14px; color: var(--muted); font-size: .95rem; }
+body.app .auth-foot { margin: 20px 0 0; color: var(--muted); font-size: .9rem; text-align: center; }
+body.app .auth .link { display: inline-flex; align-items: center; justify-content: center; width: 100%; color: var(--muted); }
+
+/* Message dans la carte : information (neutre), succès, erreur ; icône + texte, jamais la couleur seule. */
+body.app .auth-message { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 20px; padding: 12px 14px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
+body.app .auth-message svg { flex: none; margin-top: 2px; }
+body.app .auth-message--info svg { color: var(--accent); }
+body.app .auth-message--notice { background: var(--ok-bg); border-color: var(--ok); } body.app .auth-message--notice svg { color: var(--ok-ink); }
+body.app .auth-message--alert { background: var(--alert-bg); border-color: var(--alert); } body.app .auth-message--alert svg { color: var(--alert-ink); }
+
+/* Enrôlement et codes de secours */
+body.app .auth .auth-qr { display: grid; place-items: center; margin: 8px 0 16px; }
+body.app .auth .auth-qr img { padding: 12px; background: #FFFFFF; border-radius: 12px; border: 1px solid var(--border); }
+body.app .auth .auth-secret { display: block; margin-top: 6px; padding: 10px 12px; border-radius: 8px; background: var(--surface-2); color: var(--title);
+  font-family: ui-monospace, Menlo, monospace; font-size: 1rem; letter-spacing: .08em; word-break: break-all; }
+body.app .auth .auth-codes { list-style: none; margin: 0 0 20px; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; columns: auto; }
+body.app .auth .auth-codes code { display: block; padding: 8px; text-align: center; border-radius: 8px; background: var(--surface-2); color: var(--title);
+  font-family: ui-monospace, Menlo, monospace; letter-spacing: .08em; }
+body.app .auth .tenants { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+body.app .auth .tenants .button { justify-content: space-between; background: var(--surface); color: var(--title); border-color: var(--border); }
+body.app .auth .tenants .button:hover { border-color: var(--accent); background: var(--surface-2); }
+
+/* Message du serveur dans le back-office (« Bienvenue… ») : posé en tête du contenu par entrypoints/app.ts (classe
+   server-flash), dans le flux, sans rien couvrir ; la règle flottante ne vaut plus que le temps
+   du montage de l'application. */
+body.app .main > .flash.server-flash { width: fit-content; max-width: 40rem; margin: 0 0 16px; }
+body.app > .flash { position: fixed; z-index: 150; top: calc(var(--topbar-h) + 12px); left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: min(32rem, calc(100vw - 32px)); margin: 0; box-shadow: var(--shadow); background: var(--surface); }
+
+/* ---- Formulaires du back-office : un champ garde une largeur à la mesure de ce qu'il contient (un nombre de minutes ne
+   s'étire pas sur 1 100 px) ; au téléphone, tout reprend la pleine largeur. */
+body.app .field > :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { max-width: 40rem; }
+body.app .field > input:is([type="number"]) { max-width: 12rem; }
+body.app .field > input:is([type="date"], [type="time"], [type="datetime-local"]) { max-width: 18rem; }
+body.app main.auth .field > :is(input, select) { max-width: none; }
+@media (max-width: 600px) { body.app .field > :is(input, select, textarea) { max-width: none !important; } }
+/* Sélecteur de fichier : bouton dans le langage de l'application, jamais le bouton gris du navigateur. */
+body.app input[type="file"] { padding: 6px; background: var(--surface); }
+body.app input[type="file"]::file-selector-button { margin-right: 12px; min-height: 36px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--title); font: inherit; font-weight: 700; cursor: pointer; }
+/* ---- Bandeau de démonstration (SEUIL_DEMO_MODE) : hauteur fixe connue de toute la page (--demo-banner-h), pour que la
+   barre du haut, le menu latéral et les messages se posent DESSOUS au lieu de passer sous lui (point 24 : messages du
+   kiosque cachés par le bandeau). Plus discret : petite capitale, jamais une alerte. */
+body:has(> .seuil-demo-banner) { --demo-banner-h: 32px; }
+.seuil-demo-banner { box-sizing: border-box; height: var(--demo-banner-h, 32px); display: flex; align-items: center; justify-content: center;
+  padding: 0 12px; font-family: "Roboto Condensed", "Arial Narrow", system-ui, sans-serif; font-size: .8rem; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.app .topbar { top: var(--demo-banner-h, 0px); }
+/* Tout ce qui est amené en haut de l'écran (validation native, ancres, « Aller au contenu », scrollIntoView) se pose
+   SOUS ce qui y est collé : --sticky-top MESURÉ par lib/scroll_below_sticky.ts (bandeau + barre ; relecture2 15h10). */
+html:has(> body.app) { scroll-padding-top: calc(var(--sticky-top, 0px) + 16px); }
+body.app .sidebar { top: calc(var(--topbar-h) + var(--demo-banner-h, 0px)); height: calc(100vh - var(--topbar-h) - var(--demo-banner-h, 0px)); }
+body.app > .flash { top: calc(var(--topbar-h) + var(--demo-banner-h, 0px) + 12px); }
+/* Kiosque : le message du serveur (« Tablette activée », « Code invalide ou expiré ») DANS le flux de la page : sous le
+   bandeau de démonstration (collant), au-dessus de l'en-tête de l'entité, jamais par-dessus le logo ; fond plein (la
+   teinte du niveau posée sur la surface opaque : rien ne transparaît). Décision d'Axionyx du 28/11 07h54. */
+body.kiosk > .flash { position: relative; top: auto; left: auto; right: auto; transform: none; z-index: auto; width: auto;
+  max-width: none; margin: 0; border-radius: 0; border: 0; border-bottom: 2px solid var(--border); padding: 14px 20px;
+  font-size: 1.125rem; font-weight: 600; text-align: center; box-shadow: none; color: var(--text); overflow-wrap: anywhere; }
+body.kiosk > .flash--notice { background: linear-gradient(var(--ok-bg), var(--ok-bg)), var(--surface); border-bottom-color: var(--ok); }
+body.kiosk > .flash--alert { background: linear-gradient(var(--alert-bg), var(--alert-bg)), var(--surface); border-bottom-color: var(--alert); }
+
+
+/* ---- Lien visiteur expiré : la carte garde ses marges au téléphone (elle touchait les bords de l'écran). */
+body.guest .guest-expired, body.guest .guest-card { width: auto; }
+@media (max-width: 600px) { body.guest .guest-expired, body.guest .guest-card { margin: 10vh 16px; padding: 24px 20px; } }
+/* Coque publique du lien sans lien valable (expiré, remplacé) : marque d'Arc Seuil en tête, comme
+   les pages d'erreur statiques, et un lien « Retour » de 48 px au moins. */
+body.guest .guest-brand { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 20px; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase; font-size: .95rem; color: var(--title); }
+body.guest .guest-brand img { width: 28px; height: 28px; }
+body.guest .guest-back { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 12px;
+  padding: 10px 20px; border-radius: 999px; background: var(--cta); border: 1px solid var(--cta); color: var(--on-cta); font-weight: 700;
+  text-decoration: none; }
+body.guest .guest-back:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ---- Aperçu du pass visiteur (OPT-03, simulé) : une carte de pass, informations alignées à gauche, QR centré. */
+body.guest .wallet-preview { text-align: left; }
+body.guest .wallet-preview h1 { font-size: 1.6rem; margin: 0 0 12px; }
+body.guest .wallet-preview__sim { margin: 0 0 20px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
+  border-left: 4px solid var(--accent); background: var(--surface-2); color: var(--text); }
+body.guest .wallet-pass { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: var(--surface); }
+body.guest .wallet-pass__head { padding: 14px 18px; background: var(--pass-color, var(--primary)); color: var(--pass-ink, #FFFFFF); font-weight: 700; font-size: 1.15rem; letter-spacing: .02em; }
+body.guest .wallet-pass__facts { margin: 0; padding: 16px 18px 4px; display: grid; gap: 12px; }
+body.guest .wallet-pass__facts dt { font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+body.guest .wallet-pass__facts dd { margin: 2px 0 0; color: var(--title); font-weight: 500; overflow-wrap: anywhere; }
+body.guest .wallet-pass__qr { display: grid; place-items: center; margin: 8px 0; }
+body.guest .wallet-pass__qr img { background: #FFFFFF; padding: 10px; border-radius: 12px; }
+body.guest .wallet-pass__help { margin: 0; padding: 12px 18px 18px; color: var(--text); }
+
+/* ---- Activation de la tablette : même carte que la connexion (marque, langue, champ et bouton pleine largeur). */
+body.kiosk .kiosk-activation { box-sizing: border-box; width: min(calc(100% - 32px), 30rem); margin: clamp(24px, 10vh, 96px) auto; padding: clamp(20px, 5vw, 36px);
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow); }
+body.kiosk .kiosk-activation .auth-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 0 0 20px; }
+body.kiosk .kiosk-activation .auth-brand { display: inline-flex; align-items: center; gap: 10px; margin: 0; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--title); }
+body.kiosk .kiosk-activation .language-links { margin: 0; gap: 2px; }
+body.kiosk .kiosk-activation .language-links :is(a, span) { padding: 0 10px; border-radius: 8px; color: var(--muted); text-decoration: none; }
+body.kiosk .kiosk-activation .language-links span[aria-current] { color: var(--title); background: var(--surface-2); }
+body.kiosk .kiosk-activation h1 { font-size: 1.8rem; margin: 0 0 6px; color: var(--title); }
+body.kiosk .kiosk-activation__lead { margin: 0 0 20px; color: var(--muted); }
+body.kiosk .kiosk-activation .field > input { width: 100%; min-height: 56px; font-size: 1.4rem; letter-spacing: .2em; text-transform: uppercase; text-align: center; }
+body.kiosk .kiosk-activation .button { width: 100%; min-height: 56px; }
+body.kiosk .kiosk-activation .kiosk-help { margin: 20px 0 0; padding: 12px 14px; border-radius: 10px; background: var(--surface-2); color: var(--text); font-size: 1rem; }
+body.kiosk .kiosk-activation__visitor { margin: 16px 0 0; text-align: center; color: var(--title); font-size: 1.125rem; }
+
+/* ---- Boutons voisins : jamais collés. Dans une barre ou une cellule, un bouton (ou lien d'action) qui suit un autre
+   garde 8 px ; dans un tableau, toutes les actions d'une ligne ont la même taille (petite), sur une ligne qui passe à la
+   ligne si besoin. */
+body.app :is(.button, button.button, a.button) + :is(.button, button.button, a.button, .link) { margin-left: 8px; }
+body.app .table td > :is(.button, button, a, .link) { vertical-align: middle; margin-block: 2px; }
+body.app .table td > :is(.button, button.button, a.button) { min-height: 36px; padding: 6px 14px; font-size: max(.85rem, var(--fs-floor, 0px)); }
+body.app .table td > :is(.button, button, a, .link) + :is(.button, button, a, .link) { margin-left: 8px; }
+@media (max-width: 1024px) { body.app .table td > :is(.button, button.button, a.button) { min-height: 44px; } }
+@media (max-width: 600px) { body.app .table td > * + * { margin-left: 0 !important; } }
+/* Bouton qui suit un texte dans une liste ou un paragraphe : jamais collé au dernier mot. */
+body.app :is(li, p) > :is(.button, button.button) { margin-left: 8px; margin-block: 4px; }
+
+/* ---- Tableaux au téléphone : une carte par ligne, chaque valeur précédée du titre de sa colonne (data-label posé par
+   lib/table_labels.ts) ; une seule colonne pour que rien ne soit écrasé. */
+@media (max-width: 40rem) {
+  body.app .table tr { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 12px 0; }
+  body.app .table td { grid-column: 1 / -1; }
+  body.app .table td[data-label]:not(:empty)::before { content: attr(data-label); display: block; margin-bottom: 2px; font-family: var(--font-title);
+    font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  body.app .table td:first-child[data-label]::before { display: none; }
+  body.app .table td:first-child { font-weight: 600; color: var(--title); }
+}
+
+/* ---- Barres de filtres : une case à cocher reste sur la ligne de son libellé ; boutons, champs et listes alignés sur
+   la même hauteur (44 px), quel que soit le type (date, liste, bouton-pilule). */
+body.app .filters label:has(> input:is([type="checkbox"], [type="radio"])) { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+body.app .filters :is(input:not([type="checkbox"]):not([type="radio"]), select, .button, button.button) { min-height: 44px; }
+body.app .filters .button + .button { margin-left: 0; }
+
+/* ---- Kiosque : le nom de l'entité devient une petite étiquette AU-DESSUS du titre (« Acme SA », puis « Bienvenue chez
+   Acme SA ») ; sous le titre il se lisait comme un doublon. */
+body.kiosk .kiosk-screen__header { display: flex; flex-direction: column; align-items: center; }
+body.kiosk .kiosk-screen__header .kiosk-logo { order: -2; }
+body.kiosk .kiosk-screen__tenant { order: -1; margin: 0 0 6px; font-size: 1rem; font-weight: 700; letter-spacing: .06em; opacity: .9; }
+/* V2-4 : salutation du visiteur identifié (« Bonjour Madame Exempla »), sous le titre, dans le bandeau de l'entité. */
+body.kiosk .kiosk-greeting { margin: 8px 0 0; font-size: 1.25rem; font-weight: 600; }
+/* V2-3 : adresse e-mail et « Valider » (champ puis bouton, pleine largeur, cibles ≥ 44 px). */
+body.kiosk .kiosk-email { display: grid; gap: 12px; }
+body.kiosk .kiosk-email .kiosk-choice { width: 100%; }
+/* V2-4 : civilité et prénom sur la même ligne (le formulaire d'identité tient sans défiler en 1024×768 et 768×1024). */
+body.kiosk .kiosk-form { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); column-gap: 12px; }
+body.kiosk .kiosk-form > * { grid-column: 1 / -1; }
+body.kiosk .kiosk-form > [data-field="salutation"] { grid-column: 1; }
+body.kiosk .kiosk-form > [data-field="salutation"] + [data-field="first_name"] { grid-column: 2; }
+/* Point 2 (réel de la revue de code du 12/12, iPad portrait) : « Continuer » et « Ce n'est pas moi » de la fiche du « déjà venu » en
+   pied de carte, collés au bas de la zone qui défile (la carte) : jamais sous son bord, quelle que soit la longueur de la
+   fiche (champs montrés, langue, orientation). Fond de la carte derrière, les champs passent dessous ; le pied se colle
+   au-dessus de la marge intérieure de la carte (WebKit, Chromium, Firefox) : une ombre pleine couleur carte cache ce qui
+   défile dans cette marge (paysage 1024 × 768 : bord du champ suivant visible sous « Ce n'est pas moi »). */
+body.kiosk .kiosk-card-actions { display: grid; gap: 12px; }
+@media (min-width: 700px) and (min-height: 600px) {
+  body.kiosk .kiosk-card-actions { position: sticky; bottom: 0; z-index: 1; padding: 12px 0; background: var(--surface);
+    box-shadow: 0 -10px 12px -10px rgb(0 0 0 / .18), 0 40px 0 0 var(--surface); }
+  /* Un champ atteint au clavier (Tab) s'arrête au-dessus du pied (≈ 190 px avec la marge de la carte), jamais dessous ;
+     au retour (Maj+Tab), sous le haut de la carte, jamais au-dessus. WebKit (paysage 1024 × 768 et 1180 × 820, réel de
+     revue de code du 12/12) arrête le champ plus bas que Chromium : 200 px y laissaient son bas 4 px sous le pied, et sans marge
+     haute son haut passait 16 px au-dessus de la carte (mesurés ; 224 et 24 px : 20 et 8 px de reste). Ces marges ne
+     règlent que le défilement natif ; la garantie (bloc entier : libellé, champ, aide) est mesurée au focus par
+     app/frontend/kiosk/lib/reveal_field.ts. */
+  body.kiosk .kiosk-choices:has(.kiosk-card-actions) { scroll-padding-top: 24px; scroll-padding-bottom: 224px; }
+}
+:is(body.kiosk, body.app, body.guest) .signature__label { margin: 8px 0 4px; font-size: 1.125rem; font-weight: 600; color: var(--title); }
+
+/* ---- Information neutre dans une page (écran hors du rôle, simulation annoncée…) : jamais la couleur d'une erreur. */
+body.app .notice-info { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); border-left: 4px solid var(--accent);
+  background: var(--surface-2); color: var(--text); }
+
+/* ---- Messages dans une page : erreur (rouge discret), avertissement (ambre), succès (vert) ; une erreur de CHAMP reste
+   un texte sous le champ, jamais un encadré. Toujours une icône en plus de la couleur (WCAG 1.4.1). */
+body.app .flash { display: flex; gap: 10px; align-items: flex-start; }
+body.app .flash::before { flex: none; font-weight: 700; width: 1.25em; text-align: center; }
+body.app .flash--alert::before { content: "!"; color: var(--alert-ink); }
+body.app .flash--notice::before { content: "✓"; color: var(--ok-ink); }
+body.app .flash--warning { background: var(--maybe-bg); border-color: var(--maybe); color: var(--text); }
+body.app .flash--warning::before { content: "!"; color: var(--maybe-ink); }
+body.app :is(.field, fieldset, .visitor-row) > :is(p, ul).flash--alert { display: block; margin: 4px 0 8px; padding: 0; border: 0; background: none;
+  color: var(--alert-ink); font-weight: 600; }
+body.app :is(.field, fieldset, .visitor-row) > :is(p, ul).flash--alert::before { content: none; }
+body.app > .flash::before { content: none; }
+body.app ul.flash { display: block; padding-left: 36px; }
+body.app ul.flash::before { content: none; }
+
+/* ---- Bouton principal franc, identique partout (back-office, connexion, activation de la tablette) : jeton --cta,
+   contraste calculé par contrast.spec.ts dans les deux thèmes. Les boutons secondaires (ghost), de danger et les
+   bascules gardent leur style ; le kiosque garde la couleur de l'entité (ADM-06). */
+body.app :is(.button, button.button, a.button, input[type="submit"].button):not(.button--ghost):not(.button--danger):not([aria-pressed="false"]),
+body.kiosk .kiosk-activation .button {
+  background: var(--cta); border-color: var(--cta); color: var(--on-cta);
+}
+body.app :is(.button, button.button, a.button, input[type="submit"].button):not(.button--ghost):not(.button--danger):not([aria-pressed="false"]):hover,
+body.kiosk .kiosk-activation .button:hover { background: var(--cta-hover); border-color: var(--cta-hover); }
+body.app .button:disabled,
+body.app .button[aria-disabled="true"] { opacity: .45; } /* r2-m9 */
+body.app .auth-sso__demo { margin: -8px 0 14px; color: var(--muted); font-size: .85rem; }
+
+/* ---- Sélecteur de couleur : une pastille, jamais une barre de 40 rem. */
+body.app .field > input[type="color"] { width: 72px; min-width: 72px; height: 44px; padding: 4px; cursor: pointer; }
+
+/* ---- Miniature d'un logo ou d'un fond téléversé : damier neutre, pour qu'un logo BLANC (logo officiel « _white ») reste
+   visible comme un logo foncé. */
+body.app .theme-preview { padding: 6px; background: repeating-conic-gradient(#C9CED3 0 25%, #8E979F 0 50%) 0 0 / 16px 16px; }
+
+/* Bouton dans un champ (« Retirer » une couleur, un fichier) : à sa taille, jamais étiré sur toute la largeur. */
+body.app .field > :is(.button, button) { justify-self: start; width: auto; }
+/* Activation de la tablette : le bouton principal franc l'emporte sur la règle générale du kiosque (public.css). */
+body.kiosk .kiosk-activation input[type="submit"].button { background: var(--cta); border-color: var(--cta); color: var(--on-cta); }
+body.kiosk .kiosk-activation input[type="submit"].button:hover { background: var(--cta-hover); border-color: var(--cta-hover); }
+
+/* Journal : export et vérification sur leur propre ligne sous les filtres ; « Filtrer »
+   reste aligné sur la case à cocher au lieu d'être décalé par la marge du paragraphe. */
+body.app .filters > .actions { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0; }
+
+/* Lecture qui a échoué (DISP-02, décision d'Axionyx du 28/11, lot C ; LoadFailed.vue) : bande d'alerte avec
+   « Réessayer », jamais une liste vide muette. Mêmes jetons dans le back-office, le kiosque et le lien visiteur
+   (fond et texte de .flash--alert, contrastes de lib/contrast.spec.ts) ; bouton ≥ 44 px. */
+:is(body.app, body.kiosk, body.guest) .load-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 12px 0;
+  padding: 12px 16px; border: 1px solid var(--alert); border-radius: 12px; background: var(--alert-bg); color: var(--text); }
+:is(body.app, body.kiosk, body.guest) .load-failed > svg { flex: none; color: var(--alert-ink); }
+:is(body.app, body.kiosk, body.guest) .load-failed__text { flex: 1 1 16rem; margin: 0; }
+:is(body.app, body.kiosk, body.guest) .load-failed__retry { flex: none; min-height: 44px; }
+
+/* ---- Kiosque en PAYSAGE (iPad 1024×768, relecture du PDF du 28/11, lot C) : l'en-tête de l'entité et un titre sur deux
+   lignes prenaient ~60 % de la hauteur (3 boutons sur 5 visibles, résultat de recherche et « J'ai lu et j'accepte » sous
+   la ligne de flottaison). En paysage, l'en-tête devient une colonne à gauche (logo, entité, titre, langues, site) et
+   l'écran occupe toute la hauteur à droite, sous le bandeau de démonstration. Portrait et téléphone inchangés. */
+@media (orientation: landscape) and (min-width: 900px) {
+  body.kiosk .kiosk-screen { min-height: calc(100vh - var(--demo-banner-h, 0px) - var(--kiosk-flash-h, 0px)); grid-template-columns: minmax(17rem, 36%) minmax(0, 1fr);
+    grid-template-rows: 1fr auto; }
+  body.kiosk .kiosk-screen__header { grid-column: 1; grid-row: 1 / 3; justify-content: center; padding: 24px 24px 96px; gap: 8px; }
+  body.kiosk .kiosk-screen__header h1 { font-size: 2rem; overflow-wrap: anywhere; }
+  body.kiosk .kiosk-screen__footer { grid-column: 1; grid-row: 2; padding: 16px 24px; color: var(--on-primary, #FFFFFF); }
+  body.kiosk .kiosk-choices { grid-column: 2; grid-row: 1 / 3; align-self: center; margin: 16px auto; width: min(calc(100% - 48px), 38rem);
+    padding: 24px 28px; gap: 12px; }
+  body.kiosk .kiosk-choice { min-height: 64px; font-size: 1.3rem; }
+  body.kiosk .kiosk-screen__header .lang__button { padding: 8px 14px; }
+  body.kiosk .policy-scroll { max-height: 28vh; }
+  body.kiosk .signature__canvas { height: 140px; }
+  body.kiosk :is(.qr-scanner__frame, .qr-scanner__video) { width: min(100%, 300px); }
+}
+
+/* ---- Kiosque en PORTRAIT sur tablette (iPad 768×1024, décision d'Axionyx du 28/11 10h24) : « J'ai lu et j'accepte »
+   était sous la ligne de flottaison (1118 px sur 1024). En-tête plus ramassé, texte du règlement et cadre de signature
+   moins hauts : l'accueil, le 1er résultat et le bouton du règlement se voient sans défiler. Téléphone (< 700 px) inchangé. */
+@media (orientation: portrait) and (min-width: 700px) {
+  body.kiosk .kiosk-screen__header { padding: 16px 24px 52px; gap: 6px; }
+  body.kiosk .kiosk-logo { max-height: 64px; }
+  body.kiosk .kiosk-choices { padding: 24px 28px; gap: 12px; }
+  body.kiosk .policy-scroll { max-height: 28vh; }
+  body.kiosk .signature__canvas { height: 150px; }
+}
+
+/* ---- Borne sur tablette, toute orientation (ordre d'Axionyx du 28/11, lot C) : en portrait 768×1024,
+   l'écran avait 100vh SANS le bandeau de démonstration (32 px), donc le nom du site en pied de page passait sous la ligne
+   de flottaison sur CHAQUE écran (1056 px pour 1024 ; règlement 1122 px) ; en paysage, photo et Wi-Fi débordaient aussi.
+   L'écran fait exactement la hauteur visible sous le bandeau, la carte ne dépasse jamais sa place, le texte du règlement
+   prend la hauteur qui reste et défile DANS sa zone ; photo et QR sont bornés en hauteur. La page ne défile plus.
+   Message du serveur affiché (« Tablette « … » activée. ») : sa hauteur (--kiosk-flash-h, mesurée
+   par lib/kiosk_flash.ts) est retirée aussi ; il reste dans le flux, au-dessus de l'en-tête, et le pied reste entier. */
+@media (min-width: 700px) and (min-height: 600px) {
+  body.kiosk .kiosk-screen { height: calc(100vh - var(--demo-banner-h, 0px) - var(--kiosk-flash-h, 0px));
+    height: calc(100dvh - var(--demo-banner-h, 0px) - var(--kiosk-flash-h, 0px)); min-height: 0; }
+  body.kiosk .kiosk-choices { overflow-y: auto; }
+  body.kiosk .kiosk-screen[data-screen="policy"] .kiosk-choices { display: flex; flex-direction: column; }
+  body.kiosk .kiosk-screen[data-screen="policy"] .kiosk-choices > * { flex: none; }
+  body.kiosk .kiosk-screen[data-screen="policy"] .policy-scroll { flex: 1 1 auto; min-height: 7rem; max-height: none; }
+  /* Récapitulatif (défaut visuel d'Axionyx du 29/11, 01h24 ; décision de 01h42) : « Terminer » est un PIED DE CARTE
+     toujours visible, 24 px au-dessus du bas de la carte ; le contenu au-dessus (consignes, QR, Wi-Fi, confidentialité)
+     défile dans SA zone si la carte ne suffit pas (barre d'URL de Safari, textes longs, nom d'hôte long). Même mise en
+     page que l'écran du règlement (colonne, zone qui prend la hauteur qui reste). Resserrement léger gardé (aucune marge
+     au-dessus de la 1re ligne, paragraphes à 10 px) : la zone défile moins souvent ; le QR garde sa taille. */
+  body.kiosk .kiosk-screen[data-screen="summary"] .kiosk-choices { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 24px; }
+  body.kiosk .kiosk-screen[data-screen="summary"] .kiosk-choices > * { flex: none; }
+  body.kiosk .kiosk-screen[data-screen="summary"] .kiosk-summary__scroll {
+    flex: 0 1 auto; min-height: 6rem; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  }
+  /* Repère de défilement : les 32 derniers pixels de la zone s'estompent tant qu'il reste du contenu dessous (masque : rien ne se pose sur
+     le texte, le toucher passe) ; disparu en bas de la zone ou quand tout tient. */
+  body.kiosk .kiosk-screen[data-screen="summary"] .kiosk-summary__scroll--more {
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), rgb(0 0 0 / .15));
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), rgb(0 0 0 / .15));
+  }
+  body.kiosk .kiosk-screen[data-screen="summary"] .kiosk-summary__scroll:focus-visible { outline-offset: -3px; } /* anneau dans la zone (carte et masque le couperaient) */
+  body.kiosk [data-testid="summary"] > :first-child { margin-top: 0; }
+  body.kiosk [data-testid="summary"] > p { margin: 10px 0; }
+  body.kiosk .kiosk-photo { width: auto; max-width: 100%; max-height: 30vh; }
+  body.kiosk .kiosk-qr { margin: 8px 0; }
+  body.kiosk .kiosk-qr img { width: auto; height: min(180px, 20vh); }
+}
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 600px) {
+  body.kiosk .kiosk-screen { grid-template-rows: auto minmax(0, 1fr) auto; }
+  body.kiosk .kiosk-choices { max-height: calc(100% + 40px); } /* la carte remonte de 40 px sur le bandeau */
+  body.kiosk .kiosk-screen__footer { padding: 12px 24px; }
+  /* Photo prise (consentement, aperçu, Continuer, Reprendre, Sans photo, Retour : 793 px pour 695) : aperçu et boutons
+     plus bas, cibles toujours ≥ 44 px. */
+  body.kiosk .kiosk-choice { min-height: 64px; }
+  body.kiosk .kiosk-photo { max-height: 22vh; }
+  body.kiosk .kiosk-qr img { height: min(180px, 17vh); } /* QR de sortie et QR du Wi-Fi ensemble (704 px pour 695) */
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 600px) {
+  body.kiosk .kiosk-choices { max-height: calc(100% - 32px); }
+}
+
+/* ---- Clavier virtuel ouvert (ordre d'Axionyx du 28/11, lot C) : sur iPad, le clavier couvrait la 1re
+   ligne de résultat (paysage : champ à 450 px, 1re ligne à 534 px pour 420 px visibles ; portrait : 1re ligne à 660→724 px
+   pour 690). KioskFrame pose .kiosk-screen--keyboard tant que la fenêtre visible est réduite : le cadre de lecture du QR
+   est masqué (le visiteur tape son nom) et la carte se colle en haut ; champ et résultats restent au-dessus du clavier. */
+body.kiosk .kiosk-screen--keyboard .qr-scanner { display: none; }
+@media (orientation: landscape) and (min-width: 900px) {
+  body.kiosk .kiosk-screen--keyboard .kiosk-choices { align-self: start; margin-top: 16px; }
+}
+
+/* ---- Gabarits et zones de l'accueil (V2-17 F). Rendu par KioskFrame à partir de la part « appearance » publiée (tablette)
+   ou du brouillon (jumeau du Studio) : mêmes règles pour les deux. RÉFÉRENCE : maquette coquille 4659ccb2 (DECISIONS
+   Axionyx 03h36 : elle fait foi ; .k.t-split / t-stack / t-centered / t-full). Mêmes zones pour les 4 gabarits :
+   « aside » = colonne (colonne + carte, plein écran), bandeau (empilé) ou en-tête centré (centré). « Empilé » reprend la
+   géométrie du bandeau de l'accueil d'aujourd'hui (DECISIONS 03h38 : portrait de départ = l'écran d'aujourd'hui). Rangées
+   en minmax(0, 1fr) : le pied ne peut jamais être poussé hors de l'écran. Rayon et taille du texte : variables CSSOM. */
+body.kiosk .kiosk-screen.kiosk-screen--layout {
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas: "aside" "main" "footer"; font-size: calc(1.125rem * var(--kiosk-font-scale, 1));
+}
+body.kiosk .kiosk-stage { display: contents; }
+body.kiosk .kiosk-zone { display: flex; flex-direction: column; gap: 16px; min-width: 0; min-height: 0; }
+body.kiosk .kiosk-zone--aside {
+  grid-area: aside; background: var(--primary); color: var(--on-primary, #FFFFFF); align-items: center; justify-content: center;
+  padding: 52px 28px 24px; text-align: center;
+}
+body.kiosk .kiosk-zone--main { grid-area: main; justify-content: safe center; align-items: center; padding: 36px 28px; overflow-y: auto; }
+body.kiosk .kiosk-zone--footer {
+  grid-area: footer; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 24px;
+  padding: 10px 24px; color: var(--muted); text-align: center;
+}
+body.kiosk .kiosk-zone > .kiosk-block { max-width: 100%; }
+body.kiosk .kiosk-zone--aside > .kiosk-block { width: 100%; }
+body.kiosk .kiosk-zone--main > .kiosk-block { width: 100%; } /* maquette : .b-actions align-self: stretch */
+body.kiosk .kiosk-screen.kiosk-screen--layout .kiosk-choices {
+  margin: 0; width: 100%; max-height: none; overflow: visible; border-radius: var(--kiosk-radius, 20px);
+}
+/* Premier choix PLEIN à la couleur de l'entité (variante lisible sur la carte claire ou sombre), dans les 4 gabarits. */
+body.kiosk .kiosk-screen--layout .kiosk-choices > button.kiosk-choice:first-of-type {
+  background: var(--accent); border-color: var(--accent); color: var(--on-accent);
+}
+/* Titre (geste du 08/12 06h41, r3) : retour à la ligne ENTRE les mots ; un mot trop long pour la colonne fait d'abord
+   resserrer l'écran (KioskFrame, data-density), puis seulement la césure selon la langue de la tablette (lang de html). */
+body.kiosk .kiosk-zone h1 { margin: 0; max-width: 100%; min-width: 0; overflow-wrap: break-word; word-break: normal; -webkit-hyphens: auto; hyphens: auto; line-height: 1.15; }
+/* r3 bis : mot encore trop large au plancher de police (KioskFrame, fitTitles) : coupé, avec trait d'union si le moteur a la césure. */
+body.kiosk .kiosk-zone h1.kiosk-title--cut { overflow-wrap: anywhere; }
+body.kiosk .kiosk-zone--aside h1 { color: inherit; font-size: 2em; }
+body.kiosk .kiosk-zone--main h1, body.kiosk .kiosk-zone--footer h1 { color: var(--title); font-size: 2em; }
+body.kiosk .kiosk-zone .kiosk-block--logo { display: grid; justify-items: center; gap: 4px; }
+body.kiosk .kiosk-zone .kiosk-block--logo .kiosk-logo { margin: 0; max-height: 60px; } /* maquette : logo de 60 px */
+/* Logo de la maquette : le logo en grand, le nom de l'entité en petit DESSOUS (la règle d'avant le mettait au-dessus) ;
+   sans fichier, le nom tient lieu de logo, en grand. */
+body.kiosk .kiosk-zone .kiosk-screen__tenant { order: 0; margin: 0; }
+body.kiosk .kiosk-zone--aside .kiosk-screen__tenant { font-size: 1.4em; font-weight: 800; letter-spacing: .06em; }
+body.kiosk .kiosk-zone .kiosk-block--logo:has(.kiosk-logo) .kiosk-screen__tenant { font-size: 1em; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+/* Langue active hors du fond de marque : couleur du texte (maquette .b-language span.on). */
+body.kiosk :is(.kiosk-zone--main, .kiosk-zone--footer) .lang__button--active { background: var(--title); color: var(--surface); border-color: var(--title); }
+body.kiosk .kiosk-zone .kiosk-site { margin: 0; }
+body.kiosk .kiosk-zone .kiosk-privacy { margin: 0; }
+body.kiosk .kiosk-zone .kiosk-privacy__toggle { color: inherit; }
+body.kiosk .kiosk-block__text { margin: 0; line-height: 1.35; }
+body.kiosk .kiosk-block__image { display: block; width: min(100%, 340px); aspect-ratio: 16 / 9; object-fit: cover; border-radius: 16px; margin: 0 auto; }
+body.kiosk .kiosk-block__clock { margin: 0; font-family: var(--font-title); font-weight: 700; font-size: 2.2em; }
+body.kiosk .kiosk-zone--footer .kiosk-block__clock { font-size: 1.2em; }
+body.kiosk .kiosk-block--align-start { text-align: start; justify-items: start; }
+body.kiosk .kiosk-block--align-center { text-align: center; justify-items: center; }
+body.kiosk .kiosk-block--align-end { text-align: end; justify-items: end; }
+body.kiosk .kiosk-block--align-start .lang { justify-content: flex-start; }
+body.kiosk .kiosk-block--align-end .lang { justify-content: flex-end; }
+body.kiosk .kiosk-block--size-s h1 { font-size: 1.55em; }
+body.kiosk .kiosk-block--size-l h1 { font-size: 2.45em; }
+body.kiosk .kiosk-block--strong { font-weight: 700; }
+
+/* Colonne + carte : colonne de marque 36 % à gauche, pied de marque dessous, carte à droite ; en portrait, la colonne
+   devient le bandeau du haut et le pied redevient clair (maquette .k.portrait.t-split). */
+body.kiosk .kiosk-screen--layout[data-template="split"] .kiosk-zone--footer { background: transparent; }
+/* Empilé : bandeau de marque en haut, carte centrée dans l'espace restant, pied clair (maquette .k.t-stack, qui fait foi :
+   Axionyx 03h15, mesures à ±5 %). */
+body.kiosk .kiosk-screen--layout[data-template="stack"] .kiosk-zone--aside { padding: 40px 32px 16px; gap: 10px; }
+body.kiosk .kiosk-screen--layout[data-template="stack"] .kiosk-zone--main { padding: 16px 28px; }
+/* Centré : une colonne centrée (64 %, 78 % en portrait) qui porte l'en-tête et la carte, sans fond de marque. */
+body.kiosk .kiosk-screen.kiosk-screen--layout[data-template="centered"] {
+  grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "stage" "footer";
+}
+body.kiosk .kiosk-screen--layout[data-template="centered"] .kiosk-stage {
+  grid-area: stage; display: flex; flex-direction: column; justify-content: safe center; width: 78%; margin: 0 auto;
+  min-height: 0; overflow-y: auto;
+}
+body.kiosk .kiosk-screen--layout[data-template="centered"] .kiosk-stage > .kiosk-zone { flex: none; } /* jamais écrasées */
+body.kiosk .kiosk-screen--layout[data-template="centered"] .kiosk-zone--aside { background: transparent; color: var(--title); padding: 32px 0 0; gap: 10px; }
+body.kiosk .kiosk-screen--layout[data-template="centered"] .kiosk-zone .kiosk-logo { max-height: 48px; } /* maquette : 48 px */
+/* Langue active À LA COULEUR de l'entité (DECISIONS 03h36 ; geste F a68c09ef : elle était noire), variante lisible sur le
+   fond clair ou sombre de l'écran, comme le 1er choix. */
+body.kiosk .kiosk-screen--layout[data-template="centered"] .kiosk-zone--aside .lang__button--active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+body.kiosk .kiosk-screen--layout[data-template="centered"] .kiosk-zone--main { padding: 10px 0 16px; overflow-y: visible; }
+body.kiosk .kiosk-screen--layout[data-template="centered"] .kiosk-zone--main > .kiosk-block { width: 100%; }
+/* Plein écran : tout l'écran à la couleur de l'entité, identité à gauche (44 %) et carte claire à droite en paysage. */
+body.kiosk .kiosk-screen--layout[data-template="full_bleed"] { background: var(--primary); }
+body.kiosk .kiosk-screen--layout[data-template="full_bleed"] .kiosk-zone--aside { background: transparent; }
+body.kiosk .kiosk-screen--layout[data-template="full_bleed"] .kiosk-zone--footer { color: var(--on-primary, #FFFFFF); }
+body.kiosk .kiosk-screen--layout[data-template="full_bleed"] .kiosk-zone--main > .kiosk-block:not(.kiosk-block--actions),
+body.kiosk .kiosk-screen--layout[data-template="full_bleed"] .kiosk-zone--main h1 { color: var(--on-primary, #FFFFFF); }
+body.kiosk .kiosk-screen--layout[data-template="full_bleed"] .lang__button--active { background: var(--on-primary, #FFFFFF); color: var(--primary); border-color: var(--on-primary, #FFFFFF); }
+/* Image de fond (ADM-06) : le pied porte son propre fond opaque, comme le pied d'avant F (audit neutre du 26/11) ; geste F
+   a68c09ef : nom du site et confidentialité posés sans fond sur l'image, peu lisibles. Plein écran : pas d'image, fond de marque. */
+body.kiosk .kiosk-screen--background.kiosk-screen--layout:not([data-template="full_bleed"]) .kiosk-zone--footer {
+  background: var(--surface); color: var(--text);
+}
+@media (orientation: landscape) {
+  body.kiosk .kiosk-screen.kiosk-screen--layout[data-template="split"] {
+    grid-template-columns: 36% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "aside main" "footer main";
+  }
+  body.kiosk .kiosk-screen--layout[data-template="split"] .kiosk-zone--footer,
+  body.kiosk .kiosk-screen--background.kiosk-screen--layout[data-template="split"] .kiosk-zone--footer { background: var(--primary); color: var(--on-primary, #FFFFFF); }
+  /* Colonne de 36 % : les trois langues tiennent sur une ligne (geste F a68c09ef : « English » passait seul à la ligne). */
+  body.kiosk .kiosk-screen--layout[data-template="split"] .kiosk-zone--aside .lang__button { padding: 8px 14px; }
+  body.kiosk .kiosk-screen.kiosk-screen--layout[data-template="full_bleed"] {
+    grid-template-columns: 44% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "aside main" "footer footer";
+  }
+  body.kiosk .kiosk-screen--layout[data-template="centered"] .kiosk-stage { width: 64%; }
+}
+@media (orientation: portrait) {
+  body.kiosk .kiosk-screen--layout:is([data-template="split"], [data-template="full_bleed"]) .kiosk-zone--aside { padding-top: 44px; }
+}
+/* Empilé en paysage (1024×768) : le bandeau de la maquette reste tel quel ; la carte se resserre pour que les cinq choix
+   (« Je suis déjà venu·e » du lot A et « Continuer sur mon téléphone » compris) tiennent sans défiler, cibles ≥ 44 px
+   (passe locale de F sur la base V2, 07/12 : le 5e choix passait sous le pied). */
+@media (orientation: landscape) and (max-height: 820px) {
+  body.kiosk .kiosk-screen--layout[data-template="stack"] .kiosk-zone--main { padding-block: 10px; }
+  body.kiosk .kiosk-screen--layout[data-template="stack"] .kiosk-choices { padding-block: 16px; gap: 8px; }
+  body.kiosk .kiosk-screen--layout[data-template="stack"] .kiosk-choice { min-height: 54px; }
+}
+
+/* Point 17 (geste final du 08/12, « Centré » paysage : l'écran défilait, « Continuer sur mon téléphone » sous le pied,
+   « Changer d'entreprise » hors écran) : l'accueil en gabarit a EXACTEMENT la hauteur de l'écran (bandeau de démonstration
+   et message déduits) ; ce qui ne tient pas se resserre (data-density, posé par KioskFrame après mesure), cibles ≥ 44 px. */
+body.kiosk .kiosk-screen.kiosk-screen--layout {
+  height: calc(100vh - var(--demo-banner-h, 0px) - var(--kiosk-flash-h, 0px));
+  height: calc(100dvh - var(--demo-banner-h, 0px) - var(--kiosk-flash-h, 0px)); min-height: 0; /* iPad Safari, barres visibles */
+}
+body.kiosk .kiosk-screen--layout:is([data-density="1"], [data-density="2"]) .kiosk-zone--aside { padding-block: 20px 12px; gap: 8px; }
+body.kiosk .kiosk-screen--layout:is([data-density="1"], [data-density="2"]) .kiosk-zone--main { padding-block: 10px; gap: 10px; }
+body.kiosk .kiosk-screen--layout:is([data-density="1"], [data-density="2"]) .kiosk-zone--footer { padding-block: 6px; }
+body.kiosk .kiosk-screen--layout:is([data-density="1"], [data-density="2"]) .kiosk-choices { padding-block: 14px; gap: 8px; }
+body.kiosk .kiosk-screen--layout:is([data-density="1"], [data-density="2"]) .kiosk-choice { min-height: 52px; font-size: 1.2rem; }
+body.kiosk .kiosk-screen--layout:is([data-density="1"], [data-density="2"]) .kiosk-zone h1 { font-size: 1.6em; }
+body.kiosk .kiosk-screen--layout:is([data-density="1"], [data-density="2"]) .kiosk-zone .kiosk-logo { max-height: 44px; }
+body.kiosk .kiosk-screen--layout[data-template="centered"]:is([data-density="1"], [data-density="2"]) .kiosk-zone--aside { padding-top: 12px; }
+body.kiosk .kiosk-screen--layout[data-density="2"] .kiosk-zone--aside { padding-block: 12px 8px; gap: 6px; }
+body.kiosk .kiosk-screen--layout[data-density="2"] .kiosk-choices { padding-block: 10px; gap: 6px; }
+body.kiosk .kiosk-screen--layout[data-density="2"] .kiosk-choice { min-height: 46px; padding-block: 6px; font-size: 1.1rem; }
+body.kiosk .kiosk-screen--layout[data-density="2"] .kiosk-zone h1 { font-size: 1.35em; }
+body.kiosk .kiosk-screen--layout[data-density="2"] .kiosk-zone .kiosk-logo { max-height: 36px; }
+body.kiosk .kiosk-screen--layout[data-density="2"] .lang__button { min-height: 44px; padding-block: 4px; }
+
+/* Point 17 (CDC E2, glisser-déposer) : une zone vide n'est pas montrée au visiteur ; quand le Studio dispose les blocs
+   sur la tablette simulée (body.kiosk--arranging, posé par le pont), elle sert de cible. Chaque bloc se saisit entier
+   (ses boutons ne reçoivent rien pendant la mise en page), au doigt sans faire défiler (touch-action: none). */
+body.kiosk .kiosk-zone--empty { display: none; }
+body.kiosk.kiosk--arranging .kiosk-zone--empty { display: flex; min-height: 64px; border: 2px dashed color-mix(in srgb, currentColor 45%, transparent); border-radius: 12px; }
+body.kiosk.kiosk--arranging .kiosk-screen--layout [data-block-id] {
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+  outline: 2px dashed color-mix(in srgb, currentColor 35%, transparent); outline-offset: 3px; border-radius: 8px;
+}
+body.kiosk.kiosk--arranging .kiosk-screen--layout [data-block-id] * { pointer-events: none; }
+body.kiosk.kiosk--arranging .kiosk-screen--layout .kiosk-block--dragging {
+  position: relative; z-index: 20; pointer-events: none; opacity: .88; cursor: grabbing; box-shadow: 0 12px 32px rgb(0 0 0 / .28);
+}
+body.kiosk.kiosk--arranging .kiosk-zone--drop { outline: 3px solid var(--accent); outline-offset: -3px; }
+body.kiosk.kiosk--arranging .kiosk-zone--refused { outline: 3px dashed var(--alert-ink, #b3261e); outline-offset: -3px; }
+body.kiosk .kiosk-drop-marker { position: fixed; z-index: 50; pointer-events: none; border-radius: 2px; background: var(--accent); }
+body.kiosk .kiosk-drop-marker[hidden] { display: none; }
+
+/* Jumeau du Studio (mode design, V2-17 F) : les choix inactifs gardent l'aspect de la tablette réelle (pas de voile
+   « désactivé »), pour que le jumeau soit la tablette au pixel ; ils restent inactifs (disabled). Classe posée par App. */
+body.kiosk.kiosk--design .kiosk-choice:disabled { opacity: 1; cursor: default; }
+/* Logo à deux fichiers : invisible le temps de choisir celui qui contraste le mieux (jamais d'éclair de l'autre). */
+body.kiosk .kiosk-logo--pending { visibility: hidden; }

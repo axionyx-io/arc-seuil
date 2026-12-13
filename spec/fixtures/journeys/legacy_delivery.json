@@ -1,0 +1,91 @@
+{
+  "description": "Type par défaut « delivery » repris de VisitorType::DEFAULTS, sans règle",
+  "legacy": {
+    "flow": [
+      "identity",
+      "host",
+      "summary"
+    ],
+    "flow_rules": []
+  },
+  "document": {
+    "version": 1,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "start"
+      },
+      {
+        "id": "identity",
+        "kind": "step",
+        "step": "identity"
+      },
+      {
+        "id": "host",
+        "kind": "step",
+        "step": "host"
+      },
+      {
+        "id": "summary",
+        "kind": "step",
+        "step": "summary"
+      },
+      {
+        "id": "end",
+        "kind": "end"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "identity"
+      },
+      {
+        "from": "identity",
+        "to": "host"
+      },
+      {
+        "from": "host",
+        "to": "summary"
+      },
+      {
+        "from": "summary",
+        "to": "end"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "context": {},
+      "path": [
+        "identity",
+        "host",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "answers": {
+          "accompanied": true
+        }
+      },
+      "path": [
+        "identity",
+        "host",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "facts": {
+          "policy_due": true
+        }
+      },
+      "path": [
+        "identity",
+        "host",
+        "summary"
+      ]
+    }
+  ]
+}

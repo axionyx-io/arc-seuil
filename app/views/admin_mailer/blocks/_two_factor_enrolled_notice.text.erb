@@ -1,0 +1,4 @@
+<%# Bloc obligatoire « notice » de admin_mailer.two_factor_enrolled (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<%= t("admin_mailer.two_factor_enrolled.body", login: @login, at: @at) %>
+
+<%= t("admin_mailer.two_factor_enrolled.action") %>

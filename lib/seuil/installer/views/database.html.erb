@@ -1,0 +1,44 @@
+<% v = local(:values); external = v["mode"] == "external" %>
+<p class="step"><%= h(t("step", n: 2)) %></p>
+<h1><%= h(t("database.heading")) %></h1>
+<% if local(:errors).any? %><p class="alert" role="alert"><%= h(t("errors_title")) %></p><% end %>
+<% if (verdict = local(:verdict)) %>
+  <% key = verdict.message_key %>
+  <p class="<%= verdict.ok? ? 'success' : 'alert' %>" role="<%= verdict.ok? ? 'status' : 'alert' %>"><%= h(verdict.ok? ? t("database.ok") : t("database.status.#{key}", required: tls_choice("required"), verify: tls_choice("verify"))) %><% if verdict.ok? && external && v["tls"] == "verify" %> <%= h(t(v["ssl_ca"].to_s.empty? ? "database.tls_system_ca" : "database.tls_file_ca")) %><% end %><% if verdict.cause_key %> <%= h(t("database.cause.#{verdict.cause_key}")) %><% end %></p>
+<% end %>
+<form method="post" action="/install/database">
+  <%= csrf_field %>
+  <fieldset>
+    <legend class="sr-only"><%= h(t("database.heading")) %></legend>
+    <div class="choice"><input type="radio" id="mode-bundled" name="mode" value="bundled"<%= ' checked' unless external %>>
+      <label for="mode-bundled"><strong><%= h(t("database.bundled")) %></strong><span><%= h(t("database.bundled_help")) %></span></label></div>
+    <div class="choice"><input type="radio" id="mode-external" name="mode" value="external"<%= ' checked' if external %>>
+      <label for="mode-external"><strong><%= h(t("database.external")) %></strong><span><%= h(t("database.external_help")) %></span></label></div>
+  </fieldset>
+  <%= field("name", t("database.name")) %>
+  <%# m2 du geste 7 (revue de code, 13/12) : plus de <details> fermé (le choix « Serveur MySQL existant » ne le dépliait pas, la CSP
+      n'admet aucun script). Groupe toujours rendu, masqué par la feuille seulement quand « base fournie » est cochée. %>
+  <fieldset class="external" id="external-fields">
+    <legend><%= h(t("database.external")) %></legend>
+    <%= field("host", t("database.host"), required: false) %>
+    <%= field("port", t("database.port"), required: false) %>
+    <%= field("app_user", t("database.app_user"), required: false) %>
+    <%= field("app_password", t("database.app_password"), type: "password", autocomplete: "new-password", required: false) %>
+    <%= field("admin_user", t("database.admin_user"), required: false) %>
+    <%= field("admin_password", t("database.admin_password"), type: "password", autocomplete: "new-password", required: false) %>
+    <% tls_error = (local(:errors) || {})["tls"] %>
+    <fieldset<%= ' aria-describedby="tls-err"' if tls_error %>>
+      <legend><%= h(t("database.tls")) %></legend>
+      <% tls = v["tls"] || "required" %>
+      <% %w[required verify disabled].each do |mode| %>
+      <div class="choice"><input type="radio" id="tls-<%= mode %>" name="tls" value="<%= mode %>"<%= ' checked' if tls == mode %>>
+        <label for="tls-<%= mode %>"><%= h(t("database.tls_#{mode}")) %></label></div>
+      <% end %>
+      <% if tls_error %><p class="error" id="tls-err"><%= h(t("field_errors.#{tls_error}")) %></p><% end %>
+    </fieldset>
+  </fieldset>
+  <div class="actions">
+    <button type="submit" name="action" value="test" class="secondary"><%= h(t("database.test")) %></button>
+    <button type="submit" name="action" value="next"><%= h(t("continue")) %></button>
+  </div>
+</form>

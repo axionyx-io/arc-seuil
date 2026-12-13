@@ -1,0 +1,12 @@
+<% content_for(:title) { t("guest.privacy.title", tenant: @tenant.name) } %>
+<%# Page publique du texte de confidentialité (RGPD-03) : aucun jeton ni formulaire, donc aucune balise CSRF. %>
+<% content_for(:public_page) { "1" } %>
+<main class="guest-card guest-privacy" data-testid="privacy-page">
+  <%= render "shared/language_links", path: guest_privacy_path(@tenant, site: @site_param) %>
+  <h1><%= t("guest.privacy.title", tenant: @tenant.name) %></h1>
+  <% if @html %>
+    <div class="guest-privacy__text guest-privacy__text--rich" data-testid="privacy-text"><%= @html %></div>
+  <% else %>
+    <p class="guest-privacy__text" data-testid="privacy-text"><%= @text %></p>
+  <% end %>
+</main>

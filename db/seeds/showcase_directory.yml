@@ -1,0 +1,40 @@
+# Annuaire de l'instance de présentation (`bin/rails seuil:showcase`, db/seeds/showcase.rb) : personnes INVENTÉES de
+# deux sociétés fictives, « Votre entreprise » et « Entité partenaire », adresses en .example (RFC 2606). Aucun mot de passe
+# ici : l'annuaire LDAP de l'instance porte les siens, générés à l'installation et remis hors du dépôt.
+# `host: true` : la personne reçoit des visites dans l'historique de démonstration.
+groups:
+  - { dn: "cn=Seuil-Admins,ou=groups-demo,dc=acme,dc=example", role: admin, tenant: demo }
+  - { dn: "cn=Seuil-Reception,ou=groups-demo,dc=acme,dc=example", role: reception, tenant: demo }
+  - { dn: "cn=Seuil-Security,ou=groups-demo,dc=acme,dc=example", role: security, tenant: demo }
+  - { dn: "cn=Seuil-Hosts,ou=groups-demo,dc=acme,dc=example", role: host, tenant: demo }
+  - { dn: "cn=Seuil-Admins,ou=groups-partenaire,dc=acme,dc=example", role: admin, tenant: demo-partenaire }
+  - { dn: "cn=Seuil-Reception,ou=groups-partenaire,dc=acme,dc=example", role: reception, tenant: demo-partenaire }
+  - { dn: "cn=Seuil-Hosts,ou=groups-partenaire,dc=acme,dc=example", role: host, tenant: demo-partenaire }
+users:
+  - { login: demo.admin, guid: 5e0d0000-0001-4d00-9d00-000000000001, name: Léa Fontaine, email: lea.fontaine@votre-entreprise.example,
+      department: Direction, phone: "+41 32 000 10 01", host: true,
+      groups: ["cn=Seuil-Admins,ou=groups-demo,dc=acme,dc=example", "cn=Seuil-Hosts,ou=groups-demo,dc=acme,dc=example"] }
+  - { login: demo.accueil, guid: 5e0d0000-0001-4d00-9d00-000000000002, name: Hugo Perrin, email: hugo.perrin@votre-entreprise.example,
+      department: Accueil, phone: "+41 32 000 10 02",
+      groups: ["cn=Seuil-Reception,ou=groups-demo,dc=acme,dc=example", "cn=Seuil-Hosts,ou=groups-demo,dc=acme,dc=example"] }
+  - { login: demo.securite, guid: 5e0d0000-0001-4d00-9d00-000000000003, name: Sarah Blanc, email: sarah.blanc@votre-entreprise.example,
+      department: Sécurité, phone: "+41 32 000 10 03", groups: ["cn=Seuil-Security,ou=groups-demo,dc=acme,dc=example"] }
+  - { login: demo.hote, guid: 5e0d0000-0001-4d00-9d00-000000000004, name: Marc Roux, email: marc.roux@votre-entreprise.example,
+      department: Ventes, phone: "+41 32 000 10 04", manager: demo.admin, host: true,
+      groups: ["cn=Seuil-Hosts,ou=groups-demo,dc=acme,dc=example"] }
+  - { login: j.morel, guid: 5e0d0000-0001-4d00-9d00-000000000005, name: Julie Morel, email: julie.morel@votre-entreprise.example,
+      department: Production, host: true, groups: ["cn=Seuil-Hosts,ou=groups-demo,dc=acme,dc=example"] }
+  - { login: t.girard, guid: 5e0d0000-0001-4d00-9d00-000000000006, name: Thomas Girard, email: thomas.girard@votre-entreprise.example,
+      department: Achats, host: true, groups: ["cn=Seuil-Hosts,ou=groups-demo,dc=acme,dc=example"] }
+  - { login: n.collet, guid: 5e0d0000-0001-4d00-9d00-000000000007, name: Nina Collet, email: nina.collet@votre-entreprise.example,
+      department: Ressources humaines, host: true, groups: ["cn=Seuil-Hosts,ou=groups-demo,dc=acme,dc=example"] }
+  # Ancien collaborateur (INT-01) : actif à l'installation ; le désactiver dans l'annuaire, puis
+  # « Annuaire › Synchroniser maintenant », désactive le compte dans Seuil. Jamais hôte (aucune visite à son nom).
+  - { login: ancien.collaborateur, guid: 5e0d0000-0001-4d00-9d00-000000000008, name: Ancien collaborateur (démonstration),
+      email: ancien.collaborateur@votre-entreprise.example, department: Logistique, groups: ["cn=Seuil-Hosts,ou=groups-demo,dc=acme,dc=example"] }
+  - { login: partenaire.admin, guid: 5e0d0000-0002-4d00-9d00-000000000001, name: Paul Mercier,
+      email: paul.mercier@demo-partenaire.example, department: Direction, host: true,
+      groups: ["cn=Seuil-Admins,ou=groups-partenaire,dc=acme,dc=example", "cn=Seuil-Hosts,ou=groups-partenaire,dc=acme,dc=example"] }
+  - { login: partenaire.accueil, guid: 5e0d0000-0002-4d00-9d00-000000000002, name: Pauline Vidal,
+      email: pauline.vidal@demo-partenaire.example, department: Accueil, host: true,
+      groups: ["cn=Seuil-Reception,ou=groups-partenaire,dc=acme,dc=example", "cn=Seuil-Hosts,ou=groups-partenaire,dc=acme,dc=example"] }

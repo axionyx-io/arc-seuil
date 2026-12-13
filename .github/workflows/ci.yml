@@ -1,0 +1,45 @@
+# Intégration continue GitHub Actions : exécute exactement bin/ci (config/ci.rb) dans la même
+# image Docker que la CI locale, avec MySQL 8.4 et OpenLDAP comme services.
+# Ne tourne que lorsque le dépôt est publié (décision Axionyx, CDC §11).
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Code
+        uses: actions/checkout@v6
+
+      - name: Secrets de test (jetables, propres à l'exécution)
+        run: |
+          cp .env.example .env
+          for k in MYSQL_ROOT_PASSWORD SEUIL_DATABASE_PASSWORD SECRET_KEY_BASE \
+                   ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY \
+                   ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT SEUIL_FILE_ENCRYPTION_KEY LDAP_BIND_PASSWORD; do
+            sed -i "s|^$k=generate-me$|$k=$(openssl rand -hex 32)|" .env
+          done
+
+      - name: Image de test
+        run: docker compose --profile ci build ci
+
+      - name: bin/ci
+        run: docker compose --profile ci --profile ldap run --rm ci
+
+      - name: Rapports de couverture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            coverage/coverage.xml
+            coverage/vitest/lcov.info
+          if-no-files-found: ignore

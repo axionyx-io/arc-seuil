@@ -1,0 +1,4 @@
+<%# Corps d'e-mail entièrement personnalisé par l'entité (V2 point 15, G10) : document riche rendu à styles en ligne, blocs
+    obligatoires de l'e-mail insérés à leur place, signature de l'entité toujours présente. %>
+<%= rich_mail_body(:html, rich_mail_blocks.index_with { |kind| render(rich_mail_partial(kind)) }) %>
+<p style="color:#5b6472">— <%= @tenant.name %>, <%= t("seuil.product_name") %></p>

@@ -1,0 +1,4 @@
+<%# Bloc obligatoire « notice » de admin_mailer.scheduled_export (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<% if @demo %><p><strong><%= t("admin_mailer.scheduled_export.demo") %></strong></p><% end %>
+<p><%= t("admin_mailer.scheduled_export.body", from: I18n.l(@from), to: I18n.l(@to)) %></p>
+<p><%= t("admin_mailer.scheduled_export.link", expires: @expires, uses: ExportLink::USES) %> <a href="<%= @url %>"><%= t("admin_mailer.scheduled_export.open") %></a></p>

@@ -1,0 +1,21 @@
+<% content_for(:title) { t("kiosk.activation.title") } %>
+<%# Activation de la tablette (KIO-01, ADM-11) dans le langage des pages hors application (refonte visuelle du 27/11) :
+    carte centrée, marque, langue, champ et bouton pleine largeur ; pour l'administrateur, où trouver le code ; pour le
+    visiteur devant une tablette révoquée (KIO-15), « Adressez-vous à l'accueil ». %>
+<main class="kiosk-activation" data-testid="activation-card">
+  <div class="auth-head">
+    <p class="auth-brand"><%= image_tag "/icon.svg", alt: "", width: 32, height: 32 %><span><%= t("seuil.product_name") %></span></p>
+    <%= render "shared/language_links", path: kiosk_activation_path %>
+  </div>
+  <h1><%= t("kiosk.activation.title") %></h1>
+  <p class="kiosk-activation__lead"><%= t("kiosk.activation.lead") %></p>
+  <%= form_with url: kiosk_activation_path, method: :post, local: true do |f| %>
+    <div class="field">
+      <%= f.label :code, t("kiosk.activation.code") %>
+      <%= f.text_field :code, autocomplete: "off", autocapitalize: "characters", maxlength: 9, size: nil, required: true, autofocus: true, spellcheck: false %>
+    </div>
+    <%= f.submit t("kiosk.activation.submit"), class: "button" %>
+  <% end %>
+  <p class="kiosk-help" data-testid="activation-hint"><%= t("kiosk.activation.hint") %></p>
+  <p class="kiosk-activation__visitor" data-testid="activation-visitor"><%= t("kiosk.activation.visitor") %> <strong><%= t("kiosk.degraded") %></strong></p>
+</main>

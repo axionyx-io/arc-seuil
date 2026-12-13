@@ -1,0 +1,10 @@
+<%# Fin de l'installation, secrets pas encore montrés : un GET n'a aucun effet ; le bouton (POST + CSRF) rend la page des
+codes (G5 FINAL L4 : un préchargement ou un aperçu de lien ne consomme plus rien). -%>
+<p class="step"><%= h(t("step", n: 7)) %></p>
+<h1><%= h(t("done.heading")) %></h1>
+<p class="alert" role="alert"><%= h(t("done.reveal_help")) %></p>
+<form method="post" action="/install/done">
+  <%= csrf_field %>
+  <input type="hidden" name="reveal" value="<%= h(local(:reveal)) %>">
+  <div class="actions"><button type="submit"><%= h(t("done.reveal")) %></button></div>
+</form>

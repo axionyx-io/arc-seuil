@@ -1,0 +1,4 @@
+<%# Bloc obligatoire « notice » de visitor_mailer.pending_change (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<% if @previous_moment %><%= t("visitor_mailer.pending_change.changed", tenant: @tenant.name, before: @previous_moment, after: @new_moment) %><% else %><%= t("visitor_mailer.pending_change.body", tenant: @tenant.name, when: @when) %><% end %>
+
+<%= t("visitor_mailer.pending_change.pending") %>

@@ -1,0 +1,4 @@
+<%# Bloc obligatoire « notice » de reception_mailer.auto_departures (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<%= t("reception_mailer.auto_departures.body", count: @count, site: @site.name, time: @site.auto_checkout_at.strftime("%H:%M"), day: l(@day, format: :long)) %>
+
+<%= t("reception_mailer.auto_departures.action") %> <%= @registry_url %>

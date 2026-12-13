@@ -1,0 +1,103 @@
+{
+  "description": "Type par défaut « visitor » repris de VisitorType::DEFAULTS, sans règle",
+  "legacy": {
+    "flow": [
+      "identity",
+      "host",
+      "form",
+      "policy",
+      "summary"
+    ],
+    "flow_rules": []
+  },
+  "document": {
+    "version": 1,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "start"
+      },
+      {
+        "id": "identity",
+        "kind": "step",
+        "step": "identity"
+      },
+      {
+        "id": "host",
+        "kind": "step",
+        "step": "host"
+      },
+      {
+        "id": "form",
+        "kind": "step",
+        "step": "form"
+      },
+      {
+        "id": "policy",
+        "kind": "step",
+        "step": "policy"
+      },
+      {
+        "id": "summary",
+        "kind": "step",
+        "step": "summary"
+      },
+      {
+        "id": "end",
+        "kind": "end"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "identity"
+      },
+      {
+        "from": "identity",
+        "to": "host"
+      },
+      {
+        "from": "host",
+        "to": "form"
+      },
+      {
+        "from": "form",
+        "to": "policy"
+      },
+      {
+        "from": "policy",
+        "to": "summary"
+      },
+      {
+        "from": "summary",
+        "to": "end"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "context": {},
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "policy",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "answers": {
+          "accompanied": true
+        }
+      },
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "policy",
+        "summary"
+      ]
+    }
+  ]
+}

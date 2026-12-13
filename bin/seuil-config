@@ -1,0 +1,87 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Arc Seuil (installation par l'assistant) : régler /config/seuil.env sans éditeur dans l'image (arbitrage Axionyx du
+# 09/12 19:39Z). Se lance par le service config, le seul à monter /config en écriture (web et jobs : lecture seule) :
+#   docker compose -f compose.community.yaml run --rm --no-deps config bin/seuil-config set CLE=valeur [CLE=valeur…]
+#   docker compose -f compose.community.yaml run --rm --no-deps config bin/seuil-config set CLE   (secret : saisie masquée)
+#   … run --rm --no-deps -T config bin/seuil-config set CLE < fichier                               (secret, par un script)
+#   docker compose -f compose.community.yaml run --rm --no-deps config bin/seuil-config unset CLE [CLE…]
+#   docker compose -f compose.community.yaml run --rm --no-deps config bin/seuil-config list   (clés présentes, valeurs masquées)
+# puis : docker compose -f compose.community.yaml restart web jobs
+# Écriture atomique (fichier temporaire, fsync, rename, 0600) ; liste fermée de clés (ConfigKeys::KNOWN) ; aucune
+# valeur n'est jamais affichée. Les secrets générés, les comptes MySQL et le compte de migration sont refusés.
+require_relative "../lib/seuil/installer/config_store"
+require_relative "../lib/seuil/installer/config_keys"
+
+keys = Seuil::Installer::ConfigKeys
+store = Seuil::Installer::ConfigStore.new(ENV.fetch("SEUIL_CONFIG_DIR", "/config"),
+                                         migration_dir: ENV.fetch("SEUIL_MIGRATION_DIR", "/migration"))
+abort "configuration absente (#{store.env_path}) : lancez d'abord docker compose -f compose.community.yaml up -d" unless File.exist?(store.env_path)
+APPLY = "appliquez par : docker compose -f compose.community.yaml restart web jobs"
+
+check = lambda do |key|
+  abort "#{key} : compte de migration ou root MySQL, jamais dans seuil.env (ADR-0006)" if keys::MIGRATION.include?(key)
+  abort "#{key} : géré par l'installation (secret généré ou compte MySQL), jamais modifié ici" if keys::MANAGED.include?(key)
+  # Revue de code i-m13 et i-m15 : une clé inconnue n'est JAMAIS répétée, même tronquée (un secret tapé
+  # seul par erreur finirait à l'écran).
+  abort "clé inconnue, voir bin/seuil-config list (et docs/installation-assistant.md, « Variables »)" unless keys::KNOWN.include?(key)
+  key
+end
+
+# Valeur d'une clé sans « = » : saisie masquée sur un terminal (docker compose run SANS -T), sinon entrée standard
+# (tube ou fichier, pour les scripts). Jamais affichée ni écrite ailleurs que dans seuil.env.
+def read_value(key)
+  return $stdin.read.to_s.chomp unless $stdin.tty?
+
+  require "io/console"
+  $stderr.print "#{key} (saisie masquée) : "
+  begin
+    value = $stdin.noecho(&:gets).to_s.chomp
+  rescue StandardError # i-m16 : terminal sans mode masqué ; jamais de trace
+    abort "\nterminal sans saisie masquée : passez la valeur par un tube (-T)"
+  end
+  $stderr.puts
+  value
+end
+
+command, *args = ARGV
+case command
+when "set"
+  abort "usage : bin/seuil-config set CLE=valeur [CLE=valeur…] | set CLE (valeur sur l'entrée)" if args.empty?
+  pairs = args.map { |arg| arg.split("=", 2) }
+  abort "une seule clé quand la valeur est lue sur l'entrée" if pairs.size > 1 && pairs.any? { |_, value| value.nil? }
+  pairs.each do |key, value|
+    check.call(key)
+    next if value.nil? || !keys::SECRET.include?(key)
+
+    abort "#{key} est un secret : passez la valeur par l'entrée standard, jamais en argument (historique, ps) :\n" \
+          "  docker compose -f compose.community.yaml run --rm --no-deps config bin/seuil-config set #{key}   (saisie masquée)\n" \
+          "  docker compose -f compose.community.yaml run --rm --no-deps -T config bin/seuil-config set #{key} < fichier   (script)"
+  end
+  changes = pairs.to_h { |key, value| [ key, value.nil? ? read_value(key) : value ] }
+  # i-m14 : une valeur vide n'efface jamais un secret en silence (Entrée seule, fichier vide).
+  empty = changes.select { |key, value| value.empty? && keys::SECRET.include?(key) }.keys
+  abort "valeur vide : pour retirer la clé, utilisez unset (#{empty.join(', ')})" if empty.any?
+  # Valeurs contrôlées (DB_SSL_MODE, DB_SSL_CA ; revue de code 10h43) : refusées ICI, jamais au démarrage de web (boucle d'arrêt).
+  changes.each do |key, value|
+    message = keys.invalid_value(key, value)
+    abort "valeur refusée : #{message}" if message
+  end
+  begin
+    Seuil::EnvFile.write(store.env_path, store.app_values.merge(changes), header: Seuil::Installer::ConfigStore::HEADER)
+  rescue Seuil::EnvFile::Invalid => e
+    abort "valeur refusée : #{e.message}"
+  end
+  puts "enregistré : #{changes.keys.join(', ')} ; #{APPLY}"
+when "unset"
+  abort "usage : bin/seuil-config unset CLE [CLE…]" if args.empty?
+  args.each(&check)
+  Seuil::EnvFile.write(store.env_path, store.app_values.except(*args), header: Seuil::Installer::ConfigStore::HEADER)
+  puts "retiré : #{args.join(', ')} ; #{APPLY}"
+when "list"
+  store.app_values.sort.each { |key, value| puts "#{key}=#{value.to_s.empty? ? '(vide)' : '********'}" }
+else
+  warn "usage : bin/seuil-config set CLE=valeur [CLE=valeur…] | set CLE | unset CLE [CLE…] | list"
+  exit 64
+end

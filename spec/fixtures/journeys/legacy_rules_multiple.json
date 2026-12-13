@@ -1,0 +1,352 @@
+{
+  "description": "Intervenant avec plusieurs règles ADM-14 : un écran visé par deux règles, un champ qui fait sauter deux écrans, oui/non à true et à false",
+  "legacy": {
+    "flow": [
+      "identity",
+      "host",
+      "form",
+      "policy",
+      "tasks",
+      "safety",
+      "summary"
+    ],
+    "flow_rules": [
+      {
+        "skip": "policy",
+        "field": "accompanied",
+        "equals": true
+      },
+      {
+        "skip": "tasks",
+        "field": "works",
+        "equals": "none"
+      },
+      {
+        "skip": "tasks",
+        "field": "accompanied",
+        "equals": true
+      },
+      {
+        "skip": "policy",
+        "field": "works",
+        "equals": "electricity"
+      },
+      {
+        "skip": "safety",
+        "field": "accompanied",
+        "equals": false
+      }
+    ]
+  },
+  "document": {
+    "version": 1,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "start"
+      },
+      {
+        "id": "identity",
+        "kind": "step",
+        "step": "identity"
+      },
+      {
+        "id": "host",
+        "kind": "step",
+        "step": "host"
+      },
+      {
+        "id": "form",
+        "kind": "step",
+        "step": "form"
+      },
+      {
+        "id": "rule_1",
+        "kind": "branch",
+        "condition": {
+          "source": "answer",
+          "field": "accompanied"
+        }
+      },
+      {
+        "id": "rule_4",
+        "kind": "branch",
+        "condition": {
+          "source": "answer",
+          "field": "works"
+        }
+      },
+      {
+        "id": "policy",
+        "kind": "step",
+        "step": "policy"
+      },
+      {
+        "id": "rule_2",
+        "kind": "branch",
+        "condition": {
+          "source": "answer",
+          "field": "works"
+        }
+      },
+      {
+        "id": "rule_3",
+        "kind": "branch",
+        "condition": {
+          "source": "answer",
+          "field": "accompanied"
+        }
+      },
+      {
+        "id": "tasks",
+        "kind": "step",
+        "step": "tasks"
+      },
+      {
+        "id": "rule_5",
+        "kind": "branch",
+        "condition": {
+          "source": "answer",
+          "field": "accompanied"
+        }
+      },
+      {
+        "id": "safety",
+        "kind": "step",
+        "step": "safety"
+      },
+      {
+        "id": "summary",
+        "kind": "step",
+        "step": "summary"
+      },
+      {
+        "id": "end",
+        "kind": "end"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "identity"
+      },
+      {
+        "from": "identity",
+        "to": "host"
+      },
+      {
+        "from": "host",
+        "to": "form"
+      },
+      {
+        "from": "form",
+        "to": "rule_1"
+      },
+      {
+        "from": "rule_1",
+        "to": "rule_2",
+        "when": {
+          "equals": true
+        }
+      },
+      {
+        "from": "rule_1",
+        "to": "rule_4"
+      },
+      {
+        "from": "rule_4",
+        "to": "rule_2",
+        "when": {
+          "equals": "electricity"
+        }
+      },
+      {
+        "from": "rule_4",
+        "to": "policy"
+      },
+      {
+        "from": "policy",
+        "to": "rule_2"
+      },
+      {
+        "from": "rule_2",
+        "to": "rule_5",
+        "when": {
+          "equals": "none"
+        }
+      },
+      {
+        "from": "rule_2",
+        "to": "rule_3"
+      },
+      {
+        "from": "rule_3",
+        "to": "rule_5",
+        "when": {
+          "equals": true
+        }
+      },
+      {
+        "from": "rule_3",
+        "to": "tasks"
+      },
+      {
+        "from": "tasks",
+        "to": "rule_5"
+      },
+      {
+        "from": "rule_5",
+        "to": "summary",
+        "when": {
+          "equals": false
+        }
+      },
+      {
+        "from": "rule_5",
+        "to": "safety"
+      },
+      {
+        "from": "safety",
+        "to": "summary"
+      },
+      {
+        "from": "summary",
+        "to": "end"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "context": {},
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "policy",
+        "tasks",
+        "safety",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "answers": {}
+      },
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "policy",
+        "tasks",
+        "safety",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "answers": {
+          "accompanied": true
+        }
+      },
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "safety",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "answers": {
+          "accompanied": false
+        }
+      },
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "policy",
+        "tasks",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "answers": {
+          "works": "none"
+        }
+      },
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "policy",
+        "safety",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "answers": {
+          "works": "electricity"
+        }
+      },
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "tasks",
+        "safety",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "answers": {
+          "accompanied": false,
+          "works": "plumbing"
+        }
+      },
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "policy",
+        "tasks",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "answers": {
+          "accompanied": true,
+          "works": "none"
+        }
+      },
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "safety",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "answers": {
+          "accompanied": "true"
+        }
+      },
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "policy",
+        "tasks",
+        "safety",
+        "summary"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,257 @@
+#!/usr/bin/env bash
+# Restauration d'une sauvegarde d'Arc Seuil (DISP-05, ADR-0026) :
+#   bin/restore ARCHIVE.tar.age --identity CLÉ_AGE --signer CLÉ_DE_SIGNATURE.pub --check-only   contrôle, ne modifie rien
+#   bin/restore ARCHIVE.tar.age --identity CLÉ_AGE --signer CLÉ_DE_SIGNATURE.pub --created-at DATE --yes   restaure
+#   (DATE : celle que --check-only affiche, recopiée : confirme qu'on restaure bien l'archive voulue, contre-G5 N2)
+# Tout est contrôlé AVANT la moindre modification (G5 b13) :
+#   1. signature de l'archive (<archive>.sig, ssh-keygen -Y, espace « seuil-backup ») par la clé publique --signer,
+#      rangée hors du serveur : une archive déposée ou modifiée par un tiers est refusée ;
+#   2. clé privée age illisible par le groupe et les autres ; déchiffrement dans un dossier temporaire 0700 ;
+#   3. contenu : exactement manifest.txt, database.sql, storage.tar, env (fichiers ordinaires) ; empreintes du
+#      manifeste ; storage.tar limité à storage/ (ni lien, ni chemin absolu, ni « .. ») ;
+#   4. base : celle de l'installation (SEUIL_DATABASE_NAME, RAILS_ENV) ; SQL conforme à la LISTE BLANCHE des formes
+#      produites par bin/backup (lib/seuil/dump_check.rb : tables et données seulement, aucun trigger ni routine,
+#      aucune autre base, aucune commande du client mysql) ;
+#   5. clés de données (SECRET_KEY_BASE, ACTIVE_RECORD_ENCRYPTION_*, SEUIL_FILE_ENCRYPTION_KEY) présentes et de forme
+#      attendue ; le nouveau .env est construit à part. .env n'est jamais exécuté (lu comme une donnée).
+# --check-only s'arrête là et affiche aussi l'état de la base cible. Avec --yes, ensuite :
+#   6. arrêt de web et jobs, puis sauvegarde de sécurité de l'installation courante (bin/backup →
+#      backups/pre-restore/) si sa base contient des tables : le filet avant le DROP ; en cas d'échec ensuite, le
+#      message de sortie donne la commande de reprise depuis cette sauvegarde ;
+#   7. bases remplacées par un compte MySQL TEMPORAIRE limité aux deux bases (ni autre base, ni compte, ni droit,
+#      ni fichier ; créé et supprimé dans la même session), import avec --skip-system-command ; triggers d'ajout seul
+#      recréés depuis db/structure.sql ; nouveau .env posé d'un coup (mv ; ancien gardé en
+#      .env.before-restore-<date>, celui de l'archive en .env.from-backup, 0600), storage/ remplacé (ancien gardé en
+#      storage.before-restore-<date>) ;
+#   8. bases de cache et WebSocket recréées vides, migrations si le code est plus récent (jamais de seeds),
+#      seuil:restore:verify (journal d'audit, déchiffrement, fichiers), backup.restored journalisé.
+# Web et jobs restent arrêtés : à relancer après contrôle. Variables : SEUIL_COMPOSE_FLAGS (bin/restore-check).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$(pwd)
+
+archive="" identity="" signer="" yes=0 check_only=0 confirm_created=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --identity) identity="$2"; shift 2 ;;
+    --signer) signer="$2"; shift 2 ;;
+    --created-at) confirm_created="$2"; shift 2 ;;
+    --yes) yes=1; shift ;;
+    --check-only) check_only=1; shift ;;
+    -*) echo "option inconnue : $1" >&2; exit 2 ;;
+    *) archive="$1"; shift ;;
+  esac
+done
+fail() { echo "REFUS : $*" >&2; exit 1; }
+usage="usage : bin/restore ARCHIVE --identity CLÉ_AGE --signer CLÉ.pub (--check-only | --created-at DATE --yes)"
+[ -f "$archive" ] || { echo "$usage" >&2; exit 2; }
+[ -f "$identity" ] || { echo "clé privée age introuvable (--identity) ; ${usage}" >&2; exit 2; }
+[ -f "$signer" ] || { echo "clé publique de signature introuvable (--signer) ; ${usage}" >&2; exit 2; }
+[ "$yes" = 1 ] || [ "$check_only" = 1 ] || {
+  echo "la restauration REMPLACE la base, storage/ et les clés de .env : --check-only d'abord, puis --yes" >&2; exit 2; }
+[ "$yes" = 0 ] || [ -n "$confirm_created" ] || {
+  echo "--yes exige --created-at DATE (date de l'archive affichée par --check-only)" >&2; exit 2; }
+[ -f .env ] || fail ".env absent : installer d'abord (bin/setup), puis restaurer"
+[ -f "${archive}.sig" ] || fail "signature absente (${archive}.sig) : archive non authentifiée"
+perms=$(ls -lL "$identity" | cut -c5-10)
+[ "$perms" = "------" ] || fail "clé privée age lisible par d'autres comptes (${perms}) : chmod 600 ${identity}"
+
+abs() { echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
+archive=$(abs "$archive"); identity=$(abs "$identity"); signer=$(abs "$signer")
+env_get() { grep -m1 "^$1=" "${2:-.env}" | cut -d= -f2- || true; }
+read -r -a flags <<<"${SEUIL_COMPOSE_FLAGS:-}"
+export UID GID="$(id -g)"
+compose() { docker compose "${flags[@]}" "$@"; }
+sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
+
+# shellcheck source=lib/seuil/backup_common.sh
+source lib/seuil/backup_common.sh
+# Outils de l'hôte, ou image déjà construite ; sinon refus clair AVANT tout (ni dossier de travail, ni verrou, ni
+# signature ; famille de l'essai d'installation en conteneurs du 10/12).
+seuil_require_tools "docker compose ${SEUIL_COMPOSE_FLAGS:+${SEUIL_COMPOSE_FLAGS} }build web" seuil-dev:local ssh-keygen age ruby
+umask 077
+seuil_purge_stale restore
+[ "$yes" = 1 ] && seuil_lock
+# Espace de travail : archive, archive déchiffrée, puis ses quatre fichiers (≈ trois fois l'archive), plus 100 Mio.
+stage=$(seuil_tmpdir restore $(( 3 * ($(wc -c <"$archive") / 1024 + 1) + 102400 )))
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+# État du passage, lu par on_exit : services arrêtés par ce script, bases déjà remplacées, sauvegarde de sécurité.
+stopped="" modified=0 safety=""
+on_exit() {
+  local code=$?
+  rm -rf "$stage" ".env.restore-${stamp}" ".storage.restore-${stamp}"
+  if [ "$code" != 0 ] && [ "$modified" = 0 ] && [ -n "$stopped" ]; then
+    # Rien n'a été modifié : l'installation repart comme avant.
+    echo "Rien n'a été modifié : relance de ${stopped}." >&2
+    for service in $stopped; do compose --profile jobs start "$service" >/dev/null 2>&1 || true; done
+  fi
+  if [ "$code" != 0 ] && [ "$modified" = 1 ]; then
+    echo "ÉCHEC après le remplacement des bases (code ${code}) : web et jobs sont arrêtés, l'installation est incomplète." >&2
+    if [ -n "$safety" ]; then
+      echo "Retour à l'état d'avant : bin/restore ${safety} --identity <clé age> \\" >&2
+      echo "  --signer <clé publique de signature du serveur> --created-at $(basename "$safety" | sed -E 's/seuil-backup-(.*)\.tar\.age/\1/') --yes" >&2
+    else
+      echo "La base cible était vide : relancez la restauration après correction de la cause." >&2
+    fi
+  fi
+  seuil_unlock
+}
+trap on_exit EXIT
+trap 'exit 130' INT TERM
+SEUIL_TOOL_MOUNTS="-v ${stage}:${stage} -v ${identity}:${identity}:ro"
+export SEUIL_TOOL_MOUNTS
+tool() { seuil_tool "$@"; }
+
+echo "== Signature"
+cp "$archive" "$stage/archive.tar.age"
+cp "${archive}.sig" "$stage/archive.tar.age.sig"
+read -r keytype keydata _ <"$signer" || true
+[[ "$keytype" =~ ^(ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|ssh-rsa)$ && "$keydata" =~ ^[A-Za-z0-9+/=]+$ ]] ||
+  fail "clé publique de signature illisible (--signer)"
+printf 'seuil-backup %s %s\n' "$keytype" "$keydata" >"$stage/allowed_signers"
+tool ssh-keygen -Y verify -f "$stage/allowed_signers" -I seuil-backup -n seuil-backup -s "$stage/archive.tar.age.sig" \
+  <"$stage/archive.tar.age" >/dev/null 2>&1 || fail "signature invalide : archive modifiée ou signée par une autre clé"
+
+echo "== Déchiffrement et contenu"
+tool age -d -i "$identity" -o "$stage/payload.tar" "$stage/archive.tar.age" 2>/dev/null || fail "déchiffrement impossible (clé age ?)"
+rm -f "$stage/archive.tar.age"
+names=$(tar -tf "$stage/payload.tar" | LC_ALL=C sort | tr '\n' ' ')
+[ "$names" = "database.sql env manifest.txt storage.tar " ] || fail "contenu inattendu dans l'archive : ${names}"
+[ -z "$(tar -tvf "$stage/payload.tar" | cut -c1 | grep -v -- '-')" ] || fail "entrée non ordinaire dans l'archive"
+mkdir "$stage/p"
+tar -xf "$stage/payload.tar" -C "$stage/p" --no-same-owner --no-same-permissions manifest.txt database.sql storage.tar env
+rm -f "$stage/payload.tar"
+p="$stage/p"
+grep -qx "arc-seuil-backup 1" "$p/manifest.txt" || fail "manifeste inconnu"
+for file in database.sql storage.tar env; do
+  expected=$(grep -m1 "^sha256 ${file} " "$p/manifest.txt" | cut -d' ' -f3)
+  [ -n "$expected" ] && [ "$(sha256 "$p/$file")" = "$expected" ] || fail "empreinte différente : ${file}"
+done
+read -r _ db queue_db _ < <(grep -m1 '^database ' "$p/manifest.txt")
+[[ "$db" =~ ^[A-Za-z0-9_]+$ && "$queue_db" = "${db}_queue" ]] || fail "noms de base invalides dans le manifeste"
+created=$(grep -m1 '^created_at ' "$p/manifest.txt" | cut -d' ' -f2)
+[[ "$created" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || fail "date de l'archive invalide dans le manifeste"
+echo "   sauvegarde du ${created}, commit $(grep -m1 '^commit ' "$p/manifest.txt" | cut -d' ' -f2), base ${db}"
+two_days_ago=$(date -u -d '-2 days' +%Y%m%dT%H%M%SZ 2>/dev/null || date -u -v-2d +%Y%m%dT%H%M%SZ)
+[[ "$created" > "$two_days_ago" ]] || echo "   ATTENTION : archive de plus de deux jours (${created}) ; vérifiez que c'est bien celle à restaurer"
+
+echo "== Fichiers (storage.tar)"
+problem=$(seuil_check_storage_tar "$p/storage.tar") || fail "$problem"
+
+echo "== Base et SQL"
+rails_env=$(env_get RAILS_ENV)
+db_name=$(env_get SEUIL_DATABASE_NAME)
+if [ "${rails_env:-development}" = "production" ]; then expected_db="${db_name:-seuil_production}"; else expected_db="${db_name:-seuil_development}"; fi
+db_ok=1
+[ "$db" = "$expected_db" ] || db_ok=0
+seuil_check_code_mount "${rails_env:-development}"
+# Liste blanche des formes produites par bin/backup (contre-G5 b13, N1) ; défense en plus du compte d'import limité.
+seuil_ruby dump_check.rb "$p/database.sql" "$db" "$queue_db" >/dev/null 2>"$stage/dump_check.err" ||
+  fail "$(cat "$stage/dump_check.err")"
+
+echo "== Clés de données"
+cp .env "$stage/env.new"
+for key in SECRET_KEY_BASE ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY \
+           ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT SEUIL_FILE_ENCRYPTION_KEY; do
+  value=$(env_get "$key" "$p/env")
+  [[ "$value" =~ ^[A-Za-z0-9_-]{16,255}$ ]] || fail "clé ${key} absente ou de forme inattendue dans la sauvegarde"
+  grep -v "^${key}=" "$stage/env.new" >"$stage/env.tmp" || true
+  printf '%s=%s\n' "$key" "$value" >>"$stage/env.tmp"
+  mv "$stage/env.tmp" "$stage/env.new"
+done
+
+target="inconnue (Docker indisponible)"
+if command -v docker >/dev/null; then
+  target=$(compose exec -T mysql sh -c 'MYSQL_PWD="$SEUIL_DATABASE_ADMIN_PASSWORD" mysql -u"$SEUIL_DATABASE_ADMIN_USER" -N -B -e \
+    "SELECT COUNT(*), COALESCE(SUM(table_rows), 0) FROM information_schema.tables WHERE table_schema IN (\"$1\", \"$2\")"' \
+    sh "$expected_db" "${expected_db}_queue" 2>/dev/null | awk '{print $1 " tables, environ " $2 " lignes"}') || target="inconnue"
+fi
+echo "   base cible ${expected_db} : ${target}"
+if [ "$check_only" = 1 ]; then
+  [ "$db_ok" = 1 ] || fail "la sauvegarde porte la base ${db}, l'installation utilise ${expected_db} (SEUIL_DATABASE_NAME, RAILS_ENV)"
+  echo "== Contrôle réussi : archive authentique et cohérente (rien n'a été modifié)"
+  echo "   pour restaurer : --created-at ${created} --yes"
+  exit 0
+fi
+[ "$db_ok" = 1 ] || fail "la sauvegarde porte la base ${db}, l'installation utilise ${expected_db} : rien n'est modifié"
+[ "$confirm_created" = "$created" ] || fail "--created-at ${confirm_created} ne correspond pas à l'archive (${created}) : rien n'est modifié"
+case "$target" in [0-9]*) ;; *) fail "état de la base cible inconnu : rien n'est modifié" ;; esac
+
+echo "== Arrêt de web et jobs"
+running=$(compose --profile jobs ps --status running --services 2>/dev/null | grep -E '^(web|jobs)$' | tr '\n' ' ' || true)
+stopped="$running"
+compose stop web >/dev/null 2>&1 || true
+compose --profile jobs stop jobs >/dev/null 2>&1 || true
+still=$(compose --profile jobs ps --status running --services 2>/dev/null | grep -E '^(web|jobs)$' | tr '\n' ' ' || true)
+[ -z "$still" ] || fail "arrêt impossible (${still}) : rien n'est modifié"
+
+echo "== Sauvegarde de sécurité de l'installation courante"
+if [ "${target%% *}" != "0" ]; then
+  "$root/bin/backup" --output "$root/backups/pre-restore" || fail "sauvegarde de sécurité impossible : rien n'est modifié"
+  safety=$(ls -t "$root"/backups/pre-restore/seuil-backup-*.tar.age | head -n 1)
+else
+  echo "   base cible vide : aucune"
+fi
+
+echo "== Bases ${db} et ${queue_db} (compte d'import limité à ces deux bases)"
+compose up -d --wait mysql >/dev/null
+# Compte temporaire propre à ce passage (nom suffixé), créé, utilisé et supprimé dans la même session du conteneur
+# MySQL ; droits sur les deux bases exactes (« _ » échappé dans GRANT), rien d'autre. Le mot de passe passe par
+# l'entrée standard de mysql (jamais dans la ligne de commande, visible par ps) ; la suppression est garantie par un
+# trap et vérifiée ; restes d'un passage tué brutalement supprimés d'abord (le verrou exclut un passage concurrent).
+modified=1
+compose exec -T mysql sh -c '
+  set -u
+  user="seuil_restore_$$"
+  pw=$(head -c 32 /dev/urandom | od -An -tx1 | tr -d " \n")
+  root() { MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -B; }
+  for stale in $(echo "SELECT user FROM mysql.user WHERE user LIKE \"seuil\\_restore%\";" | root); do
+    echo "DROP USER IF EXISTS \`$stale\`@localhost;" | root
+  done
+  cleanup() { echo "DROP USER IF EXISTS \`$user\`@localhost;" | root; }
+  trap cleanup EXIT INT TERM
+  root <<SQL
+CREATE USER \`$user\`@localhost IDENTIFIED BY "$pw";
+GRANT ALL PRIVILEGES ON \`$1\`.* TO \`$user\`@localhost;
+GRANT ALL PRIVILEGES ON \`$2\`.* TO \`$user\`@localhost;
+SQL
+  importer() { MYSQL_PWD="$pw" mysql -u"$user" --skip-system-command --default-character-set=utf8mb4 "$@"; }
+  status=0
+  importer -e "DROP DATABASE IF EXISTS \`$3\`; DROP DATABASE IF EXISTS \`$4\`;" && importer || status=$?
+  trap - EXIT INT TERM
+  cleanup
+  left=$(echo "SELECT COUNT(*) FROM mysql.user WHERE user = \"$user\";" | root)
+  [ "$left" = 0 ] || { echo "compte d import non supprimé : $user" >&2; exit 1; }
+  exit $status' sh "${db//_/\\_}" "${queue_db//_/\\_}" "$db" "$queue_db" <"$p/database.sql"
+
+# .env et storage/ préparés sous un nom temporaire DU dépôt (même système de fichiers, web et jobs arrêtés), puis
+# posés par mv : renommage atomique.
+echo "== .env et fichiers"
+cp -p .env ".env.before-restore-${stamp}"
+cp "$p/env" .env.from-backup
+cp "$stage/env.new" ".env.restore-${stamp}"
+chmod 600 .env.from-backup ".env.before-restore-${stamp}" ".env.restore-${stamp}"
+mkdir ".storage.restore-${stamp}"
+tar -xf "$p/storage.tar" -C ".storage.restore-${stamp}" --no-same-owner
+mkdir -p ".storage.restore-${stamp}/storage"
+mv ".env.restore-${stamp}" .env
+if [ -d storage ] && [ -n "$(ls -A storage 2>/dev/null)" ]; then mv storage "storage.before-restore-${stamp}"; else rm -rf storage; fi
+mv ".storage.restore-${stamp}/storage" storage
+rmdir ".storage.restore-${stamp}"
+
+echo "== Bases annexes, migrations et vérification"
+# Jamais db:prepare : il exécute les seeds (données de démonstration) quand il crée une base.
+compose run --rm -T web bin/rails db:create >/dev/null
+# Installation (09/12) : en production, db:schema:load:* refuse (ProtectedEnvironmentError) car la base principale
+# importée dit « production » ; seules cache et cable, vides, sont chargées : levée sur cette seule commande.
+compose run --rm -T -e DISABLE_DATABASE_ENVIRONMENT_CHECK=1 web bin/rails db:schema:load:cache db:schema:load:cable >/dev/null
+if ! compose run --rm -T -e SEUIL_DATABASE_ROLE=admin web bin/rails runner \
+     'exit(ActiveRecord::Base.connection_pool.migration_context.needs_migration? ? 1 : 0)' >/dev/null; then
+  echo "   code plus récent que la sauvegarde : migrations"
+  compose run --rm -T web bin/rails db:migrate >/dev/null
+fi
+compose run --rm -T -e SEUIL_DATABASE_ROLE=admin web bin/rails seuil:restore:triggers
+compose run --rm -T -e SEUIL_DATABASE_ROLE=admin web bin/rails seuil:restore:verify
+
+compose run --rm -T web bin/rails "seuil:backup:record[backup.restored,$(basename "$archive"),$(wc -c <"$archive" | tr -d ' '),$(sha256 "$archive")]" >/dev/null
+echo "== Restauration vérifiée. Relancer l'application (bin/dev ou docker compose up -d web jobs)."

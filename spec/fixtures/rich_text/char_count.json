@@ -1,0 +1,32 @@
+{
+  "_comment": "M\u00eame texte compt\u00e9 par le client (visibleChars, document.ts) et par le serveur (RichText::Document#text_length) : \u00e9moji, lettre math\u00e9matique, id\u00e9ogramme rare (hors plan de base), e + accent combinant (NFC), NUL (effac\u00e9), une donn\u00e9e (1). pc-M1, revue de code 07h52.",
+  "profile": "short",
+  "context": "policy",
+  "doc": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "\ud83d\ude00a\ud835\udc00\ud840\udc00e\u0301\u0000"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "variable",
+            "attrs": {
+              "key": "tenant.name"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expected": 6,
+  "utf16_units": 11
+}

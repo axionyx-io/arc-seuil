@@ -1,0 +1,25 @@
+# Arc Seuil — montages de référence pour la production (DISP-05, ADR-0026, docs/exploitation.md).
+#   docker compose -f compose.yaml -f compose.production.yaml …   (avec RAILS_ENV=production dans .env)
+# Aucun service ne peut écrire le code d'Arc Seuil (scripts bin/, lib/, .git, .env) : il est monté en LECTURE SEULE ;
+# seuls tmp/, log/ et storage/ (données, sauvegardées par bin/backup) restent en écriture. bin/backup et bin/restore
+# refusent de tourner en production si un service monte le code en écriture (lib/seuil/code_mount_check.rb).
+# Ce fichier fixe les montages seulement ; l'image et la commande de production relèvent de votre déploiement.
+# ci et recette-web sont des services de développement et de recette : également en lecture seule ici, ils ne
+# tournent pas en production.
+x-code-read-only: &code-read-only
+  volumes: !override
+    - type: bind
+      source: .
+      target: /app
+      read_only: true
+    - ./tmp:/app/tmp
+    - ./log:/app/log
+    - ./storage:/app/storage
+    - seuil_bundle:/bundle
+    - seuil_node_modules:/app/node_modules
+
+services:
+  web: *code-read-only
+  jobs: *code-read-only
+  ci: *code-read-only
+  recette-web: *code-read-only

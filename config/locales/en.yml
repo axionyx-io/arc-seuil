@@ -1,0 +1,1414 @@
+---
+en:
+  activemodel:
+    attributes:
+      site_settings:
+        colors: Colours
+        default_site: Default site
+        host_logins: Host list
+        hosts_mode: Available hosts
+        policy_kinds: Policies shown
+        texts: Site texts
+    errors:
+      messages:
+        colors_contrast: "%{key}: contrast %{ratio}:1 with the banner text, at least
+          %{minimum}:1 (WCAG AA)"
+        taken_by_other_tenant: is already the name of another organisation
+  activerecord:
+    attributes:
+      check_in:
+        badge_number: Badge number
+        declared_company: Declared company
+        declared_job_title: Declared job title
+        declared_salutation: Declared salutation
+      form_field:
+        key: Key
+        kind: Field type
+        label_i18n: Label
+        options: List values
+        requirement: Requirement
+      journey_version:
+        visitor_type_id: Visitor type
+      kiosk_layout:
+        document: Layout
+        lock_version: Edit version
+        site: Site
+        site_id: Site
+        updated_by: Changed by
+      kiosk_release:
+        number: Version number
+        publish_at: Publication time
+        snapshot: Published content
+        snapshot_sha256: Fingerprint
+        state: State
+      policy:
+        body_format: Text format
+        body_i18n: Text
+        document: Safety documentation
+        kind: Policy type
+        title_i18n: Title
+        validity_days: Signature validity (days)
+        version: Version
+      rich_text_asset:
+        byte_size: Size
+        content_type: File type
+        filename: File name
+        sha256: Checksum
+      site:
+        access_plan: Access map
+        address: Address
+        auto_checkout_at: Automatic check-out
+        name: Name
+        parking_plan: Parking map
+        time_zone: Time zone
+      site_tenant:
+        background: Background image
+        logo: Logo
+        logo_alt: Second logo (for the other background)
+        settings: Settings
+        wifi_passphrase: Wi-Fi passphrase of the day
+      tenant:
+        badge_mode: Visitor badges
+        color_accent: Accent colour
+        color_primary: Main colour
+        colors: Colours
+        default_locale: Default language
+        locales: Languages
+        name: Entity name
+        privacy_text: Privacy notice
+      visit_link:
+        url_token: Link (token)
+      visitor_correction:
+        proposed_changes: Proposed corrections
+      visitor_search_token:
+        token: Search token
+      visitor_type:
+        flow: Flow
+        key: Key
+        name_i18n: Name
+        position: Order
+      watchlist_alert:
+        matched_on: Checked identity
+      webhook_endpoint:
+        url: Address (URL)
+    errors:
+      messages:
+        demo_only: 'is not allowed in demonstration mode (allowed names: %{names})'
+        restrict_dependent_destroy:
+          has_one: Cannot delete record because a dependent %{record} exists
+      models:
+        site:
+          attributes:
+            entrances:
+              key_reused: 'reuses the key of a removed entrance (visits still carry
+                it): choose another key'
+        site_tenant:
+          attributes:
+            wifi_passphrase:
+              unchanged: is the same as the previous one (it must change every day)
+              weak: is too simple (at least 6 different characters)
+        tenant:
+          attributes:
+            base:
+              colors_contrast: "%{key}: contrast %{ratio}:1 with the banner text,
+                at least %{minimum}:1 (WCAG AA)"
+  admin_mailer:
+    directory_sync_aborted:
+      action: If these departures are real, check the directory and then force the
+        synchronisation from the "Directory" screen of Arc Seuil. Until then, these
+        accounts remain active.
+      body: 'The directory synchronisation stopped without changing anything: it would
+        have disabled %{count} of %{active} active accounts (more than 20%).'
+      greeting: Hello,
+      subject: Directory synchronisation stopped by the safeguard
+    rescue_locked:
+      action: 'If these attempts did not come from your team, do not unlock the account:
+        change its password from the console (seuil:rescue_account). Otherwise, unlock
+        it from the "Roles" screen of Arc Seuil; the audit log records who and when.'
+      body: The local rescue account "%{login}" was locked on %{at}, after 10 consecutive
+        failures (password or TOTP code).
+      greeting: Hello,
+      subject: Rescue account locked
+    scheduled_export:
+      body: The scheduled statistics export from %{from} to %{to} is ready (totals
+        only, no personal data).
+      demo: 'Early delivery on request (demo): in service, this e-mail is sent every
+        Monday (or on the 1st of the month for a monthly export).'
+      link: 'Open it while signed in to Arc Seuil, until %{expires} and at most %{uses}
+        times:'
+      open: Download the export
+      subject: Statistics export from %{from} to %{to}
+    sso_changed:
+      action: If you did not expect this change, open the Arc Seuil audit log (author
+        and details) and check the "Roles" screen, single sign-on section.
+      body: 'Your organisation''s single sign-on (SSO) has changed: %{change}, on
+        %{at}.'
+      changes:
+        configured: identity provider set up or changed
+        domain_added: sign-in domain added
+        domain_removed: sign-in domain removed
+        domain_verified: sign-in domain proven
+        removed: identity provider removed
+      domain: 'Domain: %{domain}'
+      greeting: Hello,
+      sole: 'You are the only active administrator of your organisation: appoint a
+        second one, so that such a change is not seen by one person only.'
+      subject: Single sign-on changed
+    two_factor_enrolled:
+      action: If this was not you, warn an Arc Seuil administrator at once and have
+        your directory password changed.
+      body: Two-factor authentication for your account « %{login} » was turned on
+        on %{at} (authenticator app registered).
+      greeting: Hello,
+      subject: Two-factor authentication turned on for your account
+    two_factor_suspended:
+      action: If these attempts did not come from this person, warn them and have
+        their directory password changed. The suspension can be lifted earlier from
+        the « Roles » screen of Arc Seuil; the audit log keeps who and when.
+      body: The account « %{login} » was suspended on %{at} for %{minutes} minutes
+        after 10 wrong two-factor codes. It is never locked permanently.
+      greeting: Hello,
+      subject: Account temporarily suspended (two-factor authentication)
+  app:
+    admin:
+      copy_building_not_managed: 'The destination site''s building is managed by another
+        entity: the automatic check-out time cannot be copied there.'
+      form_fields:
+        journey_sources:
+          draft: draft
+          published: published version
+        standard: A standard field cannot be deleted; hide it instead.
+        used_by_journey: This field drives a branch of the “%{type}” journey before
+          the “%{step}” step (%{source}); remove the branch in the Journey tab first.
+        used_by_rule: This field is used by a journey rule; remove the rule first.
+      policies:
+        conflict: This policy was just created elsewhere; reload the page.
+        document_safety_only: The safety document only goes with the safety policy.
+        reference_text_missing: 'The %{locale_name} text (reference language) is empty:
+          write it before saving.'
+        stale: This policy was changed by someone else since you opened it; nothing
+          was saved. Reload the page to start from the current version.
+        superseded: 'Version %{version} was replaced by version %{latest}: it can
+          be read but not changed. Open version %{latest} to change the policy.'
+      rich_text_errors:
+        bad_attr: Some formatting uses a value that is not allowed.
+        bad_attrs: Some formatting uses a value that is not allowed.
+        bad_content: Invalid text structure.
+        bad_context: Unknown text context.
+        bad_image: An image is missing or changed.
+        bad_link: 'Link address refused: only http, https and mailto are allowed.'
+        bad_marks: Invalid formatting.
+        bad_node: This text contains an unknown element.
+        bad_profile: Unknown text type.
+        bad_smart_block: Block not available in this text.
+        bad_text: Invalid text.
+        empty_container: A block is empty.
+        empty_list: A list is empty.
+        empty_row: A table row is empty.
+        empty_table: A table is empty.
+        mark_not_allowed: This text contains formatting not allowed here.
+        node_not_allowed: This text contains an element not allowed here.
+        not_a_document: The content received is not a valid text.
+        table_too_large: Table too large.
+        too_deep: The text is nested too deeply.
+        too_large: The text is too large.
+        too_long: The text is too long.
+        too_long_counted: "%{locale_code}: text too long (%{count} characters, %{max}
+          at most)."
+        too_many_blocks: The text has too many paragraphs.
+        too_many_images: Too many images.
+        unknown_variable: Some inserted data is not available in this text.
+      sites:
+        in_use: This site still has kiosks or visits and cannot be deleted.
+      subject_during_evacuation: 'This person is on the list of an ongoing evacuation:
+        erasure refused until the evacuation has ended.'
+      template_kind_conflict: 'Field with the same key but another type in the template
+        (%{fields}): the template cannot be applied, answers already entered would
+        be read with another type.'
+      uploads:
+        blank: Empty or unreadable file.
+        dimensions: Image too large or unreadable (4096 pixels per side at most).
+        dimensions_max: Image too large or unreadable (%{side} pixels per side and
+          %{megapixels} million pixels at most).
+        too_large: File too large (%{max} MB at most).
+        type: File type not accepted.
+    answer_no: 'No'
+    answer_yes: 'Yes'
+    badges:
+      already: A badge has already been issued or is being issued.
+      expired: The planned end of this visit has passed (margin included); a badge
+        would already be expired.
+      invalid: Badge not possible.
+      left: This visitor has already left.
+      mode: Exos badges are not enabled for this entity (“Badges” setting).
+      no_profile: No access profile for this visitor type nor for the building.
+      number_errors:
+        format: 'Badge number: at least one digit, only unaccented letters, digits,
+          dot and hyphen (e.g. 1234, A-12, B.7); a name is not a number.'
+        left: This visitor has already left.
+        mode: Badge numbers are not enabled for this entity (“Badges” setting).
+        too_long: Badge number too long (%{max} characters at most).
+      profile_not_allowed: This access profile is neither the visitor type's nor the
+        building's.
+    check_ins:
+      already_left: This visitor has already left.
+      already_present: 'A visit is already open for this person at this site: no new
+        arrival was recorded.'
+      busy: 'Another arrival for this person is being recorded: try again in a moment.'
+      directory_unavailable: The directory is not answering; try again in a moment.
+      not_expected: This visitor is no longer expected (already arrived, left or cancelled).
+      not_today: This visit is not scheduled today at this site.
+    demo_invitation:
+      duplicate: This invitation has already been received.
+      invalid: 'Incomplete invitation: subject, future date, duration of 15 to 600
+        minutes and 1 to 10 guests with name and email.'
+    email_templates:
+      blocks:
+        arrival_details: Arrival details
+        arrival_qr: Arrival QR
+        notice: Seuil message
+        visit_details: Appointment details
+        visit_links: Visit links
+        wifi_credentials: Wi-Fi access
+      body_label: E-mail body
+      foreign_blocks: A block may appear only once, and only in its own e-mail.
+      missing_blocks: 'Required blocks missing: %{list}'
+      unknown_variables: 'Unknown variables: %{list}'
+    employee_presence:
+      leave_refused:
+        evacuation: 'Evacuation in progress at this site: your departure is not recorded.
+          Go to your assembly point.'
+        too_soon: 'You have only just arrived: your departure cannot be recorded yet.'
+    forms:
+      blank: required
+      invalid: invalid value
+      too_long: "%{count} characters at most"
+      too_many: "%{count} at most"
+    javascript_required: This page requires JavaScript.
+    parcels:
+      already_closed: This parcel has already been handed over or returned.
+      label_invalid: 'Label photo rejected: JPEG or PNG up to 5 MB.'
+      signature_required: The recipient must sign to collect the parcel.
+    preferences:
+      channel_required: 'Keep at least one channel for your arrival notices: email
+        or Microsoft Teams.'
+      delegate_invalid: This colleague cannot be your assistant (no or inactive account
+        in the entity, or yourself).
+      request_invalid: 'The request is incomplete: reload the page and try again.'
+      teams_unavailable: 'Microsoft Teams is not connected for your entity: your notices
+        are still sent by email.'
+    registry:
+      out_of_window: The register can be read at most one year before or after today.
+    roll_call:
+      unknown_point: Unknown assembly point at this site.
+    sessions:
+      backup_codes_continue: Continue to the back office
+      backup_codes_lead: 'Write down these backup codes and keep them safe: each one
+        allows a single sign-in if you no longer have your app. They will not be shown
+        again.'
+      backup_codes_title: Backup codes
+      enroll_lead: Your organisation requires two-factor authentication. Scan this
+        QR code with your authenticator app (or enter the key), then type the six-digit
+        code it shows.
+      enroll_qr_alt: QR code to scan with the authenticator app
+      enroll_secret: Key to enter manually
+      enroll_title: Two-factor authentication
+      expired: Your session has ended. Sign in again to continue.
+      failures:
+        account_disabled: This account is disabled.
+        directory_unavailable: The directory is not responding; try again or use the
+          rescue account.
+        invalid_credentials: Incorrect username or password.
+        invalid_otp: Incorrect code.
+        otp_expired: Time expired, please sign in again.
+        otp_not_enabled: The second factor is not set up for this account.
+        sso_account_conflict: This login already exists in Arc Seuil for another account;
+          ask your entity's administrator.
+        sso_assertion_invalid: Provider response refused (signature, audience or time);
+          try again.
+        sso_denied: Single sign-on cancelled or refused by the provider.
+        sso_domain_mismatch: This account does not belong to a domain allowed for
+          your entity.
+        sso_expired: Time is up, start single sign-on again.
+        sso_failed: Single sign-on failed; try again or use the rescue account.
+        sso_groups_overage: 'This account has too many groups: the administrator must
+          limit the groups sent to the application.'
+        sso_no_role: This account has no role in Arc Seuil.
+        sso_rejected: The provider refused the sign-in; try again.
+        sso_state: Single sign-on expired or already used; start again.
+        sso_subject: The provider did not send a stable identifier for this account.
+        sso_suspended: 'Subscription suspended: no new account can be created for
+          now; existing accounts sign in as usual.'
+        sso_unavailable: 'The single sign-on provider is not responding: use the rescue
+          account.'
+        sso_unknown_domain: No single sign-on is configured for this address.
+        two_factor_suspended: Two-factor authentication suspended until %{until}.
+        two_factor_suspended_notified: Two-factor authentication suspended until %{until};
+          your entity's administrators have been notified by email.
+      lead: Sign in with your company account.
+      login: Username
+      otp_code: Code
+      otp_lead: Enter the code from your authenticator app or a backup code.
+      otp_title: Second factor
+      password: Password
+      sign_out: Sign out
+      signed_out: You have been signed out.
+      sso:
+        continue: Continue
+        continue_lead: Signing in…
+        demo_lead: 'Demo: demonstration provider.'
+        email: Work e-mail address
+        lead: With your organisation's account; your provider asks for the second
+          factor (code).
+        or: or
+        redirect: Continue to the provider
+        redirect_lead: Redirecting to your sign-in provider…
+        submit: Continue with single sign-on
+        title: Single sign-on
+        unavailable: 'The sign-in provider is not responding: use the login and password
+          above.'
+      submit: Continue
+      title: Sign in
+      welcome: Welcome, %{name}.
+    site_staff:
+      import:
+        headers:
+          department: Department
+          first_name: First name
+          last_name: Last name
+    sites_quota: 'The subscription''s number of sites is reached: add a site to the
+      subscription to create another one.'
+    statistics:
+      period_errors:
+        format: 'Unreadable date: pick the dates in the calendar.'
+        future: 'The period cannot end after today: choose a past end date or today.'
+        order: 'The end date is before the start date: swap them.'
+        span: 'The period is longer than two years: shorten it.'
+    suspended: 'Subscription suspended: the organisation is read-only. The emergency
+      list and evacuation remain available.'
+    tenant_selections:
+      none: No entity is assigned to you.
+      selected: Entity %{name} selected.
+      title: Choose an entity
+    title: Back office
+    uploads_busy: 'Many uploads at the same time: please try again in a few seconds,
+      nothing was lost.'
+    visitor_corrections:
+      conflict:
+        already_in_visit: 'This record is already part of this visit: nothing was
+          applied.'
+        nothing_applicable: 'No line of this proposal can be applied: ignore it.'
+        open_passage: 'This person already has an ongoing arrival on this site: record
+          their departure first, then apply.'
+      uncheckable: 'The new name cannot be compared with the watchlist: nothing was
+        applied. Check the person.'
+    visitors:
+      phone_invalid: 'Invalid number: enter a mobile number, for example 079 123 45
+        67 or +41 79 123 45 67.'
+      phone_not_saved: 'The journal could not be written: nothing was changed. Please
+        try again.'
+    visits:
+      announcement_has_name: The announcement title must not name a visitor or the
+        host.
+      approval_unreachable: 'No approver could be notified by e-mail (none has an
+        address). The visit is waiting in “Approvals”: let an approver know yourself.'
+      confirm_guests: 'Unauthenticated Outlook invitation: add each proposed guest
+        yourself (“Add this guest”).'
+      import:
+        errors:
+          blank: Empty or unreadable file.
+          bomb: Abnormally compressed Excel file rejected.
+          encoding: 'Unsupported encoding: save the file as CSV UTF-8.'
+          formula: value rejected (formula)
+          headers: 'Columns not recognised: use the template (Last name column is
+            required).'
+          macros: Excel file with macros or external links rejected.
+          too_large: File too large (2 MB at most).
+          too_many_rows: 'Too many rows (%{max} at most): file rejected.'
+          unreadable: Unreadable file (CSV or Excel .xlsx expected).
+        headers:
+          company: Company
+          email: Email
+          first_name: First name
+          job_title: Job title
+          last_name: Last name
+          phone: Phone
+          salutation: Title
+      invitation_closed: This visit is no longer expected; the invitation cannot be
+        resent.
+      invitation_quota: Daily invitation limit reached for the entity.
+      no_approver: 'No approver for this visit type: neither the host''s manager in
+        the directory nor anyone with “Approve visits”. Ask the administrator to appoint
+        one.'
+      not_expected: Only a visit that is still expected can be changed or cancelled.
+      past_move: A visit cannot be moved into the past.
+      visitor_link_closed: This visit is no longer expected; no link can be created.
+      visitor_link_not_recoverable: This visitor's current link was sent before links
+        were kept and cannot be shown again. Create a new link (the old one will stop
+        working).
+      visitor_link_unavailable: This link does not apply to this visitor.
+      weekdays_only_shift: 'A weekdays-only series cannot be moved to another day:
+        change only the time, or move this visit alone.'
+      weekdays_only_weekend: 'The first visit falls on a weekend: choose a weekday,
+        or untick “Weekdays only”.'
+  attributes:
+    access_profile: Access profile
+    action: Action
+    ad_group_dn: Directory group (DN)
+    ad_guid: Directory identifier (GUID)
+    after: After
+    arrived_at: Arrival time
+    attempts: Attempts
+    attendees: Attendees
+    auth: Authentication
+    before: Before
+    carrier: Carrier
+    cc: Copy (Cc)
+    channel: Channel
+    check_in: Check-in
+    check_in_id: Check-in
+    client_id: Client ID
+    client_secret: Client secret
+    collector_name: Collector name
+    company: Company
+    company_normalized: Company
+    confirmed_via: Confirmed via
+    custom_fields: Custom fields
+    data: Data
+    data_type: Data type
+    days: Duration (days)
+    delivery: Delivery method
+    demo_body: Demo SMS text
+    demo_email: Demo SMS address
+    department: Department
+    digest: Fingerprint
+    domain: Domain
+    duration_min: Duration (minutes)
+    email: Email address
+    employee_presence_id: Employee presence
+    entry_kind: Entry type
+    evacuation: Evacuation
+    event: Event
+    events_count: Number of events
+    expires_at: Expiry
+    first_name: First name
+    frequency: Frequency
+    group_dn: Directory group (DN)
+    groups_claim: Groups claim
+    host_user: Host
+    image_sha256: Image fingerprint
+    intro: Introduction text
+    issued_at: Issued at
+    issuer: Issuer
+    job_title: Job title
+    key: Key
+    kind: Kind
+    kiosk: Kiosk
+    label_i18n: Label
+    last_name: Last name
+    last_name_normalized: Last name
+    locale: Language
+    location: Location
+    login: Directory login
+    marked_safe_at: Marked safe at
+    match_kind: Match type
+    name: Name
+    name_i18n: Name
+    name_normalized: Name
+    occurred_at: Event time
+    origin: Origin
+    otp_backup_codes: Backup codes
+    otp_secret: Two-factor secret
+    outro: Closing text
+    participants_count: Number of participants
+    password: Password
+    phone: Phone
+    policy: Policy
+    policy_sha256: Policy fingerprint
+    policy_version: Policy version
+    position: Order
+    printer_name: Printer
+    protocol: Protocol
+    public_id: Identifier
+    purpose: Purpose
+    questionnaire_data: Questionnaire answers
+    reason: Reason
+    received_at: Received at
+    recipient: Recipient
+    recipient_user: Recipient
+    reference: Reference
+    request_key: Requested document
+    revoke_reason: Revocation reason
+    role: Role
+    role_id: Role
+    safety_frequency: Safety briefing frequency
+    salutation: Title
+    saml_groups_attribute: SAML groups attribute
+    saml_idp_certificate: Provider SAML certificate
+    saml_idp_entity_id: Provider SAML entity ID
+    saml_idp_sso_url: Provider SAML sign-in URL
+    saml_login_attribute: SAML login attribute
+    scheduled_at: Scheduled time
+    scheduled_export: Scheduled export
+    scope: Scope
+    secret: Secret
+    signature_sha256: Signature fingerprint
+    signed_at: Signed at
+    site: Site
+    site_staff: Declared employee
+    site_staff_id: Declared employee
+    slug: Entity identifier
+    sms_gateway_credentials: SMS gateway credentials
+    sms_phone: SMS phone
+    source: Source
+    ssid: Wi-Fi network (SSID)
+    sso_provider: Identity provider
+    started_at: Start
+    state: State
+    status: Status
+    subject: Subject
+    subject_digest: Identity fingerprint
+    sync_state: Sync state
+    template: Template
+    tenant: Entity
+    tenant_id: Entity
+    trigger: Trigger
+    uploaded_at: Uploaded at
+    user: Account
+    user_id: Account
+    username: Username
+    uses_left: Uses left
+    valid_from: Valid from
+    valid_until: Valid until
+    via: Channel
+    visit: Visit
+    visit_visitor: Visit participant
+    visitor: Visitor
+    visitor_id: Visitor
+    visitor_type: Visitor type
+    webhook_endpoint: Webhook endpoint
+    wifi_passphrase: Daily Wi-Fi passphrase
+    wifi_passphrase_pending: Pending Wi-Fi passphrase
+  audit_events:
+    actions:
+      api_token_issued: API token issued
+      api_token_revoked: API token revoked
+      backup_created: Backup created
+      backup_restored: Backup restored
+      badge_cancelled: Exos badge issuance cancelled
+      badge_failed: Badge failed
+      badge_issued: Badge issued
+      badge_number_set: Badge number entered
+      badge_requested: Badge requested
+      badge_revoked: Badge deactivated
+      check_in_arrived: Arrival
+      check_in_left: Departure
+      check_in_overstay_alerted: Overstay alert
+      check_in_photo_taken: Photo taken
+      check_in_photo_viewed: Photo viewed
+      cross_tenant_read: Cross-entity read on a shared site
+      delegation_granted: Delegation to an assistant
+      delegation_revoked: Delegation revoked
+      demo_dates_shifted: Demo data set moved to today (dates shifted)
+      demo_outage_ended: Simulated outage ended (demo)
+      demo_outage_started: Simulated outage started (demo)
+      directory_sync_aborted: Directory sync aborted
+      directory_sync_requested: Directory sync requested
+      directory_synced: Directory synchronised
+      email_template_updated: Email template updated
+      emergency_offline_copy: Offline copy of the emergency list
+      employee_presence_leave_refused: Employee departure refused
+      employee_presence_left: Employee departure
+      employee_qr_issued: Employee QR issued
+      evacuation_ended: Evacuation ended
+      evacuation_sms_delivered: Evacuation SMS sent
+      evacuation_sms_failed: Evacuation SMS not delivered
+      evacuation_sms_none: No evacuation SMS sent
+      evacuation_sms_sent: Evacuation SMS requested
+      evacuation_started: Evacuation started
+      export_created: Export
+      form_field_created: Form field added
+      form_field_deleted: Form field deleted
+      form_field_updated: Form field updated
+      group_mapping_created: Directory group mapped to a role
+      group_mapping_deleted: Group mapping removed
+      inbound_ambiguous: Ambiguous inbound invitation
+      install_completed: Installation completed
+      intranet_failed: Intranet publication failed
+      intranet_published: Intranet announcement published
+      intranet_withdrawn: Intranet announcement withdrawn
+      invitation_confirmed: Outlook invitation confirmed
+      invitation_dismissed: Outlook invitation dismissed
+      invitation_received: Outlook invitation received
+      journey_draft_restored: Journey draft restored from a version
+      journey_draft_saved: Journey draft saved
+      journey_version_frozen: Journey version frozen
+      kiosk_activated: Kiosk activated
+      kiosk_activation_code_issued: Kiosk activation code issued
+      kiosk_created: Kiosk created
+      kiosk_design_opened: Studio tablet simulation opened
+      kiosk_layout_updated: Tablet layout saved (draft)
+      kiosk_preview_rejected: Preview refused
+      kiosk_previewed: Journey preview
+      kiosk_qr_rejected: QR code refused
+      kiosk_release_cancelled: Tablet publication cancelled
+      kiosk_release_published: Tablet version published
+      kiosk_release_rescheduled: Tablet publication time changed
+      kiosk_release_scheduled: Tablet publication scheduled
+      kiosk_remote_issued: "“On my phone” QR issued"
+      kiosk_remote_opened: Journey opened on a phone
+      kiosk_remote_rejected: Phone journey refused
+      kiosk_remote_used: Phone journey completed
+      kiosk_returning: Returning visitor looked up by email
+      kiosk_revoked: Kiosk revoked
+      kiosk_search: Kiosk search
+      kiosk_updated: Kiosk updated
+      kiosk_visitor_correction_proposed: Visitor corrections proposed at the kiosk
+      kiosk_walkin_refused: Arrival refused at the kiosk (visit already open)
+      label_failed: Label failed
+      label_printed: Label printed
+      messaging_misconfigured: Messaging misconfigured
+      notification_demo_relayed: Real relay of a demo SMS (email)
+      notification_failed: Message failed
+      notification_preference_updated: Notification preferences updated
+      notification_queued: Message queued
+      notification_sent: Message sent
+      parcel_collected: Parcel collected
+      parcel_label_viewed: Parcel label viewed
+      parcel_received: Parcel received
+      parcel_reminded: Parcel reminder
+      parcel_returned: Parcel returned
+      parcel_signature_viewed: Parcel signature viewed
+      policy_activated: Policy activated
+      policy_created: Policy created
+      policy_paper_acknowledged: Policy signed on paper
+      policy_signed: Policy signed
+      policy_updated: Policy updated
+      purge_executed: Retention purge
+      purge_failed: Retention purge failed
+      questionnaire_submitted: Questionnaire submitted
+      rate_limit_reset: Sign-in rate-limit counters reset
+      rescue_account_created: Rescue account created
+      rescue_account_locked: Rescue account locked
+      rescue_account_otp_enabled: Rescue account two-factor authentication enabled
+      rescue_account_unlocked: Rescue account unlocked
+      retention_rule_updated: Retention period updated
+      role_created: Role created
+      role_deleted: Role deleted
+      role_granted: Role granted
+      role_revoked: Role revoked
+      role_updated: Role updated
+      roles_synced: Roles synchronised
+      roll_call_marked: Person marked at roll call
+      roll_call_unmarked: Roll call mark removed
+      session_locked: Sign-in suspended
+      session_login: Sign-in
+      session_login_failed: Sign-in refused
+      session_logout: Sign-out
+      session_tenant_selected: Entity selected
+      settings_changed: Settings changed
+      site_created: Site created
+      site_deleted: Site deleted
+      site_staff_created: Employee declared on a site
+      site_staff_deleted: Declared employee removed
+      site_staff_imported: Declared employees imported
+      site_staff_updated: Declared employee updated
+      site_tenant_updated: Site settings updated
+      site_updated: Site updated
+      sso_account_created: Account created through single sign-on
+      sso_configured: Single sign-on configured
+      sso_domain_added: Single sign-on domain added
+      sso_domain_removed: Single sign-on domain removed
+      sso_domain_unverified: Single sign-on domain unverified
+      sso_domain_verified: Single sign-on domain verified
+      sso_removed: Single sign-on removed
+      sso_roles_expired: Single sign-on roles expired
+      subject_erased: Personal data erased
+      subject_exported: Personal data exported
+      subject_searched: Personal data search
+      task_confirmed: Task list confirmed
+      tenant_sms_credentials_changed: SMS credentials changed
+      tenant_updated: Entity updated
+      two_factor_enrolled: Two-factor authentication enrolled
+      two_factor_reset: Two-factor authentication reset by an administrator
+      two_factor_sessions_closed: Sessions closed when two-factor authentication was
+        turned on
+      two_factor_suspended: Two-factor authentication suspended (15 min)
+      two_factor_unlocked: Account unlocked (second factor)
+      user_deactivated: Account deactivated
+      user_reactivated: Account reactivated
+      user_relinked: Account relinked to the directory
+      visit_approval_requested: Approval requested
+      visit_approved: Visit approved
+      visit_cancelled: Visit cancelled
+      visit_created: Visit created
+      visit_link_issued: Visit link issued
+      visit_link_revoked: Visit link revoked
+      visit_link_shown: Visit link copied or opened
+      visit_no_approver: No approver
+      visit_no_show: Visitor no-show
+      visit_refused: Visit refused
+      visit_sms_consent: SMS consent
+      visit_updated: Visit updated
+      visit_visitor_locale: Visitor's language chosen
+      visitor_book_imported: Address book imported
+      visitor_book_phone_changed: Contact phone changed
+      visitor_correction_applied: Visitor corrections applied to the record
+      visitor_correction_ignored: Visitor corrections ignored
+      visitor_document_downloaded: Visitor document downloaded
+      visitor_type_created: Visitor type created
+      visitor_type_deleted: Visitor type deleted
+      visitor_type_updated: Visitor type updated
+      watchlist_alert_cleared: Alert cleared
+      watchlist_alert_confirmed: Alert confirmed
+      watchlist_alert_raised: Watchlist alert raised
+      watchlist_alert_read: Alert read
+      watchlist_changed: Watchlist changed
+      watchlist_created: Watchlist entry added
+      watchlist_deleted: Watchlist entry deleted
+      watchlist_reviewed: Watchlist entry reviewed
+      watchlist_share_consulted: Shared list consulted
+      watchlist_updated: Watchlist entry updated
+      watchlist_viewed: Watchlist viewed
+      webhook_created: Webhook added
+      webhook_deleted: Webhook removed
+      webhook_failed: Webhook delivery failed
+      webhook_updated: Webhook updated
+      wifi_failed: Wi-Fi access failed
+      wifi_issued: Wi-Fi access issued
+      wifi_purged: Wi-Fi access purged
+      wifi_revoked: Wi-Fi access revoked
+    invalid_date: 'Invalid date: the year must have 4 digits.'
+    no_point: No point
+    subjects:
+      api_token: API token
+      audit_anchor: Log anchor
+      audit_event: Log event
+      badge: Badge
+      check_in: Passage
+      contractor_stat: Contractor hours
+      daily_stat: Daily statistic
+      email_template: E-mail template
+      employee_presence: Employee presence
+      employee_qr_code: Employee QR code
+      evacuation: Evacuation
+      evacuation_sms: Evacuation text message
+      evacuation_staff: Declared employee (evacuation snapshot)
+      export_link: Export link
+      form_field: Form field
+      group_role_mapping: Group → role mapping
+      inbound_invitation: Received Outlook invitation
+      journey_version: Journey version
+      kiosk: Kiosk
+      kiosk_layout: Tablet layout
+      kiosk_release: Tablet version
+      kiosk_remote_session: Kiosk remote session
+      notification: Message sent
+      notification_preference: Notification preference
+      parcel: Parcel
+      policy: Policy
+      retention_rule: Retention rule
+      rich_text_asset: Image in formatted text
+      role: Role
+      role_assignment: Role assignment
+      roll_call_mark: Roll-call mark
+      scheduled_export: Scheduled export
+      session: Session
+      signature: Signature
+      site: Site
+      site_staff: Declared employee
+      site_tenant: Site entity
+      sms_credit: Text message credit
+      sso_domain: Single sign-on domain
+      sso_identity: Single sign-on identity
+      sso_provider: Single sign-on provider
+      task: Task
+      tenant: Entity
+      user: Account
+      visit: Visit
+      visit_link: Visitor link
+      visit_visitor: Visit visitor
+      visitor: Visitor
+      visitor_correction: Visitor corrections
+      visitor_document: Visitor document
+      visitor_search_token: Address book search token
+      visitor_type: Visitor type
+      watchlist_alert: Watchlist alert
+      watchlist_entry: Watchlist entry
+      webhook_delivery: Webhook delivery
+      webhook_endpoint: Webhook
+      wifi_credential: Wi-Fi access
+  date:
+    formats:
+      default: "%d/%m/%Y"
+      long: "%-d %B %Y"
+      short: "%-d %b"
+  demo:
+    banner: DEMONSTRATION — fictitious data
+  demo_sms:
+    at: 'Time: %{time} (%{zone})'
+    body: 'SMS text:'
+    note: 'Demo: this SMS is delivered by email.'
+    recipient: 'Intended SMS recipient: %{number}'
+    relay:
+      kind: 'Type: %{kind}'
+      see_app: The exact SMS text can be read in Arc Seuil, Deliveries screen (View
+        the SMS).
+      templates:
+        evacuation: Evacuation (alert or drill)
+        visit_reminder: Visit reminder
+        wifi: Guest Wi-Fi access
+    subject: SMS (demo) — %{text}
+  emergency_pdf:
+    badge: Badge no.
+    declared: declared on site
+    drill_banner: DRILL — NOT A REAL ALARM
+    employee: Employee
+    group: "%{name} (group of %{count} people)"
+    headers:
+    - Entity
+    - Person
+    - Company
+    - Host
+    - Arrival
+    - Status
+    left: Left at %{time}
+    missing: Not found
+    phone_kiosk: "%{number} (entered at the kiosk)"
+    phone_link: "%{number} (given by the link)"
+    real_banner: EVACUATION IN PROGRESS
+    safe: Safe (%{point})
+    started: Evacuation started on %{time}.
+    title: Emergency list
+  errors:
+    messages:
+      accepted: must be accepted
+      acts_as_tenant:
+        association_invalid: does not belong to the current entity
+        tenant_mismatch: does not belong to the current entity
+      blank: can't be blank
+      empty: can't be empty
+      inclusion: is not included in the list
+      taken: has already been taken
+  evacuation_report:
+    duration_minutes: "%{minutes} min %{seconds} s"
+    duration_seconds: "%{seconds} s"
+    headers:
+    - Person not accounted for
+    - Company
+    - Host
+    - Arrival
+    no_point: No point
+    points: 'By assembly point: %{list}'
+    summary: 'Duration: %{duration}. Present: %{people}; safe: %{safe}; left: %{left};
+      not accounted for: %{missing} (of whom %{others} from other entities of the
+      site, named only in their own report).'
+    title: Evacuation report
+  exports:
+    audit:
+      headers:
+      - Date
+      - Account
+      - Action
+      - Subject
+      - Before
+      - After
+      - IP address
+      - Action (label)
+      - Subject (label)
+      - Timestamp (ISO 8601)
+    contractor_hours:
+      headers:
+      - Company
+      - Day
+      - Visits
+      - People
+      - Hours
+      - No recorded departure
+    count:
+      one: "%{count} person"
+      other: "%{count} people"
+    empty: Nobody on site.
+    missing_glyphs: '"?": character missing from the font; the exact name is in Arc
+      Seuil (Emergency screen).'
+    page: Page <page> / <total>
+    presence:
+      badge: Badge no.
+      filename: on-site
+      headers:
+      - Entity
+      - Visitor
+      - Company
+      - Host
+      - Type
+      - Arrival
+      title: People on site
+    statistics:
+      headers:
+      - Day
+      - Site
+      - Visitor type
+      - Host
+      - Entity
+      - Visits
+      - Cancelled
+      - No-shows
+      - Arrivals
+      - Pre-registered arrivals
+      - At kiosk
+      - At desk
+      - Policy required
+      - Policy signed
+      - Total duration of completed visits (min)
+      - Completed visits
+  guest:
+    expired:
+      back: Back to home
+      lead: This link is no longer valid. If you received a more recent e-mail (reminder
+        the day before, changed visit), use its link; otherwise contact the person
+        who invited you.
+      title: Link expired
+    javascript_required: This page requires JavaScript.
+    privacy:
+      default: "%{tenant} records your visit (identity, arrival and departure times,
+        person visited) for site security and the evacuation list. This data is kept
+        for the period set by %{tenant}, then deleted. To access it or have it deleted,
+        please ask at reception."
+      title: Privacy — %{tenant}
+    replaced:
+      lead: 'This link has been replaced: use the link in your latest e-mail from
+        %{tenant}.'
+      title: Link replaced
+    sms:
+      invalid_phone: Enter a valid mobile number (country allowed by the organisation).
+    title: Your visit
+  helpers:
+    submit:
+      create: Create %{model}
+  host_mailer:
+    approval_requested:
+      action: 'Approve or refuse:'
+      body: "%{host} is planning a visit at %{site} on %{time} (visitors: %{count}).
+        No invitation has been sent: it is waiting for your approval."
+      subject: 'Visit to approve: %{host}, %{date}'
+    visit_approved:
+      body: 'Your visit planned at %{site} on %{time} has been approved; the invitation
+        has been sent (visitors: %{count}).'
+      subject: 'Visit approved: %{date}'
+    visit_refused:
+      body: Your visit at %{site} on %{time} was not approved. No invitation was sent
+        to the visitors.
+      subject: 'Visit refused: %{date}'
+    visitor_arrived:
+      body: "%{visitor} has just checked in at the %{site} reception (%{time})."
+      company: 'Company: %{company}'
+      entrance: 'Entrance: %{entrance}'
+      greeting: Hello,
+      participants:
+        one: Group of %{count} person.
+        other: 'Group of %{count} people (lead: the person above).'
+      subject: 'Your visitor has arrived: %{visitor} (%{company})'
+      subject_no_company: 'Your visitor has arrived: %{visitor}'
+      visitors:
+        one: Visit with %{count} visitor.
+        other: Visit with %{count} visitors.
+      waiting_area: 'Waiting area: %{place}'
+    visitor_cancelled:
+      body: "%{visitor} cancelled the visit planned at %{site} on %{time}, using the
+        invitation link."
+      others: The visit remains planned for the other visitors.
+      subject: 'Visit cancelled by the visitor: %{visitor}, %{date}'
+      whole: 'The visit is cancelled: no visitor is expected any more.'
+    visitor_overstay:
+      action: If they have left, please record their departure at reception; otherwise,
+        let reception know.
+      body: "%{visitor} is still checked in at %{site}: the visit was expected to
+        end at %{time}."
+      subject: Visitor still on site after the expected time (%{site})
+  intranet:
+    default_title: Visit from %{company}
+  journey:
+    check: 'Journey “%{type}”: %{message}'
+    errors:
+      answer_before_form: A branch on an answer must come after the Form step.
+      branch_duplicate_value: Two paths of the same branch have the same value.
+      branch_else: Each branch needs at least one path and an “otherwise” path.
+      condition: A branch condition is incomplete.
+      cycle: The journey loops back on itself.
+      document_too_large: The journey is too large (%{max} bytes at most).
+      duplicate_id: Two steps have the same identifier.
+      end_count: The journey must have exactly one end.
+      field_kind: The chosen question cannot drive a branch (yes/no or list only).
+      identity_first: The Identity step must come first.
+      malformed: The journey is malformed.
+      required_step: Every path must go through the “%{step}” step.
+      settings_too_large: A step's settings are too large (%{max} bytes at most).
+      start_count: The journey must have exactly one start.
+      step_exits: A step does not have exactly one next step.
+      step_repeated: The “%{step}” step appears twice on the same path.
+      summary_last: The summary must be the last step.
+      too_many_branches: Too many branches (%{max} at most).
+      too_many_edges: Too many connections (%{max} at most).
+      too_many_nodes: Too many steps (%{max} at most).
+      unknown_field: A branch refers to a question that no longer exists.
+      unknown_kind: Unknown journey element.
+      unknown_node: A connection refers to a missing step.
+      unknown_step: Unknown step.
+      unreachable: A step cannot be reached or does not lead to the end.
+      value: A branch path refers to a value that does not exist.
+      version: Unknown journey format version.
+      when_outside_branch: A condition is set outside a branch.
+    steps:
+      form: Form
+      host: Host
+      identity: Identity
+      photo: Photo
+      policy: Document to sign
+      safety: Safety instructions
+      summary: Summary
+      tasks: Safety points
+  kiosk:
+    activation:
+      code: Activation code
+      done: Tablet “%{name}” activated.
+      expired_page: The page had expired. Enter the code again.
+      hint: 'Generate the code in the back office: Home, “Kiosks” section, “Generate
+        a code” button. It works once and is valid for 15 minutes.'
+      invalid: Invalid or expired code.
+      lead: Enter the activation code provided by your administrator.
+      submit: Activate
+      throttled: Too many attempts. Wait a minute, then enter the code again.
+      title: Activate this tablet
+      visitor: Are you a visitor?
+    degraded: Please go to the reception desk.
+    forms:
+      blank: Please fill this in.
+      invalid: Invalid value.
+      too_long: "%{count} characters at most."
+    greeting:
+      goodbye: Goodbye %{name}
+      hello: Hello %{name}
+    photo:
+      consent: I agree that %{entity} takes my photo for my badge and the reception
+        desk. It is kept for %{days} days, then deleted; it is never sent by email.
+      invalid: The photo could not be saved; take it again or continue without a photo.
+    policies:
+      changed: The policy has just been updated; please read it again.
+      signature_required: Please sign in the box.
+    safety:
+      required: Please go through the safety instructions to the end.
+    title: Reception
+  kiosk_layout:
+    problems:
+      block_id: Invalid block identifier.
+      blocks: The block list is invalid.
+      color: 'Invalid colour (%{a}): #RRGGBB format.'
+      contrast: 'Insufficient contrast (%{a}): choose a compliant colour.'
+      duplicate_id: Two blocks share the same identifier.
+      keys: The document contains an unknown key (%{a}).
+      kind: Unknown block type (%{a}).
+      layout: Invalid template in %{a}.
+      missing_required: 'Required block missing in %{a}: %{b}.'
+      orientations: Both landscape and portrait are required.
+      other: Invalid layout (%{code}).
+      placed_twice: A block is placed twice in %{a}.
+      props: Invalid setting on block %{a}.
+      schema: Unknown document version.
+      single: The « %{a} » block may appear only once.
+      text: Invalid text on block %{a}.
+      text_length: Text too long on block %{a} (at most %{b} characters).
+      text_locale: Unknown text language on block %{a}.
+      theme: Invalid theme.
+      too_many_blocks: Too many blocks (at most %{a}).
+      unknown_block: Unknown block placed in %{a} (%{b}).
+      zone: Unknown or invalid zone in %{a} (%{b}).
+      zone_full: Zone %{b} full in %{a} (at most %{c} blocks).
+    problems_more:
+      one: And %{count} more problem.
+      other: And %{count} more problems.
+  kiosk_publication:
+    part_failed: 'The “%{part}” part could not be read: publishing waits for it to
+      be fixed.'
+  kiosk_tasks:
+    required: All required tasks must be confirmed. Please ask at the reception desk.
+  labels:
+    departure: Scan this QR code at the kiosk when leaving
+    host: 'Host: %{name}'
+    preview_company: Example Ltd
+    preview_name: Mary Example
+    preview_photo: Photo
+  language_name: English
+  mail:
+    label_separator: ": "
+  paper_register:
+    date_line: 'Date: ____ / ____ / ________      Sheet no. ______      Kept by: ______________________________'
+    footer: 'A completed sheet holds personal data: keep it locked away, hand it to
+      reception when the outage ends and destroy it after %{days} days (the organisation''s
+      visit retention period).'
+    headers:
+    - Arrival
+    - Name, first name
+    - Company
+    - Person visited
+    - Badge no.
+    - Site rules read and accepted (signature)
+    - Departure
+    instructions:
+    - Use only when Arc Seuil is unavailable (kiosk and reception desk). One line
+      per visitor, written legibly.
+    - Hand over the printed site rules to read before signing; note the badge number
+      handed out and the departure time when the badge is returned.
+    - 'In an evacuation, this sheet is the list of people on site: take it to the
+      assembly point.'
+    missing_glyphs: "“?” = a character the font does not contain; the exact name of
+      the organisation and the site is in Arc Seuil."
+    title: Emergency visitor register
+  parcel_mailer:
+    action: Please collect it at reception.
+    greeting: Hello %{name},
+    host_missing: "%{name} has no e-mail address: this notice goes to reception, please
+      let them know."
+    parcel_received:
+      body: A parcel (%{carrier}) arrived for you at the reception of %{site} on %{time}.
+      subject: A parcel is waiting for you at reception (%{site})
+    parcel_reminder:
+      body: 'Reminder: a parcel (%{carrier}) received on %{time} is still waiting
+        for you at the reception of %{site}.'
+      subject: 'Reminder: a parcel is waiting for you at reception (%{site})'
+    where: 'Collection point: %{place}'
+  policies:
+    pdf:
+      version: Version %{version} — signature valid for %{days} days
+  reception_mailer:
+    auto_departures:
+      action: The register marks them as "automatic departure"; check that nobody
+        is still on site.
+      body: 'Automatic check-outs at %{site} at %{time} on %{day} (visitors still
+        on site): %{count}.'
+      greeting: Hello,
+      link: Open the register
+      subject: Arc Seuil — automatic evening departures (%{site})
+  security_mailer:
+    watchlist_alert:
+      action: Open "Watchlist" in Arc Seuil to clear or confirm the alert. This message
+        deliberately contains no name.
+      banned: At least one concerns a banned person; their automatic badge is held.
+      body: 'New watchlist alerts awaiting your review: %{count}.'
+      greeting: Hello,
+      subject: Arc Seuil — security alert to review
+      uncheckable_arrival: The name of an arrived person could not be compared with
+        the list; automatic badge and Wi-Fi access are held.
+      uncheckable_visit: The name of an expected person could not be compared with
+        the list; the check will be repeated on arrival.
+  seuil:
+    language: Language
+    product_name: Arc Seuil
+    tagline: Visitor management
+  sms:
+    evacuation: 'EVACUATION in progress: %{site}. Leave the building by the nearest
+      exit and go to the assembly point. Follow staff instructions.'
+    evacuation_drill: 'DRILL (not a real alert). Evacuation: %{site}. Leave the building
+      by the nearest exit and go to the assembly point. Follow staff instructions.'
+    visit_reminder: 'Reminder: your visit to %{tenant} is scheduled tomorrow, %{when},
+      at %{site}. Please check in at the reception tablet.'
+    wifi: 'Guest Wi-Fi "%{ssid}": %{code} (valid until %{until}).'
+  subject_export_pdf:
+    check_ins: Check-ins
+    corrections: Corrections proposed at the kiosk
+    fields:
+      answers: Answers
+      arrived_at: Arrival
+      badge_number: Badge number
+      changes: Correction
+      company: Company
+      confirmed_at: Confirmed on
+      custom_fields: Custom fields
+      date: Date
+      declared: Declared at the kiosk
+      documents: Documents
+      email: Email
+      file: file
+      first_name: First name
+      host: Host
+      job_title: Job title
+      label: Task
+      last_name: Last name
+      left_at: Departure
+      opted_in: consent given
+      origin: Recorded by
+      phone: Phone
+      photo: Photo taken
+      photo_consent_at: Photo consent
+      policy: Policy
+      proposed_at: Proposed on
+      purpose: Purpose
+      request: requested document
+      salutation: Salutation
+      signed_at: Signed on
+      site: Site
+      sms: SMS
+      sms_reminders_consent_at: Lasting SMS consent (reminders) on
+      sms_reminders_withdrawn_at: Lasting SMS consent withdrawn on
+      status: Status
+      submitted_at: Submitted on
+      type: Visitor type
+      uploaded_at: uploaded on
+      version: Version
+      via: Through
+      wifi_consent: Wi-Fi SMS consent (this visit)
+    generated_at: Generated on
+    identity: Identity
+    json_reference: Readable copy of the JSON export supplied with this document;
+      the JSON file is authoritative.
+    missing_glyphs: Some characters cannot be displayed in this PDF and are replaced
+      with "?"; their exact value is in the JSON file.
+    questionnaires: Pre-visit questionnaires
+    signatures: Signed policies
+    tasks: Confirmed tasks
+    tenant: Entity
+    title: Personal data held about you
+    values:
+      boolean:
+        'false': 'no'
+        'true': 'yes'
+      origin:
+        auto: automatic
+        desk: reception desk
+        kiosk: kiosk
+        link: link
+      policy:
+        internal: Internal rules
+        privacy: Privacy
+        safety: Safety instructions
+      status:
+        arrived: Arrived
+        cancelled: Cancelled
+        expected: Expected
+        left: Left
+        no_show: No-show
+        pending_approval: Awaiting approval
+      via:
+        desk: reception desk
+        kiosk: kiosk
+        link: link
+    visits: Visits
+  teams:
+    visitor_arrived:
+      body: "%{visitor} has just checked in at the %{site} reception (%{time})."
+      company: 'Company: %{company}'
+      entrance: 'Entrance: %{entrance}'
+      waiting_area: 'Waiting area: %{place}'
+  time:
+    formats:
+      default: "%a %-d %b %Y %H:%M:%S %z"
+      long: "%-d %B %Y %H:%M"
+      short: "%-d %b %H:%M"
+  visitor_mailer:
+    calendar:
+      summary: Visit to %{tenant} (%{host})
+    cancelled:
+      body: Your visit to %{tenant} on %{when} is cancelled.
+      greeting: Hello %{name},
+      meeting: This message removes the meeting from your calendar.
+      subject: 'Visit to %{tenant} cancelled: %{date}'
+    date_time:
+      day_format: "%A %-d %B %Y"
+      joined: "%{day} at %{time}"
+      time_format: "%H:%M"
+    duration:
+      hours: "%{h} h"
+      hours_minutes: "%{h} h %{m} min"
+      minutes: "%{m} min"
+    invitation:
+      access_plan_file: access-map
+      attachments: This message is a meeting request – accept it to add it to your
+        calendar. Where applicable, the maps and the policies to read before your
+        visit are attached.
+      body: "%{host} is expecting you at %{tenant} on %{when}."
+      cancel: Can't make it?
+      cancel_link: Cancel my visit
+      duration: 'Expected duration: %{duration}'
+      greeting: Hello %{name},
+      intranet_names: This visit is announced on the %{tenant} intranet, with the
+        visitors' names. If you do not want this, reply to your host.
+      parking_plan_file: parking-map
+      privacy: How your data is processed
+      purpose: 'Purpose: %{purpose}'
+      qr: When you arrive, show this QR code to the reception tablet.
+      qr_alt: Arrival QR code
+      questionnaire: Before your visit, please answer the questionnaire and upload
+        the requested documents.
+      questionnaire_link: Answer and upload the documents
+      sign: 'Save time: read and sign the policy before your visit.'
+      sign_link: Read and sign the policy
+      sms: Would you rather receive the reminder the day before and the Wi-Fi access
+        by text message?
+      sms_link: Choose text messages
+      sms_wifi_only: Would you rather receive the Wi-Fi access by SMS?
+      subject: Your visit to %{tenant} on %{date}
+      tasks: 'Before your visit, please confirm your task list:'
+      tasks_link: Confirm my tasks
+      wallet: 'Add your invitation to your phone (the pass carries the same QR code):'
+      wallet_apple: Apple Wallet
+      wallet_google: Google Wallet
+      wallet_preview: View the pass preview (simulation)
+      wallet_simulated: 'Demo: the Apple / Google Wallet pass is SIMULATED; its preview
+        shows what it would contain.'
+      where: 'Location: %{site}'
+    pending_change:
+      body: 'Your visit to %{tenant} has changed; proposed new date: %{when}.'
+      changed: 'Your visit to %{tenant}, planned for %{before}, has changed; new proposal:
+        %{after}.'
+      day_format: "%-d %B"
+      greeting: Hello %{name},
+      moment: "%{day} at %{time}"
+      pending: 'This change still has to be confirmed: the time announced earlier
+        is no longer valid and your arrival QR code is suspended. You will receive
+        a confirmation by email, with your new QR code.'
+      subject: 'Visit to %{tenant} changed: %{date}'
+      time_format: "%H:%M"
+    reminder:
+      body: 'Reminder: %{host} expects you tomorrow, %{when}, at %{tenant}.'
+      greeting: Hello %{name},
+      qr: Show this QR code at the kiosk when you arrive.
+      subject: 'Reminder: your visit to %{tenant} tomorrow, %{date}'
+    updated:
+      body: 'Your visit to %{tenant} has changed: %{host} is expecting you on %{when}.'
+      greeting: Hello %{name},
+      meeting: 'This message updates the meeting in your calendar: accept it to move
+        it.'
+      qr: Your arrival QR code and calendar invitation are updated.
+      subject: 'Visit to %{tenant} changed: %{date}'
+    wifi:
+      body: Welcome to %{site}. Here is your guest Wi-Fi access for the duration of
+        your visit.
+      code: 'Access code: %{code}'
+      greeting: Hello %{name},
+      password: 'Password: %{password}'
+      qr_alt: Wi-Fi access QR code
+      qr_hint: You can also scan the QR code with your phone's camera.
+      qr_hint_voucher: Scan the QR code to join the network, then enter this code
+        on the Wi-Fi welcome page.
+      simulated: 'Demo: credentials issued by a SIMULATED Wi-Fi controller; they open
+        no real network. Valid until the end of your visit and withdrawn when you
+        leave.'
+      ssid: 'Network: %{ssid}'
+      subject: 'Your Wi-Fi access: %{site}'
+      today: 'Access intended for %{date}: the guest network passphrase changes every
+        day.'
+      until: Valid until %{time}
+  visitors:
+    salutations:
+      mr: Mr
+      ms: Ms
+  wallet:
+    address: Address
+    description: Visit to %{tenant}
+    help: Show this QR code to the reception tablet.
+    help_label: On arrival
+    preview_simulated: 'SIMULATION — demo: no pass is signed or added to Apple Wallet
+      or Google Wallet. A real installation needs Apple''s certificates and Google''s
+      issuer account.'
+    preview_title: Visitor pass preview (simulation)
+    site: Place
+    when: Date and time

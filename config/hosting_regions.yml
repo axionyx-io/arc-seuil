@@ -1,0 +1,30 @@
+# Régions de stockage objet admises pour l'édition Cloud (RGPD-06, CDC §7.4 l.798-799 : Suisse ou UE). Lue par
+# Seuil::HostingRegion : en production, avec SEUIL_STORAGE_SERVICE=cloud, le démarrage est REFUSÉ si SEUIL_S3_REGION
+# n'est pas une clé de cette table. Codes publiés par chaque fournisseur pour ses centres de données ; liste fermée,
+# à revérifier par Axionyx sur la documentation du fournisseur retenu avant la mise en service (aucun fournisseur
+# n'est encore choisi). Ajouter une région = une ligne relue, avec son pays ; jamais une région hors Suisse ou UE.
+# Exemple écarté : eu-west-2 (AWS, Londres) n'est ni en Suisse ni dans l'UE.
+# Point d'accès : l'hôte de SEUIL_S3_ENDPOINT doit être celui du fournisseur pour CETTE région (providers ci-dessous,
+# « %{region} » remplacé), sinon une région admise pourrait cacher un stockage ailleurs. Sans SEUIL_S3_ENDPOINT, le
+# SDK vise l'hôte du fournisseur par défaut (AWS). Seule exception, sur réglage explicite SEUIL_S3_INTERNAL=1 : un hôte
+# interne sans domaine (stockage hébergé sur le réseau même de l'instance, comme le SeaweedFS de la recette PERF-06).
+providers:
+  AWS: { endpoint: "s3.%{region}.amazonaws.com", default: true }
+  Exoscale: { endpoint: "sos-%{region}.exo.io" }
+regions:
+  # Amazon Web Services
+  eu-central-2: { country: CH, place: Zurich, provider: AWS }
+  eu-central-1: { country: DE, place: Francfort, provider: AWS }
+  eu-west-1: { country: IE, place: Irlande, provider: AWS }
+  eu-west-3: { country: FR, place: Paris, provider: AWS }
+  eu-south-1: { country: IT, place: Milan, provider: AWS }
+  eu-south-2: { country: ES, place: Espagne, provider: AWS }
+  eu-north-1: { country: SE, place: Stockholm, provider: AWS }
+  # Exoscale
+  ch-gva-2: { country: CH, place: Genève, provider: Exoscale }
+  ch-dk-2: { country: CH, place: Zurich, provider: Exoscale }
+  de-fra-1: { country: DE, place: Francfort, provider: Exoscale }
+  de-muc-1: { country: DE, place: Munich, provider: Exoscale }
+  at-vie-1: { country: AT, place: Vienne, provider: Exoscale }
+  at-vie-2: { country: AT, place: Vienne, provider: Exoscale }
+  bg-sof-1: { country: BG, place: Sofia, provider: Exoscale }

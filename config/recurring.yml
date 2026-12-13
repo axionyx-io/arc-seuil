@@ -1,0 +1,145 @@
+# examples:
+#   periodic_cleanup:
+#     class: CleanSoftDeletedRecordsJob
+#     queue: background
+#     args: [ 1000, { batch_size: 500 } ]
+#     schedule: every hour
+#   periodic_cleanup_with_command:
+#     command: "SoftDeletedRecord.due.delete_all"
+#     priority: 2
+#     schedule: at 5am every day
+
+development:
+  # Statistiques (STA) puis purge de conservation (RGPD-02), chaque nuit ; la purge agrège aussi avant d'effacer.
+  statistics:
+    class: StatisticsJob
+    schedule: every day at 3:00am
+  retention_purge:
+    class: RetentionPurgeJob
+    schedule: every day at 3:30am
+  wifi_purge:
+    class: WifiPurgeJob
+    schedule: every hour at minute 20
+  # Carnet : jetons de recherche des fiches existantes, par lots, jusqu'à ce que chaque entité soit terminée.
+  visitor_search_tokens:
+    class: VisitorSearchTokensJob
+    schedule: every 5 minutes
+  # Liens visiteur : jeton gardé oublié dès que le lien ne sert plus.
+  visit_link_token_sweep:
+    class: VisitLinkTokenSweepJob
+    schedule: every 15 minutes
+  # Vidéos de consignes détachées et plus citées par aucune version publiée conservée (V2 point 18, g4).
+  safety_video_sweep:
+    class: SafetyVideoSweepJob
+    schedule: every day at 3:45am
+  badge_expiry:
+    class: BadgeExpiryJob
+    schedule: every 5 minutes
+  auto_checkout:
+    class: AutoCheckoutJob
+    schedule: every 5 minutes
+  # Point 18 (V2) : versions de tablette programmées arrivées à leur heure (états et journal ; la tablette ne l'attend pas).
+  kiosk_release_tick:
+    class: KioskReleaseTickJob
+    schedule: every minute
+  visit_reminders:
+    class: VisitReminderJob
+    schedule: every 15 minutes
+  overstay_alerts:
+    class: OverstayAlertJob
+    schedule: every 5 minutes
+  no_shows:
+    class: NoShowJob
+    schedule: every 15 minutes
+  recurring_visits:
+    class: RecurringVisitsJob
+    schedule: every day at 2am
+  directory_sync:
+    class: DirectorySyncJob
+    schedule: every hour at minute 5
+  scheduled_exports:
+    class: ScheduledExportsJob
+    schedule: every day at 6am
+  # Connexion unique (INT-09, R1) : découverte et clés JWKS relues en tâche de fond ; la dernière version valable reste.
+  oidc_metadata_refresh:
+    class: OidcMetadataRefreshJob
+    schedule: "25 */6 * * *"
+  # Connexion unique (INT-09) : rôles SSO sans connexion retirés, domaines prouvés par DNS revérifiés.
+  sso_maintenance:
+    class: SsoMaintenanceJob
+    schedule: every day at 4:10am
+  parcel_reminders:
+    class: ParcelReminderJob
+    schedule: every hour at minute 35
+  inbound_invitations:
+    class: InboundInvitationsJob
+    schedule: every 5 minutes
+
+production:
+  # Statistiques (STA) puis purge de conservation (RGPD-02), chaque nuit ; la purge agrège aussi avant d'effacer.
+  statistics:
+    class: StatisticsJob
+    schedule: every day at 3:00am
+  retention_purge:
+    class: RetentionPurgeJob
+    schedule: every day at 3:30am
+  wifi_purge:
+    class: WifiPurgeJob
+    schedule: every hour at minute 20
+  # Carnet : jetons de recherche des fiches existantes, par lots, jusqu'à ce que chaque entité soit terminée.
+  visitor_search_tokens:
+    class: VisitorSearchTokensJob
+    schedule: every 5 minutes
+  # Liens visiteur : jeton gardé oublié dès que le lien ne sert plus.
+  visit_link_token_sweep:
+    class: VisitLinkTokenSweepJob
+    schedule: every 15 minutes
+  # Vidéos de consignes détachées et plus citées par aucune version publiée conservée (V2 point 18, g4).
+  safety_video_sweep:
+    class: SafetyVideoSweepJob
+    schedule: every day at 3:45am
+  badge_expiry:
+    class: BadgeExpiryJob
+    schedule: every 5 minutes
+  auto_checkout:
+    class: AutoCheckoutJob
+    schedule: every 5 minutes
+  # Point 18 (V2) : versions de tablette programmées arrivées à leur heure (états et journal ; la tablette ne l'attend pas).
+  kiosk_release_tick:
+    class: KioskReleaseTickJob
+    schedule: every minute
+  visit_reminders:
+    class: VisitReminderJob
+    schedule: every 15 minutes
+  overstay_alerts:
+    class: OverstayAlertJob
+    schedule: every 5 minutes
+  no_shows:
+    class: NoShowJob
+    schedule: every 15 minutes
+  recurring_visits:
+    class: RecurringVisitsJob
+    schedule: every day at 2am
+  directory_sync:
+    class: DirectorySyncJob
+    schedule: every hour at minute 5
+  scheduled_exports:
+    class: ScheduledExportsJob
+    schedule: every day at 6am
+  # Connexion unique (INT-09, R1) : découverte et clés JWKS relues en tâche de fond ; la dernière version valable reste.
+  oidc_metadata_refresh:
+    class: OidcMetadataRefreshJob
+    schedule: "25 */6 * * *"
+  # Connexion unique (INT-09) : rôles SSO sans connexion retirés, domaines prouvés par DNS revérifiés.
+  sso_maintenance:
+    class: SsoMaintenanceJob
+    schedule: every day at 4:10am
+  parcel_reminders:
+    class: ParcelReminderJob
+    schedule: every hour at minute 35
+  inbound_invitations:
+    class: InboundInvitationsJob
+    schedule: every 5 minutes
+  clear_solid_queue_finished_jobs:
+    command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
+    schedule: every hour at minute 12

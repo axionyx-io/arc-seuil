@@ -1,0 +1,115 @@
+# Arc Seuil — déploiement Kamal 2 (CDC §3.2 l. 127 « mises à jour gérées », §8.1 l. 870 ; docs/exploitation.md).
+# Générique (règle 7) : aucun serveur, registre ni domaine en dur ; tout vient de l'environnement de la personne qui
+# déploie (SEUIL_DEPLOY_*), les secrets de .kamal/secrets (jamais versionné ; modèle .kamal/secrets.example).
+#   SEUIL_DEPLOY_WEB_HOSTS=10.0.0.11,10.0.0.12 SEUIL_DEPLOY_JOBS_HOSTS=10.0.0.21 SEUIL_DEPLOY_DOMAIN=seuil.example \
+#   SEUIL_DEPLOY_REGISTRY=registry.example SEUIL_DEPLOY_IMAGE=axionyx/seuil bin/kamal deploy
+# Image : étape « production » du Dockerfile. Base MySQL 8.4 hors de Kamal (serveur géré ou dédié, deux comptes,
+# ADR-0006) : DB_HOST la désigne. Sauvegardes et contrôle de restauration : docs/exploitation.md (bin/backup).
+<% web_hosts = ENV.fetch("SEUIL_DEPLOY_WEB_HOSTS", "").split(",").map(&:strip).reject(&:empty?) %>
+<% jobs_hosts = ENV.fetch("SEUIL_DEPLOY_JOBS_HOSTS", "").split(",").map(&:strip).reject(&:empty?) %>
+service: seuil
+image: <%= ENV.fetch("SEUIL_DEPLOY_IMAGE", "seuil") %>
+
+servers:
+  web:
+    hosts: <%= web_hosts.to_json %>
+  jobs:
+    hosts: <%= (jobs_hosts.presence || web_hosts).to_json %>
+    cmd: bin/jobs
+    proxy: false
+  # Migrations seulement (revue Axionyx de 3d2a79e, MEDIUM) : le compte DDL (ADR-0006) n'est donné qu'à ce rôle,
+  # jamais au web ni aux tâches ; une faille du web ne donne donc jamais DROP TRIGGER (fin de l'ajout seul du journal
+  # et des signatures). Rôle ponctuel, exclu du déploiement courant (« bin/kamal deploy --roles=web,jobs »), lancé par
+  # l'alias « migrate », qui remplace la commande par bin/rails db:migrate. Démarré par erreur (« bin/kamal deploy » sans
+  # --roles), le rôle REFUSE et s'arrête : jamais de migration rejouée en boucle avec le compte DDL (contre-revue de
+  # 82308aa, LOW).
+  migrate:
+    hosts: <%= web_hosts.first(1).to_json %>
+    cmd: "sh -c 'echo role migrate refuse, utiliser bin/kamal migrate ou bin/kamal deploy-app >&2; exit 64'"
+    proxy: false
+    env:
+      clear:
+        SEUIL_DATABASE_ROLE: admin
+      secret:
+        - SEUIL_DATABASE_ADMIN_USER
+        - SEUIL_DATABASE_ADMIN_PASSWORD
+
+proxy:
+  ssl: true
+  host: <%= ENV.fetch("SEUIL_DEPLOY_DOMAIN", "seuil.example") %>
+  app_port: 8080
+  # Sonde de vie (Rails /up) ; la sonde des tâches /up/jobs demande le jeton d'exploitation, interrogée par la
+  # supervision externe (docs/exploitation.md), jamais par le proxy.
+  healthcheck:
+    path: /up
+    interval: 5
+    timeout: 5
+  response_timeout: 60
+
+registry:
+  server: <%= ENV.fetch("SEUIL_DEPLOY_REGISTRY", "localhost:5555") %>
+  username:
+    - KAMAL_REGISTRY_USERNAME
+  password:
+    - KAMAL_REGISTRY_PASSWORD
+
+builder:
+  arch: amd64
+  dockerfile: Dockerfile
+  target: production
+
+env:
+  clear:
+    RAILS_ENV: production
+    SEUIL_HOST: <%= ENV.fetch("SEUIL_DEPLOY_DOMAIN", "seuil.example") %>
+    DB_HOST: <%= ENV.fetch("SEUIL_DEPLOY_DB_HOST", "mysql") %>
+    DB_PORT: <%= ENV.fetch("SEUIL_DEPLOY_DB_PORT", "3306") %>
+    # Stockage objet partagé (PERF-06, ADR-0005) : indispensable dès deux serveurs web, sinon les fichiers d'un serveur
+    # manquent à l'autre. Région vérifiée au démarrage contre config/hosting_regions.yml (RGPD-06).
+    SEUIL_STORAGE_SERVICE: <%= ENV.fetch("SEUIL_DEPLOY_STORAGE_SERVICE", "cloud") %>
+    SEUIL_S3_BUCKET: <%= ENV.fetch("SEUIL_DEPLOY_S3_BUCKET", "seuil") %>
+    SEUIL_S3_REGION: <%= ENV.fetch("SEUIL_DEPLOY_S3_REGION", "") %>
+    SEUIL_S3_ENDPOINT: <%= ENV.fetch("SEUIL_DEPLOY_S3_ENDPOINT", "") %>
+    SEUIL_S3_FORCE_PATH_STYLE: "<%= ENV.fetch("SEUIL_DEPLOY_S3_FORCE_PATH_STYLE", "false") %>"
+    # Pas de SOLID_QUEUE_IN_PUMA : config/puma.rb charge le plugin dès que la variable EXISTE (même « false ») ;
+    # les tâches tournent dans le rôle jobs.
+  secret:
+    - SECRET_KEY_BASE
+    - SEUIL_DATABASE_USER
+    - SEUIL_DATABASE_PASSWORD
+    - ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY
+    - ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY
+    - ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT
+    - SEUIL_FILE_ENCRYPTION_KEY
+    - SEUIL_OPS_TOKEN
+    - SMTP_HOST
+    - SMTP_USER
+    - SMTP_PASSWORD
+    # Adaptateurs et annuaire (docs/installation.md) : valeurs propres à chaque installation, rangées avec les secrets.
+    - SEUIL_DIRECTORY_ADAPTER
+    - SEUIL_MESSAGING_ADAPTER
+    - SEUIL_SMS_ADAPTER
+    - LDAP_HOST
+    - LDAP_PORT
+    - LDAP_TLS
+    - LDAP_BASE_DN
+    - LDAP_BIND_DN
+    - LDAP_BIND_PASSWORD
+    - SEUIL_S3_ACCESS_KEY_ID
+    - SEUIL_S3_SECRET_ACCESS_KEY
+
+volumes:
+  - "seuil_storage:/app/storage"
+
+# Bascule serveur par serveur. Migrations : « bin/kamal migrate » (rôle migrate, seul à recevoir le compte de
+# migration, ADR-0006) AVANT « bin/kamal deploy-app » (web et tâches) ; jamais de seeds en production.
+boot:
+  limit: 1
+  wait: 10
+
+aliases:
+  console: app exec --interactive --reuse "bin/rails console"
+  migrate: app exec --roles=migrate --primary "bin/rails db:migrate"
+  deploy-app: deploy --roles=web,jobs
+  smoke: app exec --roles=web --primary "bin/rails seuil:smoke"
+  logs-web: app logs --roles=web -f

@@ -1,0 +1,320 @@
+# Registre des routes des quatre espaces pour la preuve d'isolation par la route (plan §6, point 5).
+# routes_spec échoue si une route de /app, /api/v1, /kiosk ou /visit n'est pas déclarée ici.
+#
+# kind :
+#   auth      : authentification / choix d'entité ; appelée telle quelle, le corps ne doit pas citer Globex
+#   page      : page ou liste sous session Acme ; 200 attendu, aucun canari ni identifiant Globex dans le corps
+#   resource  : ressource ciblée ; appelée avec l'identifiant d'un enregistrement Globex → 404, sans canari
+#   kiosk     : espace kiosque (tablette d'un site Acme) ; aucun identifiant Globex dans le corps
+#   guest     : lien visiteur ; le corps ne cite que l'entité du lien
+routes:
+  - { route: "GET /app/session/new", kind: auth }
+  - { route: "POST /app/session", kind: auth }
+  - { route: "DELETE /app/session", kind: auth }
+  - { route: "GET /app/session/otp", kind: auth }
+  - { route: "POST /app/session/verify_otp", kind: auth }
+  - { route: "GET /app/session/enroll", kind: auth }
+  - { route: "POST /app/session/confirm_enrollment", kind: auth }
+  - { route: "GET /app/tenant_selections", kind: auth }
+  - { route: "POST /app/tenant_selections", kind: auth, globex_param: tenant_id, model: Tenant, param: public_id, expect: 404 }
+  - { route: "GET /app", kind: page }
+  - { route: "GET /app/context", kind: page }
+  - { route: "GET /app/kiosks", kind: page }
+  - { route: "POST /app/kiosks", kind: page, globex_param: kiosk.site, model: Site, param: public_id, body: { kiosk: { name: "Tablette pirate" } }, expect: 404 }
+  - { route: "PATCH /app/kiosks/:id", kind: resource, model: Kiosk, param: public_id, body: { kiosk: { name: "Piraté" } } }
+  - { route: "PUT /app/kiosks/:id", kind: resource, model: Kiosk, param: public_id, body: { kiosk: { name: "Piraté" } } }
+  - { route: "POST /app/kiosks/:id/activation_code", kind: resource, model: Kiosk, param: public_id }
+  - { route: "POST /app/kiosks/:id/revoke", kind: resource, model: Kiosk, param: public_id }
+  - { route: "GET /app/api_tokens", kind: page }
+  - { route: "POST /app/api_tokens", kind: page, body: { name: "Jeton isolation", scopes: [read] }, expect: 201 }
+  - { route: "DELETE /app/api_tokens/:id", kind: resource, model: ApiToken, param: public_id }
+  - { route: "GET /api/v1/ping", kind: api }
+  - { route: "GET /api/v1/sites", kind: api }
+  - { route: "GET /api/v1/sites/:id", kind: api_resource, model: Site, param: public_id }
+  - { route: "GET /kiosk/activate", kind: kiosk }
+  - { route: "POST /kiosk/activate", kind: kiosk, expect: 422 }
+  - { route: "GET /kiosk", kind: kiosk }
+  - { route: "GET /kiosk/state", kind: kiosk }
+  - { route: "POST /kiosk/heartbeat", kind: kiosk }
+  # Lot 4 — enregistrement sans contact (KIO-14) : QR de la tablette ; page du téléphone (un jeton d'une autre nature,
+  # ici un lien de Globex, est refusé sans rien dire).
+  - { route: "POST /kiosk/remote", kind: kiosk }
+  - { route: "GET /visit/kiosk", kind: kiosk, expect: 410 } # jeton d'un autre kiosque : comme un lien inconnu (SECU-10)
+  - { route: "GET /visit/:token", kind: guest }
+  # Lot 1 — paramétrage de l'entité et des sites (ADM-01 à 03)
+  - { route: "GET /app/admin/tenant", kind: page }
+  - { route: "PATCH /app/admin/tenant", kind: page, body: { tenant: { default_locale: "fr" } } }
+  - { route: "PUT /app/admin/tenant", kind: page, body: { tenant: { default_locale: "fr" } } }
+  - { route: "GET /app/watchlist", kind: page }
+  - { route: "POST /app/watchlist", kind: page, body: { watchlist_entry: { last_name: "Isolation", kind: "vip" } }, expect: 201 }
+  - { route: "GET /app/watchlist/:id", kind: resource, model: WatchlistEntry, param: public_id }
+  - { route: "PATCH /app/watchlist/:id", kind: resource, model: WatchlistEntry, param: public_id, body: { watchlist_entry: { reason: "Piraté" } } }
+  - { route: "PUT /app/watchlist/:id", kind: resource, model: WatchlistEntry, param: public_id, body: { watchlist_entry: { reason: "Piraté" } } }
+  - { route: "DELETE /app/watchlist/:id", kind: resource, model: WatchlistEntry, param: public_id }
+  - { route: "POST /app/watchlist/:id/review", kind: resource, model: WatchlistEntry, param: public_id }
+  - { route: "GET /app/watchlist_alerts", kind: page }
+  - { route: "GET /app/watchlist_alerts/:id", kind: resource, model: WatchlistAlert, param: public_id }
+  - { route: "POST /app/watchlist_alerts/:id/clear", kind: resource, model: WatchlistAlert, param: public_id }
+  - { route: "POST /app/watchlist_alerts/:id/confirm", kind: resource, model: WatchlistAlert, param: public_id }
+  - { route: "GET /app/statistics", kind: page }
+  - { route: "GET /app/statistics/contractors", kind: page }
+  - { route: "GET /app/audit_events", kind: page }
+  - { route: "GET /app/audit_events/verification", kind: page }
+  - { route: "GET /app/admin/data_subjects", kind: page, body: { q: "Globex" } }
+  - { route: "GET /app/admin/data_subjects/:id/export", kind: resource, model: Visitor, param: public_id }
+  - { route: "DELETE /app/admin/data_subjects/:id", kind: resource, model: Visitor, param: public_id, body: { confirm: "erase" } }
+  - { route: "GET /app/admin/retention_rules", kind: page }
+  - { route: "PATCH /app/admin/retention_rules/:data_type", kind: page, expect: 404 }
+  - { route: "PUT /app/admin/retention_rules/:data_type", kind: page, expect: 404 }
+  - { route: "POST /app/admin/retention_rules/purge", kind: page, expect: 202 }
+  - { route: "GET /app/admin/email_templates", kind: page }
+  - { route: "PUT /app/admin/email_templates", kind: page, body: { email_template: { template: "visitor_mailer.cancelled", locale: "fr", intro: "Isolation" } } }
+  - { route: "DELETE /app/admin/email_templates", kind: page, body: { template: "visitor_mailer.wifi", locale: "de" }, expect: 404 }
+  - { route: "POST /app/admin/email_templates/preview", kind: page, body: { email_template: { template: "visitor_mailer.cancelled", locale: "fr", intro: "Bonjour {{visitor.name}}" } } }
+  - { route: "POST /app/admin/rich_text/assets", kind: page, expect: 422 }
+  - { route: "GET /app/admin/rich_text/assets/:id", kind: resource, model: RichTextAsset, param: public_id }
+  - { route: "POST /app/admin/rich_text/preview", kind: page, body: { profile: "short", context: "privacy", doc: { type: "doc", content: [ { type: "paragraph", content: [ { type: "text", text: "Isolation" } ] } ] } } }
+  - { route: "GET /app/admin/roles", kind: page }
+  - { route: "POST /app/admin/roles", kind: page, body: { role: { key: "isolation", name_i18n: { fr: "Isolation" }, permissions: [ "visits.read_own" ] } }, expect: 201 }
+  - { route: "PATCH /app/admin/roles/:id", kind: resource, model: Role, param: key, body: { role: { permissions: [ "visits.read_own" ] } } }
+  - { route: "PUT /app/admin/roles/:id", kind: resource, model: Role, param: key, body: { role: { permissions: [ "visits.read_own" ] } } }
+  - { route: "DELETE /app/admin/roles/:id", kind: resource, model: Role, param: key }
+  - { route: "POST /app/admin/role_assignments", kind: page, body: { login: "compte-inconnu", role: "host" }, expect: 404 }
+  - { route: "DELETE /app/admin/users/:user_id/roles/:id", kind: resource, model: RoleAssignment, param: id, path_params: { user_id: "user.public_id", id: "role.key" } }
+  # SECU-08 : déblocage d'un compte de secours verrouillé ; un compte sans rôle dans l'entité courante est introuvable.
+  - { route: "POST /app/admin/users/:user_id/unlock", kind: resource, model: RoleAssignment, path_params: { user_id: "user.public_id" } }
+  - { route: "POST /app/admin/users/:user_id/reset_two_factor", kind: resource, model: RoleAssignment, path_params: { user_id: "user.public_id" } }
+  - { route: "POST /app/admin/group_role_mappings", kind: page, body: { group_dn: "cn=isolation,ou=groups,dc=example", role: "host" }, expect: 201 }
+  - { route: "DELETE /app/admin/group_role_mappings/:id", kind: resource, model: GroupRoleMapping, param: public_id }
+  - { route: "GET /app/admin/sites", kind: page }
+  - { route: "POST /app/admin/sites", kind: page, body: { site: { name: "Site isolation", time_zone: "Europe/Zurich" } }, expect: 201 }
+  - { route: "GET /app/admin/sites/:id", kind: resource, model: Site, param: public_id }
+  - { route: "PATCH /app/admin/sites/:id", kind: resource, model: Site, param: public_id, body: { site: { name: "Piraté" } } }
+  - { route: "PUT /app/admin/sites/:id", kind: resource, model: Site, param: public_id, body: { site: { name: "Piraté" } } }
+  - { route: "DELETE /app/admin/sites/:id", kind: resource, model: Site, param: public_id }
+  - { route: "GET /app/admin/sites/:id/plan", kind: resource, model: Site, param: public_id, body: { kind: access_plan } }
+  - { route: "GET /app/admin/hosts", kind: page, body: { q: "Gian" } }
+  # Lot 1 — types de visiteurs et champs (ADM-04, ADM-05)
+  - { route: "GET /app/admin/visitor_types", kind: page }
+  - { route: "POST /app/admin/visitor_types", kind: page, body: { visitor_type: { key: "isolation", name_i18n: { fr: "Isolation" } } }, expect: 201 }
+  - { route: "GET /app/admin/visitor_types/:id", kind: resource, model: VisitorType, param: public_id }
+  - { route: "PATCH /app/admin/visitor_types/:id", kind: resource, model: VisitorType, param: public_id, body: { visitor_type: { position: 3 } } }
+  - { route: "PUT /app/admin/visitor_types/:id", kind: resource, model: VisitorType, param: public_id, body: { visitor_type: { position: 3 } } }
+  - { route: "DELETE /app/admin/visitor_types/:id", kind: resource, model: VisitorType, param: public_id }
+  - { route: "POST /app/admin/visitor_types/:id/safety_video", kind: resource, model: VisitorType, param: public_id }
+  - { route: "POST /app/admin/visitor_types/:id/duplicate", kind: resource, model: VisitorType, param: public_id, body: { key: "pirate", name_i18n: { fr: "Pirate" } } }
+  - { route: "POST /app/admin/visitor_types/:id/apply_template", kind: resource, model: VisitorType, param: public_id, body: { template: "pirate" } }
+  - { route: "GET /app/admin/visitor_types/:id/label_preview", kind: resource, model: VisitorType, param: public_id }
+  - { route: "DELETE /app/admin/visitor_types/:id/safety_video", kind: resource, model: VisitorType, param: public_id }
+  - { route: "POST /app/admin/visitor_types/:visitor_type_id/form_fields", kind: resource, model: FormField, param: key, path_params: { visitor_type_id: "visitor_type.public_id" }, body: { form_field: { key: "pirate", kind: "text", label_i18n: { fr: "X" } } } }
+  - { route: "PATCH /app/admin/visitor_types/:visitor_type_id/form_fields/:id", kind: resource, model: FormField, param: key, path_params: { visitor_type_id: "visitor_type.public_id" }, body: { form_field: { requirement: "hidden" } } }
+  - { route: "PUT /app/admin/visitor_types/:visitor_type_id/form_fields/:id", kind: resource, model: FormField, param: key, path_params: { visitor_type_id: "visitor_type.public_id" }, body: { form_field: { requirement: "hidden" } } }
+  - { route: "DELETE /app/admin/visitor_types/:visitor_type_id/form_fields/:id", kind: resource, model: FormField, param: key, path_params: { visitor_type_id: "visitor_type.public_id" } }
+  # Lot 1 — thème du kiosque (ADM-06)
+  - { route: "GET /app/admin/sites/:id/theme_asset", kind: resource, model: Site, param: public_id, body: { kind: logo } }
+  - { route: "GET /kiosk/theme", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, expect: 404 }
+  - { route: "GET /kiosk/theme/asset", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, body: { kind: logo }, expect: 404 }
+  # Lot 1 — règlements (ADM-07)
+  - { route: "GET /app/admin/policies", kind: page }
+  - { route: "POST /app/admin/policies", kind: page, body: { policy: { kind: "privacy", title_i18n: { fr: "Confidentialité" }, body_i18n: { fr: "Texte" } } }, expect: 201 }
+  - { route: "GET /app/admin/policies/:id", kind: resource, model: Policy, param: public_id }
+  - { route: "PATCH /app/admin/policies/:id", kind: resource, model: Policy, param: public_id, body: { policy: { validity_days: 1 } } }
+  - { route: "PUT /app/admin/policies/:id", kind: resource, model: Policy, param: public_id, body: { policy: { validity_days: 1 } } }
+  - { route: "GET /app/admin/policies/:id/pdf", kind: resource, model: Policy, param: public_id }
+  - { route: "GET /app/admin/policies/:id/document", kind: resource, model: Policy, param: public_id }
+  - { route: "POST /app/admin/policies/:id/restore", kind: resource, model: Policy, param: public_id }
+  # Lot 1 — aperçu du parcours (ADM-08)
+  - { route: "POST /app/admin/previews", kind: resource, model: Site, param: public_id, globex_param: site, body: { visitor_type: "inconnu" } }
+  - { route: "GET /kiosk/preview/:token", kind: kiosk, expect: 404 }
+  - { route: "GET /kiosk/design/:token", kind: kiosk, expect: 404 }
+  - { route: "POST /app/admin/kiosk_design_sessions", kind: resource, model: Site, param: public_id, globex_param: site }
+  - { route: "GET /app/admin/kiosk_releases", kind: resource, model: Site, param: public_id, globex_param: site }
+  - { route: "POST /app/admin/kiosk_releases", kind: resource, model: Site, param: public_id, globex_param: site }
+  - { route: "PATCH /app/admin/kiosk_releases/:id", kind: resource, model: KioskRelease, param: public_id, body: { when: "in", minutes: 30 } }
+  - { route: "PUT /app/admin/kiosk_releases/:id", kind: resource, model: KioskRelease, param: public_id, body: { when: "in", minutes: 30 } }
+  - { route: "DELETE /app/admin/kiosk_releases/:id", kind: resource, model: KioskRelease, param: public_id }
+  - { route: "POST /app/admin/kiosk_releases/:id/restore", kind: resource, model: KioskRelease, param: public_id }
+  - { route: "GET /app/admin/kiosk_layout", kind: resource, model: Site, param: public_id, globex_param: site }
+  - { route: "PATCH /app/admin/kiosk_layout", kind: resource, model: Site, param: public_id, globex_param: site, body: { document: { schema: 1 } } }
+  - { route: "PUT /app/admin/kiosk_layout", kind: resource, model: Site, param: public_id, globex_param: site, body: { document: { schema: 1 } } }
+  # V2-14 — onglet Parcours du Studio : brouillon par type (identifiant = type de visiteur d'une autre entité → 404)
+  - { route: "GET /app/admin/journeys", kind: page }
+  - { route: "PUT /app/admin/journeys/:id/draft", kind: resource, model: VisitorType, param: public_id, body: { document: { version: 1, nodes: [], edges: [] } } }
+  - { route: "PATCH /app/admin/journeys/:id/draft", kind: resource, model: VisitorType, param: public_id, body: { document: { version: 1, nodes: [], edges: [] } } }
+  - { route: "POST /app/admin/journeys/:id/validate", kind: resource, model: VisitorType, param: public_id, body: { document: { version: 1, nodes: [], edges: [] } } }
+  - { route: "GET /app/admin/journeys/:id/versions", kind: resource, model: VisitorType, param: public_id }
+  - { route: "GET /app/admin/journeys/:id/versions/:version", kind: resource, model: JourneyVersion, param: public_id, path_params: { id: "visitor_type.public_id", version: "public_id" } }
+  - { route: "POST /app/admin/journeys/:id/restore", kind: resource, model: VisitorType, param: public_id, body: { version: "x" } }
+  # Lot 1 — kiosque, visiteur sans rendez-vous (KIO-04, KIO-09)
+  - { route: "POST /kiosk/hosts", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, body: { q: "Gian" }, expect: 404 }
+  - { route: "POST /kiosk/check_ins", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, expect: 404 }
+  - { route: "POST /kiosk/presence_check", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, expect: 404 }
+  # Lot 1 — kiosque, visiteur pré-annoncé (KIO-03, KIO-09)
+  # V2-2, V2-3 : identification par e-mail exact (plus de recherche par nom : /kiosk/expected et /kiosk/present retirées).
+  - { route: "POST /kiosk/arrivals/by_email", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, body: { email: "x@globex.example" }, expect: 404 }
+  - { route: "POST /kiosk/departures/by_email", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, body: { email: "x@globex.example" }, expect: 404 }
+  - { route: "POST /kiosk/returning", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, body: { email: "x@globex.example" }, expect: 404 }
+  - { route: "POST /kiosk/identification/confirm", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, body: { ref: "x" }, expect: 404 }
+  - { route: "POST /kiosk/arrivals/lookup", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, body: { token: "x" }, expect: 404 }
+  - { route: "POST /kiosk/arrivals", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, body: { token: "x" }, expect: 404 }
+  # Lot 1 — signature des règlements (KIO-05)
+  - { route: "POST /kiosk/policies", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, expect: 404 }
+  - { route: "POST /kiosk/tasks", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, expect: 404 }
+  - { route: "POST /kiosk/safety", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, expect: 404 }
+  - { route: "GET /kiosk/safety/video", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, expect: 404 }
+  # Lot 1 — départ au kiosque (KIO-07)
+  - { route: "POST /kiosk/departures", kind: kiosk, globex_param: tenant, model: Tenant, param: public_id, body: { token: "x" }, expect: 404 }
+  # Lot 1 — service worker du kiosque (KIO-15)
+  - { route: "GET /kiosk/service-worker", kind: kiosk }
+  # Lot 1 — visites au back-office (VIS-01, VIS-02, VIS-09)
+  - { route: "GET /app/visits", kind: page }
+  # Lot 4 — webhooks sortants (INT-08)
+  - { route: "GET /app/admin/webhooks", kind: page }
+  - { route: "POST /app/admin/webhooks", kind: page, body: { webhook: { url: "http://127.0.0.1/", events: [ "visit.created" ] } }, expect: 422 }
+  - { route: "PATCH /app/admin/webhooks/:id", kind: resource, model: WebhookEndpoint, param: public_id, body: { webhook: { active: false } } }
+  - { route: "PUT /app/admin/webhooks/:id", kind: resource, model: WebhookEndpoint, param: public_id, body: { webhook: { active: false } } }
+  - { route: "DELETE /app/admin/webhooks/:id", kind: resource, model: WebhookEndpoint, param: public_id }
+  - { route: "POST /app/admin/webhooks/:id/check_signature", kind: resource, model: WebhookEndpoint, param: public_id } #
+  # Lot 4 — colis reçus à l'accueil (OPT-01) : site d'une autre entité → 404 ; colis d'une autre entité → 404
+  - { route: "GET /app/parcels", kind: page }
+  - { route: "GET /app/parcels/recipients", kind: page, body: { q: "GLOBEX" } }
+  - { route: "POST /app/parcels", kind: page, globex_param: site, model: Site, param: public_id, body: { recipient: "x", carrier: "Poste" }, expect: 404 }
+  - { route: "POST /app/parcels/:id/collect", kind: resource, model: Parcel, param: public_id, body: { signature: "x" } }
+  - { route: "POST /app/parcels/:id/return", kind: resource, model: Parcel, param: public_id }
+  - { route: "GET /app/parcels/:id/label_photo", kind: resource, model: Parcel, param: public_id }
+  - { route: "GET /app/parcels/:id/signature", kind: resource, model: Parcel, param: public_id }
+  # Lot 4 — présence des employés (OPT-02) : la sienne seulement ; site d'une autre entité → 404 ; QR d'une autre entité → 404
+  - { route: "GET /app/employee_presence", kind: page }
+  - { route: "POST /app/employee_presence/arrive", kind: page, globex_param: site, model: Site, param: public_id, expect: 404 }
+  - { route: "POST /app/employee_presence/leave", kind: page, globex_param: site, model: Site, param: public_id, expect: 404 }
+  # V2-1 : employés déclarés par site (liste d'urgence indépendante du pointage).
+  - { route: "GET /app/admin/site_staff", kind: page, globex_param: site, model: Site, param: public_id, expect: 404 }
+  - { route: "POST /app/admin/site_staff", kind: page, globex_param: site_staff.site, model: Site, param: public_id, body: { site_staff: { name: "Isolation" } }, expect: 404 }
+  - { route: "PATCH /app/admin/site_staff/:id", kind: resource, model: SiteStaff, param: public_id, body: { site_staff: { name: "Piraté" } } }
+  - { route: "PUT /app/admin/site_staff/:id", kind: resource, model: SiteStaff, param: public_id, body: { site_staff: { name: "Piraté" } } }
+  - { route: "DELETE /app/admin/site_staff/:id", kind: resource, model: SiteStaff, param: public_id }
+  - { route: "POST /app/admin/site_staff/import", kind: page, globex_param: site, model: Site, param: public_id, expect: 404 }
+  - { route: "GET /app/admin/site_staff/import_template", kind: page }
+  # Lot 4 — pass visiteur Wallet (OPT-03) : lien signé de finalité « wallet » ; tout autre jeton → 410 (comme tout lien visiteur inconnu)
+  - { route: "GET /visit/wallet/:token/apple", kind: guest_write, expect: 410 }
+  - { route: "GET /visit/wallet/:token/google", kind: guest_write, expect: 410 }
+  - { route: "GET /visit/wallet/:token/preview", kind: guest_write, expect: 410 } # aperçu simulé (démonstration seulement)
+  # RGPD-03 (contrôle qualité du 28/11) : texte de confidentialité public d'une entité, par l'identifiant public de Globex :
+  # la page ne cite que Globex, jamais Acme.
+  - { route: "GET /visit/privacy/:id", kind: guest, model: Tenant, param: public_id }
+  # Lot 4 — préférences de notification et assistant (NOT-05) : celles de l'utilisateur connecté seulement
+  - { route: "GET /app/preferences", kind: page }
+  - { route: "PATCH /app/preferences", kind: page, body: { preferences: { email: true } } }
+  - { route: "PUT /app/preferences", kind: page, body: { preferences: { email: true } } }
+  - { route: "GET /app/preferences/colleagues", kind: page, body: { q: "Gian" } }
+  - { route: "GET /app/visits/new", kind: page }
+  - { route: "POST /app/visits", kind: page, globex_param: visit.site, model: Site, param: public_id, body: { visit: { scheduled_at: "2026-11-02 10:00" }, visitors: [ { last_name: "Isolation" } ] }, expect: 422 }
+  - { route: "GET /app/visits/:id", kind: resource, model: Visit, param: public_id }
+  - { route: "GET /app/hosts", kind: page, body: { q: "Gian" } }
+  - { route: "POST /app/visits/:id/invitation", kind: resource, model: Visit, param: public_id }
+  # Lot C — lien du visiteur depuis la fiche de visite (VIS-05, SECU-09)
+  - { route: "POST /app/visits/:id/visitor_link", kind: resource, model: Visit, param: public_id, body: { purpose: "cancel" } }
+  - { route: "GET /app/visits/:id/documents/:document_id", kind: resource, model: Visit, param: public_id, path_params: { document_id: "public_id" } }
+  # Lot 1 — signature à l'avance par lien (VIS-05)
+  - { route: "POST /visit/:token/signatures", kind: guest_write, expect: 404 }
+  - { route: "POST /visit/:token/tasks", kind: guest_write, expect: 404 }
+  # Lot 1 — import de visiteurs (VIS-07)
+  - { route: "POST /app/visits/import", kind: page, expect: 422 }
+  - { route: "GET /app/visits/import_template", kind: page }
+  # Lot 1 — modification et annulation (VIS-08)
+  - { route: "PATCH /app/visits/:id", kind: resource, model: Visit, param: public_id, body: { visit: { purpose: "x" } } }
+  - { route: "PUT /app/visits/:id", kind: resource, model: Visit, param: public_id, body: { visit: { purpose: "x" } } }
+  - { route: "DELETE /app/visits/:id", kind: resource, model: Visit, param: public_id }
+  - { route: "POST /visit/:token/cancellation", kind: guest_write, expect: 404 }
+  - { route: "POST /visit/:token/questionnaire", kind: guest_write, expect: 404 }
+  - { route: "POST /visit/:token/sms", kind: guest_write, expect: 404 }
+  - { route: "POST /visit/:token/locale", kind: guest_write, expect: 404 } # ADM-13 : langue du visiteur
+  # Lot 1 — carnet d'adresses (VIS-10)
+  - { route: "GET /app/visitor_corrections", kind: page }
+  - { route: "POST /app/visitor_corrections/:id/apply", kind: resource, model: VisitorCorrection, param: public_id }
+  - { route: "POST /app/visitor_corrections/:id/ignore", kind: resource, model: VisitorCorrection, param: public_id }
+  - { route: "GET /app/visitors", kind: page, body: { q: "Globex" } }
+  - { route: "GET /app/visitors/:id", kind: resource, model: Visitor, param: public_id }
+  - { route: "DELETE /app/visitors/:id/sms_consent", kind: resource, model: Visitor, param: public_id }
+  - { route: "PATCH /app/visitors/:id", kind: resource, model: Visitor, param: public_id, body: { visitor: { phone: "079 123 45 67" } } }
+  - { route: "PUT /app/visitors/:id", kind: resource, model: Visitor, param: public_id, body: { visitor: { phone: "079 123 45 67" } } }
+  # Lot 3 — import du carnet (guide de migration SaaS, Q-L3-17)
+  - { route: "POST /app/visitors/import", kind: page, expect: 422 }
+  - { route: "GET /app/visitors/import_template", kind: page }
+  # Lot 2 — synchronisation de l'annuaire (INT-01)
+  - { route: "GET /app/admin/directory_sync", kind: page }
+  - { route: "POST /app/admin/directory_sync", kind: page, expect: 202 }
+  # Lot 2 — registre du site (REC-01)
+  - { route: "GET /app/registry", kind: page }
+  - { route: "GET /app/registry/paper", kind: page, globex_param: site, model: Site, param: public_id, expect: 404 } # DISP-04
+  # Lot 2 — arrivée et départ au poste d'accueil (REC-04)
+  - { route: "GET /app/check_ins/new", kind: page, globex_param: site, model: Site, param: public_id, expect: 404 }
+  - { route: "POST /app/check_ins", kind: page, globex_param: participation, model: VisitVisitor, param: public_id, expect: 404 }
+  - { route: "POST /app/check_ins/:id/departure", kind: resource, model: CheckIn, param: public_id }
+  # V2-13 — numéro de badge saisi par l'accueil
+  - { route: "PATCH /app/check_ins/:id/badge_number", kind: resource, model: CheckIn, param: public_id, body: { badge_number: "1234" } }
+  # Lot 2 — présents en temps réel (REC-02)
+  - { route: "GET /app/presence", kind: page }
+  # Lot 2 — badges au poste d'accueil (REC-05, REC-06)
+  - { route: "POST /app/check_ins/:check_in_id/badge", kind: resource, model: CheckIn, param: public_id, path_params: { check_in_id: "public_id" } }
+  - { route: "DELETE /app/check_ins/:check_in_id/badge", kind: resource, model: CheckIn, param: public_id, path_params: { check_in_id: "public_id" } }
+  # Lot 2 — état des intégrations (INT-02 : jamais de faux « connecté »)
+  - { route: "GET /app/admin/integrations", kind: page }
+  # Audit neutre du 26/11 — invitation Outlook simulée (VIS-15, démonstration seulement : 404 ailleurs)
+  - { route: "POST /app/admin/demo_invitations", kind: page, body: { invitation: { subject: "x" } }, expect: 404 }
+  - { route: "PATCH /app/admin/demo_outage", kind: page, body: { domain: "access_control", down: true }, expect: 404 }
+  - { route: "PUT /app/admin/demo_outage", kind: page, body: { domain: "access_control", down: true }, expect: 404 }
+  # Lot 2 — étiquettes (REC-07, INT-06)
+  - { route: "GET /kiosk/label", kind: kiosk }
+  - { route: "GET /app/check_ins/:id/label", kind: resource, model: CheckIn, param: public_id }
+  # Lot 2 — Wi-Fi invité (NOT-03, INT-04)
+  - { route: "GET /kiosk/wifi", kind: kiosk }
+  - { route: "GET /app/check_ins/:id/wifi", kind: resource, model: CheckIn, param: public_id }
+  - { route: "GET /app/check_ins/:id/photo", kind: resource, model: CheckIn, param: public_id }
+  # Lot 2 — écran « Envois » (INT-03)
+  - { route: "GET /app/admin/notifications", kind: page }
+  # Lot 2 — annonces intranet (INT-05)
+  - { route: "GET /api/v1/announcements", kind: api }
+  - { route: "POST /app/admin/sites/:id/wifi_passphrase", kind: resource, model: Site, param: public_id }
+  - { route: "POST /app/admin/sites/:id/activate_wifi_passphrase", kind: resource, model: Site, param: public_id }
+  - { route: "POST /app/admin/sites/:id/copy_settings", kind: resource, model: Site, param: public_id, body: { groups: [ "texts" ] } }
+  # Lot 2 — liste d'urgence et évacuation (URG-01, URG-02, URG-04)
+  - { route: "GET /app/emergency", kind: page }
+  # Lot 4 — exports programmés (STA-06) : lien d'un export d'une autre entité → introuvable.
+  - { route: "GET /app/scheduled_exports", kind: page }
+  - { route: "POST /app/scheduled_exports", kind: page, body: { scheduled_export: { frequency: "weekly" } }, expect: 201 }
+  - { route: "DELETE /app/scheduled_exports/:id", kind: resource, model: ScheduledExport, param: public_id }
+  - { route: "POST /app/scheduled_exports/:id/send_now", kind: resource, model: ScheduledExport, param: public_id }
+  - { route: "GET /app/export_links", kind: page, expect: 404 }
+  # Lot 4 — approbation des visites (VIS-16)
+  - { route: "GET /app/approvals", kind: page }
+  - { route: "POST /app/approvals/:id/approve", kind: resource, model: Visit, param: public_id }
+  - { route: "POST /app/approvals/:id/refuse", kind: resource, model: Visit, param: public_id }
+  # Lot 4 — invitations Outlook à confirmer (INT-11, VIS-15)
+  - { route: "GET /app/invitations", kind: page }
+  - { route: "GET /app/invitations/:id", kind: resource, model: InboundInvitation, param: public_id }
+  - { route: "POST /app/invitations/:id/dismiss", kind: resource, model: InboundInvitation, param: public_id }
+  - { route: "POST /app/evacuations", kind: page, globex_param: site, model: Site, param: public_id, expect: 404 }
+  - { route: "PATCH /app/evacuations/:id/end", kind: resource, model: Evacuation, param: public_id }
+  - { route: "GET /app/evacuations/:id/report", kind: resource, model: Evacuation, param: public_id }
+  - { route: "POST /app/evacuations/:id/sms", kind: resource, model: Evacuation, param: public_id }
+  # Lot 2 — appel nominal (URG-03)
+  - { route: "GET /app/evacuations/:evacuation_id/roll_call", kind: resource, model: Evacuation, param: public_id, path_params: { evacuation_id: "public_id" } }
+  - { route: "POST /app/evacuations/:evacuation_id/roll_call/marks", kind: resource, model: Evacuation, param: public_id, path_params: { evacuation_id: "public_id" } }
+  - { route: "DELETE /app/evacuations/:evacuation_id/roll_call/marks/:check_in", kind: resource, model: Evacuation, param: public_id, path_params: { evacuation_id: "public_id", check_in: "public_id" } }
+  # Lot 2 — liste d'urgence hors ligne (URG-05, DISP-03)
+  - { route: "GET /app/service-worker", kind: auth }
+  # Lot 4 — connexion unique OIDC par entité (INT-09)
+  - { route: "POST /app/sso", kind: auth, body: { email: "personne@inconnu.example" }, expect: 422 }
+  - { route: "GET /app/sso/callback", kind: auth, body: { state: "rejoue", code: "code" }, expect: 422 }
+  - { route: "POST /app/sso/saml/acs", kind: auth, body: { SAMLResponse: "PHNhbWxwOlJlc3BvbnNlLz4=", RelayState: "rejoue" }, expect: 200 }
+  - { route: "POST /app/sso/saml/finish", kind: auth, body: { SAMLResponse: "PHNhbWxwOlJlc3BvbnNlLz4=", RelayState: "rejoue" }, expect: 422 }
+  - { route: "GET /app/admin/sso_provider", kind: page }
+  - { route: "PATCH /app/admin/sso_provider", kind: page, body: { sso_provider: { client_id: "client-isolation" } } }
+  - { route: "PUT /app/admin/sso_provider", kind: page, body: { sso_provider: { client_id: "client-isolation" } } }
+  - { route: "POST /app/admin/sso_provider/refresh", kind: page, expect: 202 }
+  - { route: "POST /app/admin/sso_provider/domains", kind: page, body: { domain: "isolation-acme.example" }, expect: 201 }
+  - { route: "POST /app/admin/sso_provider/domains/:id/verify", kind: resource, model: SsoDomain, param: public_id }
+  - { route: "DELETE /app/admin/sso_provider/domains/:id", kind: resource, model: SsoDomain, param: public_id }
+  # En dernier : retire le fournisseur d'Acme dont dépendent les routes ci-dessus.
+  - { route: "DELETE /app/admin/sso_provider", kind: page, expect: 204 }

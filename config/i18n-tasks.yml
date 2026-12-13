@@ -1,0 +1,56 @@
+# i18n-tasks : vérifie que toutes les langues portent les mêmes clés (KIO-02, §7.5). Pas de liste de langues : celles
+# des fichiers config/locales/<code>.yml présents (ajouter une langue = ajouter son fichier, docs/developpement.md).
+base_locale: fr
+data:
+  read:
+    - config/locales/%{locale}.yml
+    - config/locales/**/*.%{locale}.yml
+  write:
+    - ["*", "config/locales/%{locale}.yml"]
+search:
+  paths:
+    - app/
+    - lib/
+  exclude:
+    - "app/frontend/**/*"
+    - "*.css"
+    - "*.svg"
+    - "*.png"
+    # Assistant d'installation (V2-21) : processus autonome hors Rails, ses textes sont dans lib/seuil/installer/locales.yml
+    # (parité FR/DE/EN contrôlée par spec/lib/seuil/installer/app_spec.rb), pas dans config/locales.
+    - "lib/seuil/installer/**/*"
+ignore_unused:
+  - "language_name" # nom de la langue dans sa langue, exigé de chaque fichier (spec/config/locales_files_spec.rb)
+  - "activerecord.*"
+  - "activemodel.*"
+  - "attributes.*" # noms communs des attributs, repli de human_attribute_name
+  - "errors.*"
+  - "date.*"
+  - "time.*"
+  - "number.*"
+  - "helpers.*"
+  - "support.*"
+  # Erreurs du validateur de parcours (V2-14) : clés rendues par Journey::Validator comme données ({ key: "journey.errors.<code>" }),
+  # traduites par Journey::Part.message et par l'éditeur ; chaque code a son test dans spec/models/journey/validator_spec.rb.
+  - "journey.errors.*"
+  # Textes des SMS (NOT-07) : rendus par SmsText à partir du gabarit de la notification (liste blanche fermée), donc lus
+  # par une clé dynamique ; chaque gabarit est contrôlé dans les trois langues par spec/services/notifier_sms_spec.rb.
+  - "sms.*"
+  # Libellés de l'export CSV du journal : clés tirées de l'action et du type d'objet de chaque
+  # évènement (spec/requests/app/audit_export_labels_spec.rb), jamais écrites en toutes lettres dans le code.
+  - "audit_events.actions.*"
+  - "audit_events.subjects.*"
+  # Longueur maximale d'un champ du formulaire de la borne : lue par FormAnswers dans la portée
+  # « kiosk.forms » (clé dynamique) ; contrôlée par spec/requests/kiosk/unannounced_spec.rb.
+  - "kiosk.forms.too_long"
+  # En-têtes des imports CSV/XLSX (VIS-07, V2-1) : lus dans la portée de chaque import (VisitorImport::HEADERS_SCOPE,
+  # SiteStaffImport::Reader), clé dynamique ; contrôlés par spec/services/visitor_import_spec.rb et
+  # spec/requests/app/site_staff_spec.rb (modèle téléchargé, en-têtes reconnus).
+  - "app.visits.import.headers.*"
+  - "app.site_staff.import.headers.*"
+# Formats de date et d'heure : rails-i18n les fournit pour chaque langue ; seul l'anglais les redéfinit (format
+# britannique, spec/config/date_formats_spec.rb). Le français et l'allemand gardent ceux de
+# rails-i18n, qui ne sont pas dans config/locales.
+ignore_missing:
+  - "date.formats.*"
+  - "time.formats.*"

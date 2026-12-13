@@ -1,0 +1,8 @@
+<% content_for(:title) { "#{t("seuil.product_name")} — #{@context[:tenant][:name]}" } %>
+<% content_for(:vite) do %>
+  <%= vite_client_tag %>
+  <%= vite_typescript_tag "visit" %>
+<% end %>
+<div id="visit" data-context="<%= @context.to_json %>">
+  <noscript><%= t("guest.javascript_required") %></noscript>
+</div>

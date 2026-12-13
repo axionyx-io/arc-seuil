@@ -1,0 +1,36 @@
+{
+  "description": "Faits servis à la tablette par le serveur (« déjà venu », document dû) : même document, même contexte, même chemin côté serveur (spec/requests/kiosk/journey_facts_spec.rb) et tablette (kiosk_flow.spec.ts). « Déjà venu » n'a qu'une preuve, le jeton « returning » du lot A (« proof » : « returning_token »), jamais depuis le téléphone ; nom et e-mail tapés n'en sont pas une (carte A × 14, 02/12 22h54)",
+  "document": {
+    "version": 1,
+    "nodes": [
+      { "id": "start", "kind": "start" },
+      { "id": "identity", "kind": "step", "step": "identity" },
+      { "id": "host", "kind": "step", "step": "host" },
+      { "id": "form", "kind": "step", "step": "form" },
+      { "id": "returning", "kind": "branch", "condition": { "source": "fact", "fact": "returning" } },
+      { "id": "rules", "kind": "step", "step": "policy", "settings": { "documents": ["internal"] } },
+      { "id": "tasks", "kind": "step", "step": "tasks" },
+      { "id": "summary", "kind": "step", "step": "summary" },
+      { "id": "end", "kind": "end" }
+    ],
+    "edges": [
+      { "from": "start", "to": "identity" },
+      { "from": "identity", "to": "host" },
+      { "from": "host", "to": "form" },
+      { "from": "form", "to": "returning" },
+      { "from": "returning", "to": "summary", "when": { "equals": true } },
+      { "from": "returning", "to": "rules" },
+      { "from": "rules", "to": "tasks" },
+      { "from": "tasks", "to": "summary" },
+      { "from": "summary", "to": "end" }
+    ]
+  },
+  "cases": [
+    { "scenario": "inconnu", "context": { "facts": { "returning": false, "policy_due": false } }, "path": ["identity", "host", "form", "policy", "tasks", "summary"] },
+    { "scenario": "déjà venu, signature valable", "proof": "returning_token", "context": { "facts": { "returning": true, "policy_due": false } }, "path": ["identity", "host", "form", "summary"] },
+    { "scenario": "déjà venu, signature expirée", "proof": "returning_token", "context": { "facts": { "returning": true, "policy_due": true } }, "path": ["identity", "host", "form", "policy", "summary"], "nodes": ["identity", "host", "form", "rules", "summary"] },
+    { "scenario": "déjà venu, nom et e-mail tapés sans jeton", "context": { "facts": { "returning": false, "policy_due": false } }, "path": ["identity", "host", "form", "policy", "tasks", "summary"] },
+    { "scenario": "déjà venu, jeton seul sans identité (parcours du lot A)", "proof": "returning_token", "context": { "facts": { "returning": true, "policy_due": false } }, "path": ["identity", "host", "form", "summary"] },
+    { "scenario": "reconnu, jamais venu, jamais signé", "context": { "facts": { "returning": false, "policy_due": true } }, "path": ["identity", "host", "form", "policy", "tasks", "summary"] }
+  ]
+}

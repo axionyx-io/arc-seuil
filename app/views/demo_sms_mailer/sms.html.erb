@@ -1,0 +1,4 @@
+<% @text.split("\n").each do |line| %>
+<p><%= line.presence || raw("&nbsp;") %></p>
+<% end %>
+<p style="color:#5b6472">— <%= @sms.tenant.name %>, <%= t("seuil.product_name") %></p>

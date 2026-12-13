@@ -1,0 +1,17 @@
+# Correspondance entre Arc Seuil et l'API publique « UniFi Network — Integration API » (INT-04), bons d'accès hotspot.
+#
+# ⚠ CONTRAT À VÉRIFIER sur le contrôleur du client. Chemins et champs relevés dans la documentation publique de
+# l'Integration API (console UniFi OS, application Network ; clé d'API créée dans les réglages de la console). Les
+# versions de l'application Network diffèrent : confirmer sur la console du client (Q2) puis passer verified: true, sans
+# toucher au code. Tant que verified: false, l'écran dit « contrat d'interface NON vérifié ».
+verified: false
+auth:
+  api_key_header: "X-API-KEY"
+vouchers:
+  create: { method: POST, path: "/proxy/network/integration/v1/sites/%{site_id}/hotspot/vouchers" }
+  delete: { method: DELETE, path: "/proxy/network/integration/v1/sites/%{site_id}/hotspot/vouchers/%{voucher_id}" }
+  list_field: "vouchers"       # réponse : { "vouchers": [ { "id": …, "code": … } ] }
+  id_field: "id"
+  code_field: "code"
+  fields: { count: "count", name: "name", minutes: "timeLimitMinutes", guests: "authorizedGuestLimit" }
+health: { method: GET, path: "/proxy/network/integration/v1/sites/%{site_id}" }

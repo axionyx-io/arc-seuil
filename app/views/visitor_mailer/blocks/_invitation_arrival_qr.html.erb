@@ -1,0 +1,5 @@
+<%# Bloc obligatoire « arrival_qr » de visitor_mailer.invitation (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<p><%= t("visitor_mailer.invitation.qr") %></p>
+<p><%= image_tag attachments["qr.png"].url, alt: t("visitor_mailer.invitation.qr_alt"), width: 200, height: 200 %></p>
+<% if @wallet_apple_url || @wallet_google_url %><p><%= t("visitor_mailer.invitation.wallet") %><br><% if @wallet_apple_url %><%= link_to t("visitor_mailer.invitation.wallet_apple"), @wallet_apple_url %><% end %><% if @wallet_apple_url && @wallet_google_url %> · <% end %><% if @wallet_google_url %><%= link_to t("visitor_mailer.invitation.wallet_google"), @wallet_google_url %><% end %></p><% end %>
+<% if @wallet_preview_url %><p><%= t("visitor_mailer.invitation.wallet_simulated") %><br><%= link_to t("visitor_mailer.invitation.wallet_preview"), @wallet_preview_url %></p><% end %>

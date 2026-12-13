@@ -1,0 +1,270 @@
+# Matrice des routes du back-office : rôle × attendu (SECU-10, kit du test d'intrusion ; ADM-09).
+# Chaque route de /app est déclarée ici avec la permission qui l'ouvre (une seule suffit dans une liste).
+# L'attendu de chaque rôle est DÉDUIT de Seuil::Permissions::BUILT_IN_ROLES, jamais de la réponse observée :
+#   rôle qui détient la permission → « ouvert » (ni 401, ni 403, ni 404, ni renvoi à la connexion) ;
+#   rôle qui ne la détient pas    → « refusé » (403, ou 404 quand la ressource est hors de sa portée : SECU-04).
+# Une entrée qui est elle-même une liste exige TOUTES ses permissions ([ [ a, b ] ] = a et b).
+# Valeurs spéciales :
+#   session : tout compte connecté de l'entité ; public : ouvert sans session (connexion, service worker).
+# Les enregistrements visés sont ceux d'Acme SA, l'entité de l'appelant (l'isolation entre entités est prouvée par
+# spec/isolation/routes_spec.rb). La visite, le contact et le passage visés n'appartiennent à aucun des comptes appelants :
+# « visits.read_own » ne suffit donc pas à les lire, et l'attendu le dit.
+# Options : format: html (page HTML ; JSON sinon, PDF pour /pdf et /paper) ; use: { paramètre: "Modèle:méthode.chaînée" } (enregistrement Acme du jeu de données, ou ended_evacuation) ; ok: [statuts] (statuts admis en plus pour un rôle
+# ouvert : saisie volontairement incomplète, fichier absent) ; path: chemin réel quand le paramètre n'est pas un public_id.
+# docs/securite/matrice-routes.md est tiré de cette matrice et du statut observé (SEUIL_MATRIX_DOC=1).
+roles:
+  # Comptes de l'annuaire factice (db/seeds/directory.yml), entité Acme SA.
+  admin: { login: b.keller, roles: [ admin, host ] }
+  reception: { login: a.martin, roles: [ reception, host ] }
+  security: { login: c.rossi, roles: [ security ] }
+  host: { login: d.favre, roles: [ host ] }
+routes:
+  # Connexion, choix d'entité, service worker
+  "GET /app/session/new": public
+  "POST /app/session": public
+  "DELETE /app/session": session
+  "GET /app/session/otp": public
+  "POST /app/session/verify_otp": public
+  "GET /app/session/enroll": public
+  "POST /app/session/confirm_enrollment": public
+  "GET /app/tenant_selections": { perm: session, format: html }
+  "POST /app/tenant_selections": session
+  "GET /app/service-worker": public
+  "GET /app": { perm: session, format: html }
+  "GET /app/context": session
+  # Bornes et jetons d'API
+  "GET /app/kiosks": settings.manage
+  "POST /app/kiosks": settings.manage
+  "PATCH /app/kiosks/:id": settings.manage
+  "PUT /app/kiosks/:id": settings.manage
+  "POST /app/kiosks/:id/activation_code": settings.manage
+  "POST /app/kiosks/:id/revoke": settings.manage
+  "GET /app/api_tokens": settings.manage
+  "POST /app/api_tokens": settings.manage
+  "DELETE /app/api_tokens/:id": settings.manage
+  # Visites
+  "GET /app/visits": [ visits.read_all, visits.read_own ]
+  "GET /app/visits/new": [ visits.create_any, visits.create_own ]
+  "POST /app/visits": { perm: [ visits.create_any, visits.create_own ], ok: [ 422 ] }
+  "GET /app/visits/:id": visits.read_all
+  "GET /app/visits/:id/documents/:document_id": { perm: visits.read_all, use: { id: "VisitorDocument:visit_visitor.visit.public_id", document_id: "VisitorDocument:public_id" } }
+  "PATCH /app/visits/:id": [ [ visits.create_any, visits.read_all ] ] # modifier = la voir d'abord (portée de lecture)
+  "PUT /app/visits/:id": [ [ visits.create_any, visits.read_all ] ] # modifier = la voir d'abord (portée de lecture)
+  "DELETE /app/visits/:id": [ [ visits.create_any, visits.read_all ] ] # modifier = la voir d'abord (portée de lecture)
+  "POST /app/visits/:id/invitation": [ [ visits.create_any, visits.read_all ] ] # modifier = la voir d'abord (portée de lecture)
+  # Lien du visiteur : modifier la visite = la voir d'abord ; participation et finalité du jeu de données
+  "POST /app/visits/:id/visitor_link": { perm: [ [ visits.create_any, visits.read_all ] ], use: { id: "VisitVisitor:visit.public_id" }, params: { participation: "VisitVisitor:public_id", purpose: "cancel" } }
+  "POST /app/visits/import": { perm: [ visits.create_any, visits.create_own ], ok: [ 422 ] }
+  "GET /app/visits/import_template": [ visits.create_any, visits.create_own ]
+  "GET /app/hosts": visits.create_any
+  # Préférences et assistant (NOT-05) : celles du compte connecté
+  "GET /app/preferences": [ visits.read_all, visits.read_own ]
+  "PATCH /app/preferences": [ visits.read_all, visits.read_own ]
+  "PUT /app/preferences": [ visits.read_all, visits.read_own ]
+  "GET /app/preferences/colleagues": [ visits.read_all, visits.read_own ]
+  # Carnet d'adresses (VIS-10)
+  "GET /app/visitors": [ visitors.read_all, visits.create_any, visits.create_own ]
+  # Point 2 de la fiche V2 : propositions « Corrections du visiteur » ; appliquer ou ignorer = modifier la fiche (carnet
+  # partagé : visits.create_any ; la liste se lit avec le carnet, vide pour qui ne peut rien modifier).
+  "GET /app/visitor_corrections": [ visitors.read_all, visits.create_any, visits.create_own ]
+  "POST /app/visitor_corrections/:id/apply": visits.create_any
+  "POST /app/visitor_corrections/:id/ignore": visits.create_any
+  "GET /app/visitors/:id": [ visitors.read_all, visits.create_any ]
+  "DELETE /app/visitors/:id/sms_consent": [ visitors.read_all, visits.create_any ]
+  "PATCH /app/visitors/:id": { perm: [ visits.create_any ], params: { visitor: { phone: "079 123 45 67" } } }
+  "PUT /app/visitors/:id": { perm: [ visits.create_any ], params: { visitor: { phone: "079 123 45 67" } } }
+  "POST /app/visitors/import": { perm: [ visits.create_any, visits.create_own ], ok: [ 422 ] }
+  "GET /app/visitors/import_template": [ visits.create_any, visits.create_own ]
+  # Liste de surveillance (SEC-01 à 03)
+  "GET /app/watchlist": watchlist.manage
+  "POST /app/watchlist": watchlist.manage
+  "GET /app/watchlist/:id": watchlist.manage
+  "PATCH /app/watchlist/:id": watchlist.manage
+  "PUT /app/watchlist/:id": watchlist.manage
+  "DELETE /app/watchlist/:id": watchlist.manage
+  "POST /app/watchlist/:id/review": watchlist.manage
+  "GET /app/watchlist_alerts": watchlist.manage
+  "GET /app/watchlist_alerts/:id": watchlist.manage
+  "POST /app/watchlist_alerts/:id/clear": watchlist.manage
+  "POST /app/watchlist_alerts/:id/confirm": watchlist.manage
+  # Statistiques, journal
+  "GET /app/statistics": stats.read
+  "GET /app/statistics/contractors": stats.read
+  "GET /app/audit_events": [ audit.read_all, audit.read_own ]
+  "GET /app/audit_events/verification": audit.read_all
+  # Registre, présents, urgence
+  "GET /app/registry": [ visits.read_all, registry.read_site ]
+  "GET /app/registry/paper": [ visits.read_all, registry.read_site ]
+  "GET /app/presence": [ presence.read_all, presence.read_own ]
+  "GET /app/emergency": evacuation.manage
+  "POST /app/evacuations": evacuation.manage
+  # STA-06 : exports programmés (les siens seulement) et lien signé (jeton inconnu : introuvable)
+  "GET /app/scheduled_exports": stats.read
+  "POST /app/scheduled_exports": stats.read
+  "DELETE /app/scheduled_exports/:id": { perm: stats.read, ok: [ 404 ] }
+  "POST /app/scheduled_exports/:id/send_now": { perm: stats.read, ok: [ 404 ] }
+  "GET /app/export_links": { perm: stats.read, ok: [ 404 ] }
+  # VIS-16 : approbations (liste vide pour qui n'approuve rien ; décision sur une visite non en attente : introuvable)
+  "GET /app/approvals": session
+  "POST /app/approvals/:id/approve": { perm: visits.approve, ok: [ 409 ] } # visite déjà décidée : 409 nommé (revue 30e52b7)
+  "POST /app/approvals/:id/refuse": { perm: visits.approve, ok: [ 409 ] }
+  # INT-11, VIS-15 : invitations Outlook (celles de l'organisateur seul : une proposition d'un autre est introuvable)
+  "GET /app/invitations": [ visits.create_any, visits.create_own ]
+  "GET /app/invitations/:id": { perm: [ visits.create_any, visits.create_own ], ok: [ 404 ] }
+  "POST /app/invitations/:id/dismiss": { perm: [ visits.create_any, visits.create_own ], ok: [ 404 ] }
+  "PATCH /app/evacuations/:id/end": evacuation.manage
+  "GET /app/evacuations/:id/report": { perm: evacuation.manage, use: { id: "ended_evacuation:public_id" } }
+  # URG-07 : SMS d'évacuation. L'évacuation du jeu de données est un exercice ouvert : drill_confirmed pour un envoi réussi
+  # (liste figée, job mis en file) sous chaque rôle ouvert ; jamais de 422 admis (review_LOW_OUVERTS l.37).
+  "POST /app/evacuations/:id/sms": { perm: evacuation.manage, params: { drill_confirmed: "true" } }
+  "GET /app/evacuations/:evacuation_id/roll_call": evacuation.manage
+  "POST /app/evacuations/:evacuation_id/roll_call/marks": { perm: evacuation.manage, ok: [ 422 ] }
+  "DELETE /app/evacuations/:evacuation_id/roll_call/marks/:check_in": { perm: evacuation.manage, use: { evacuation_id: "RollCallMark:evacuation.public_id", check_in: "RollCallMark:check_in.public_id" } }
+  # Poste d'accueil : arrivées, départs, badges, étiquettes, Wi-Fi, photo
+  "GET /app/check_ins/new": badges.manage
+  "POST /app/check_ins": badges.manage
+  "POST /app/check_ins/:id/departure": badges.manage
+  "PATCH /app/check_ins/:id/badge_number": { perm: badges.manage, ok: [ 422 ] } # V2-13 : 422 hors mode « numéro »
+  "GET /app/check_ins/:id/label": badges.manage
+  "GET /app/check_ins/:id/wifi": { perm: badges.manage, ok: [ 404 ] } # autorisé puis 404 sans accès affichable ; refusé = 403
+  "GET /app/check_ins/:id/photo": { perm: badges.manage, ok: [ 404 ] }
+  "POST /app/check_ins/:check_in_id/badge": { perm: badges.manage, ok: [ 422 ] }
+  "DELETE /app/check_ins/:check_in_id/badge": { perm: badges.manage, use: { check_in_id: "Badge:check_in.public_id" } }
+  # Paramétrage de l'entité
+  "GET /app/admin/tenant": settings.manage
+  "PATCH /app/admin/tenant": settings.manage
+  "PUT /app/admin/tenant": settings.manage
+  "GET /app/admin/directory_sync": roles.manage
+  "POST /app/admin/directory_sync": roles.manage
+  "GET /app/admin/integrations": settings.manage
+  "POST /app/admin/demo_invitations": { perm: settings.manage, ok: [ 404 ] }
+  "PATCH /app/admin/demo_outage": { perm: settings.manage, ok: [ 404 ] }
+  "PUT /app/admin/demo_outage": { perm: settings.manage, ok: [ 404 ] }
+  "GET /app/admin/webhooks": settings.manage
+  "POST /app/admin/webhooks": { perm: settings.manage, ok: [ 422 ] }
+  "PATCH /app/admin/webhooks/:id": settings.manage
+  "PUT /app/admin/webhooks/:id": settings.manage
+  "DELETE /app/admin/webhooks/:id": settings.manage
+  "POST /app/admin/webhooks/:id/check_signature": settings.manage # essai de signature
+  "GET /app/admin/notifications": settings.manage
+  "GET /app/admin/sites": settings.manage
+  "POST /app/admin/sites": settings.manage
+  "GET /app/admin/sites/:id": settings.manage
+  "PATCH /app/admin/sites/:id": settings.manage
+  "PUT /app/admin/sites/:id": settings.manage
+  "DELETE /app/admin/sites/:id": { perm: settings.manage, ok: [ 422 ] }
+  # Studio de la tablette (V2-17/18) : tablette simulée et publication, une seule permission (organisation des lots §8). La
+  # version visée est publiée : la modifier ou l'annuler répond 409 (seule une programmée se modifie).
+  "POST /app/admin/kiosk_design_sessions": { perm: settings.manage, params: { site: "KioskRelease:site.public_id" } }
+  "GET /app/admin/kiosk_releases": { perm: settings.manage, params: { site: "KioskRelease:site.public_id" } }
+  "POST /app/admin/kiosk_releases": { perm: settings.manage, params: { site: "KioskRelease:site.public_id", when: "now" } }
+  "PATCH /app/admin/kiosk_releases/:id": { perm: settings.manage, use: { id: "KioskRelease:public_id" }, ok: [ 409 ] }
+  "PUT /app/admin/kiosk_releases/:id": { perm: settings.manage, use: { id: "KioskRelease:public_id" }, ok: [ 409 ] }
+  "DELETE /app/admin/kiosk_releases/:id": { perm: settings.manage, use: { id: "KioskRelease:public_id" }, ok: [ 409 ] }
+  # Retour arrière : la version du jeu de données est celle des tablettes, la republier répond 409 (rien à faire).
+  "POST /app/admin/kiosk_releases/:id/restore": { perm: settings.manage, use: { id: "KioskRelease:public_id" }, ok: [ 409 ] }
+  # Brouillon de la mise en page (V2-17) : le jeu de données a déjà un brouillon ; l'appel sans lock_version répond 409
+  # (brouillon périmé) au rôle ouvert, sans rien écrire.
+  "GET /app/admin/kiosk_layout": { perm: settings.manage, params: { site: "KioskLayout:site.public_id" } }
+  "PATCH /app/admin/kiosk_layout": { perm: settings.manage, params: { site: "KioskLayout:site.public_id" }, ok: [ 409 ] }
+  "PUT /app/admin/kiosk_layout": { perm: settings.manage, params: { site: "KioskLayout:site.public_id" }, ok: [ 409 ] }
+  "GET /app/admin/sites/:id/plan": settings.manage
+  "GET /app/admin/sites/:id/theme_asset": settings.manage
+  "POST /app/admin/sites/:id/wifi_passphrase": settings.manage
+  "POST /app/admin/sites/:id/activate_wifi_passphrase": settings.manage
+  "POST /app/admin/sites/:id/copy_settings": settings.manage
+  "GET /app/admin/hosts": settings.manage
+  # Employés déclarés par site (V2-1).
+  "GET /app/admin/site_staff": settings.manage
+  "POST /app/admin/site_staff": settings.manage
+  "PATCH /app/admin/site_staff/:id": settings.manage
+  "PUT /app/admin/site_staff/:id": settings.manage
+  "DELETE /app/admin/site_staff/:id": settings.manage
+  "POST /app/admin/site_staff/import": { perm: settings.manage, ok: [ 422 ] }
+  "GET /app/admin/site_staff/import_template": settings.manage
+  "GET /app/admin/roles": roles.manage
+  "POST /app/admin/roles": roles.manage
+  "PATCH /app/admin/roles/:id": roles.manage
+  "PUT /app/admin/roles/:id": roles.manage
+  "DELETE /app/admin/roles/:id": roles.manage
+  "POST /app/admin/role_assignments": { perm: roles.manage, params: { login: "RoleAssignment:user.login", role: reception } }
+  "DELETE /app/admin/users/:user_id/roles/:id": { perm: roles.manage, ok: [ 422 ] }
+  # SECU-08 : déblocage d'un compte de secours verrouillé ; le jeu n'en a aucun : 404 neutre pour roles.manage, 403 sinon.
+  "POST /app/admin/users/:user_id/unlock": { perm: roles.manage, ok: [ 404 ], use: { user_id: "RoleAssignment:user.public_id" } }
+  "POST /app/admin/users/:user_id/reset_two_factor": { perm: roles.manage, ok: [ 404 ], use: { user_id: "RoleAssignment:user.public_id" } }
+  "POST /app/admin/group_role_mappings": roles.manage
+  "DELETE /app/admin/group_role_mappings/:id": roles.manage
+  # Connexion unique OIDC (INT-09) : départ et retour publics ; lire le réglage = roles.manage ; le modifier = roles.manage
+  # ET toutes les permissions attribuables (anti-élévation : le fournisseur peut ouvrir n'importe quel rôle de l'entité).
+  "POST /app/sso": public
+  "GET /app/sso/callback": public
+  "POST /app/sso/saml/acs": public
+  "POST /app/sso/saml/finish": public
+  "GET /app/admin/sso_provider": roles.manage
+  "PATCH /app/admin/sso_provider": { perm: [ [ settings.manage, roles.manage, audit.read_all, audit.read_own, visits.read_all, visits.read_own, visits.create_any, visits.create_own, badges.manage, presence.read_all, presence.read_own, evacuation.manage, watchlist.manage, export.all, export.presence, export.emergency, stats.read, registry.read_site, privacy.manage ] ] }
+  "PUT /app/admin/sso_provider": { perm: [ [ settings.manage, roles.manage, audit.read_all, audit.read_own, visits.read_all, visits.read_own, visits.create_any, visits.create_own, badges.manage, presence.read_all, presence.read_own, evacuation.manage, watchlist.manage, export.all, export.presence, export.emergency, stats.read, registry.read_site, privacy.manage ] ] }
+  "DELETE /app/admin/sso_provider": { perm: [ [ settings.manage, roles.manage, audit.read_all, audit.read_own, visits.read_all, visits.read_own, visits.create_any, visits.create_own, badges.manage, presence.read_all, presence.read_own, evacuation.manage, watchlist.manage, export.all, export.presence, export.emergency, stats.read, registry.read_site, privacy.manage ] ] }
+  "POST /app/admin/sso_provider/refresh": { perm: [ [ settings.manage, roles.manage, audit.read_all, audit.read_own, visits.read_all, visits.read_own, visits.create_any, visits.create_own, badges.manage, presence.read_all, presence.read_own, evacuation.manage, watchlist.manage, export.all, export.presence, export.emergency, stats.read, registry.read_site, privacy.manage ] ] }
+  "POST /app/admin/sso_provider/domains": { perm: [ [ settings.manage, roles.manage, audit.read_all, audit.read_own, visits.read_all, visits.read_own, visits.create_any, visits.create_own, badges.manage, presence.read_all, presence.read_own, evacuation.manage, watchlist.manage, export.all, export.presence, export.emergency, stats.read, registry.read_site, privacy.manage ] ] }
+  "POST /app/admin/sso_provider/domains/:id/verify": { perm: [ [ settings.manage, roles.manage, audit.read_all, audit.read_own, visits.read_all, visits.read_own, visits.create_any, visits.create_own, badges.manage, presence.read_all, presence.read_own, evacuation.manage, watchlist.manage, export.all, export.presence, export.emergency, stats.read, registry.read_site, privacy.manage ] ] }
+  "DELETE /app/admin/sso_provider/domains/:id": { perm: [ [ settings.manage, roles.manage, audit.read_all, audit.read_own, visits.read_all, visits.read_own, visits.create_any, visits.create_own, badges.manage, presence.read_all, presence.read_own, evacuation.manage, watchlist.manage, export.all, export.presence, export.emergency, stats.read, registry.read_site, privacy.manage ] ] }
+  "POST /app/admin/previews": { perm: settings.manage, params: { visitor_type: "VisitorType:public_id" } }
+  "GET /app/admin/data_subjects": privacy.manage
+  "GET /app/admin/data_subjects/:id/export": privacy.manage
+  "DELETE /app/admin/data_subjects/:id": privacy.manage
+  "GET /app/admin/retention_rules": settings.manage
+  "PATCH /app/admin/retention_rules/:data_type": settings.manage
+  "PUT /app/admin/retention_rules/:data_type": settings.manage
+  "POST /app/admin/retention_rules/purge": settings.manage
+  "GET /app/admin/email_templates": settings.manage
+  "PUT /app/admin/email_templates": settings.manage
+  "DELETE /app/admin/email_templates": { perm: settings.manage, ok: [ 404 ] }
+  "POST /app/admin/email_templates/preview": settings.manage
+  "GET /app/admin/policies": settings.manage
+  "POST /app/admin/policies": settings.manage
+  "GET /app/admin/policies/:id": settings.manage
+  "PATCH /app/admin/policies/:id": settings.manage
+  "PUT /app/admin/policies/:id": settings.manage
+  "GET /app/admin/policies/:id/pdf": settings.manage
+  "GET /app/admin/policies/:id/document": settings.manage
+  "GET /app/admin/journeys": settings.manage
+  "PUT /app/admin/journeys/:id/draft": { perm: settings.manage, ok: [ 422 ] }
+  "PATCH /app/admin/journeys/:id/draft": { perm: settings.manage, ok: [ 422 ] }
+  "POST /app/admin/journeys/:id/validate": settings.manage
+  "GET /app/admin/journeys/:id/versions": settings.manage
+  "GET /app/admin/journeys/:id/versions/:version": settings.manage
+  "POST /app/admin/journeys/:id/restore": { perm: settings.manage, ok: [ 404 ] }
+  # Remettre en vigueur une version (N5, V2 point 15) : nouvelle version.
+  "POST /app/admin/policies/:id/restore": settings.manage
+  # Contenu riche (V2 point 15) : images de l'éditeur (envoi sans fichier : 422) et aperçu au vrai rendu du serveur.
+  "POST /app/admin/rich_text/assets": { perm: settings.manage, ok: [ 422 ] }
+  "GET /app/admin/rich_text/assets/:id": { perm: settings.manage, use: { id: "RichTextAsset:public_id" } }
+  "POST /app/admin/rich_text/preview": settings.manage
+  "GET /app/admin/visitor_types": settings.manage
+  "POST /app/admin/visitor_types": settings.manage
+  "GET /app/admin/visitor_types/:id": settings.manage
+  "PATCH /app/admin/visitor_types/:id": settings.manage
+  "PUT /app/admin/visitor_types/:id": settings.manage
+  "DELETE /app/admin/visitor_types/:id": settings.manage
+  "POST /app/admin/visitor_types/:id/safety_video": { perm: settings.manage, ok: [ 422 ] }
+  "DELETE /app/admin/visitor_types/:id/safety_video": settings.manage
+  "POST /app/admin/visitor_types/:id/duplicate": settings.manage
+  "POST /app/admin/visitor_types/:id/apply_template": { perm: settings.manage, ok: [ 422 ], params: { template: "VisitorType:public_id" } }
+  "GET /app/admin/visitor_types/:id/label_preview": settings.manage
+  "POST /app/admin/visitor_types/:visitor_type_id/form_fields": settings.manage
+  "PATCH /app/admin/visitor_types/:visitor_type_id/form_fields/:id": settings.manage
+  "PUT /app/admin/visitor_types/:visitor_type_id/form_fields/:id": settings.manage
+  "DELETE /app/admin/visitor_types/:visitor_type_id/form_fields/:id": settings.manage
+  # Colis à l'accueil (OPT-01) : permission du poste d'accueil
+  "GET /app/parcels": badges.manage
+  "GET /app/parcels/recipients": badges.manage
+  "POST /app/parcels": badges.manage
+  "POST /app/parcels/:id/collect": badges.manage
+  "POST /app/parcels/:id/return": badges.manage
+  "GET /app/parcels/:id/label_photo": badges.manage
+  "GET /app/parcels/:id/signature": badges.manage
+  # Présence des employés (OPT-02) : chacun la sienne (tout compte qui a un rôle dans l'entité) ; site sans la présence
+  # activée, ou QR pas encore créé : 404 attendu pour un rôle ouvert
+  "GET /app/employee_presence": session
+  "POST /app/employee_presence/arrive": session
+  "POST /app/employee_presence/leave": session

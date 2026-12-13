@@ -1,0 +1,10 @@
+<%# Bloc obligatoire « notice » de security_mailer.watchlist_alert (V2 point 15, G10) : rendu tel quel dans l'e-mail par défaut et dans un corps personnalisé. -%>
+<%= t("security_mailer.watchlist_alert.body", count: @count) %>
+<% if @banned %>
+<%= t("security_mailer.watchlist_alert.banned") %>
+<% end %>
+<% if @uncheckable %>
+<%= t("security_mailer.watchlist_alert.uncheckable_#{@uncheckable}") %>
+<% end %>
+
+<%= t("security_mailer.watchlist_alert.action") %>

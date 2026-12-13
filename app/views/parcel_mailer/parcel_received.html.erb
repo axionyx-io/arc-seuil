@@ -1,0 +1,6 @@
+<% if @host_missing %><p><strong><%= t("parcel_mailer.host_missing", name: @parcel.recipient_user.name) %></strong></p><% end %>
+<p><%= t("parcel_mailer.greeting", name: @parcel.recipient_user.name) %></p>
+<% if (intro = custom_part(:intro, :html)) %><div><%= intro %></div><% end %>
+<%= render "parcel_mailer/blocks/parcel_received_notice" -%>
+<% if (outro = custom_part(:outro, :html)) %><div><%= outro %></div><% end %>
+<p style="color:#5b6472">— <%= @tenant.name %>, <%= t("seuil.product_name") %></p>

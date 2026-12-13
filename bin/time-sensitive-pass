@@ -1,0 +1,57 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Passe ciblée à 23:55 puis 00:05, heure de Zurich (ordre d'Axionyx du 28/11, 20h29 ; étape de bin/ci après la RSpec
+# principale). Lance les specs de spec/time_sensitive.txt deux fois, horloge GLOBALE posée (SEUIL_SPEC_NOW,
+# spec/support/global_clock.rb) sur la nuit du premier mardi au mercredi à 30 jours ou plus : date toujours à venir (jamais
+# une date fixe qui deviendra passée), jamais un changement d'heure (le dernier dimanche de mars et d'octobre).
+#
+#   bin/time-sensitive-pass                 # les deux passes, liste ciblée spec/time_sensitive.txt (bin/ci)
+#   bin/time-sensitive-pass 23:55           # une seule
+#   bin/time-sensitive-pass --full          # liste complète spec/time_sensitive_full.txt (à la main, ≈ 1 h par heure)
+#   bin/time-sensitive-pass 00:05 spec/requests/kiosk   # une passe, des specs choisies
+require "bundler/setup"
+require "tzinfo"
+
+root = File.expand_path("..", __dir__)
+zone = TZInfo::Timezone.get("Europe/Zurich")
+
+today = zone.now.to_date
+tuesday = today + 30
+tuesday += 1 until tuesday.tuesday?
+night = {
+  "23:55" => [ tuesday, 23, 55 ],
+  "00:05" => [ tuesday + 1, 0, 5 ]
+}
+instants = night.transform_values do |(day, hour, min)|
+  local = zone.local_time(day.year, day.month, day.day, hour, min)
+  local.strftime("%Y-%m-%dT%H:%M:%S%:z")
+end
+offsets = instants.values.map { |iso| iso[-6..] }.uniq
+abort "Nuit choisie à cheval sur un changement d'heure (#{instants.values.join(', ')})" if offsets.size > 1
+
+list = ARGV.delete("--full") ? "spec/time_sensitive_full.txt" : "spec/time_sensitive.txt"
+wanted = ARGV.first&.match?(/\A\d{2}:\d{2}\z/) ? [ ARGV.shift ] : night.keys
+abort "Heure inconnue : #{wanted.join}, attendu #{night.keys.join(' ou ')}" unless (wanted - night.keys).empty?
+
+specs = if ARGV.any?
+  ARGV
+else
+  File.readlines(File.join(root, list), chomp: true)
+      .map { |line| line.sub(/#.*/, "").strip }.reject(&:empty?)
+end
+missing = specs.reject { |path| File.exist?(File.join(root, path.sub(/(:\d+)+\z|\[[\d:,]+\]\z/, ""))) }
+abort "#{list} : chemins absents #{missing.join(', ')}" if missing.any?
+
+results = wanted.map do |label|
+  puts "\n== Passe ciblée à #{label} (Zurich) : SEUIL_SPEC_NOW=#{instants[label]} — #{specs.size} entrées"
+  started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  ok = system({ "SEUIL_SPEC_NOW" => instants[label], "SEUIL_MIN_COVERAGE" => "0" },
+              File.join(root, "bin/rspec"), "--profile", "10", *specs, chdir: root)
+  seconds = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round
+  [ label, ok, seconds ]
+end
+
+puts "\n== Passe ciblée (heure de Zurich)"
+results.each { |label, ok, seconds| puts "  #{label} #{instants[label]} : #{ok ? 'vert' : 'ROUGE'} (#{seconds} s)" }
+exit(results.all? { |_, ok, _| ok } ? 0 : 1)

@@ -1,0 +1,11 @@
+<%# Choix de la langue sur les pages hors application (connexion, 2FA, entité, activation de la borne) : la langue
+    choisie est gardée pour la session (ApplicationController#switch_locale ; audit neutre du 26/11). %>
+<nav class="language-links" aria-label="<%= t("seuil.language") %>" data-testid="language-links">
+  <% { "fr" => "Français", "de" => "Deutsch", "en" => "English" }.each do |code, name| %>
+    <% if I18n.locale.to_s == code %>
+      <span aria-current="true" lang="<%= code %>"><%= name %></span>
+    <% else %>
+      <%= link_to name, "#{path}#{path.include?("?") ? "&" : "?"}locale=#{code}", lang: code, hreflang: code %>
+    <% end %>
+  <% end %>
+</nav>

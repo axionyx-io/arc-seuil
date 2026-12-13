@@ -1,0 +1,19 @@
+<% content_for(:title) { "#{t("seuil.product_name")} — #{t("app.sessions.sso.title")}" } %>
+<% content_for(:auth, "1") %>
+<%# Relais de la réponse SAML (INT-09) : rien n'est vérifié ici ; la requête suivante, émise par ce site, porte la
+    session et y est vérifiée. Envoi automatique par /app-sso-continue.js, bouton si le script ne tourne pas. %>
+<div class="auth-page">
+<main class="auth" data-testid="auth-card">
+  <%= render "shared/auth_head" %>
+  <h1><%= t("app.sessions.sso.title") %></h1>
+  <p class="auth-lead"><%= t("app.sessions.sso.continue_lead") %></p>
+  <%= render "shared/auth_messages" %>
+  <%= form_with url: app_sso_saml_finish_path, method: :post, local: true, id: "sso-continue", authenticity_token: false do |f| %>
+    <%= hidden_field_tag :SAMLResponse, @saml_response %>
+    <%= hidden_field_tag :RelayState, @relay_state %>
+    <%= hidden_field_tag :relay_token, @relay_token %>
+    <%= f.submit t("app.sessions.sso.continue"), class: "button" %>
+  <% end %>
+</main>
+</div>
+<script src="/app-sso-continue.js" defer nonce="<%= content_security_policy_nonce %>"></script>

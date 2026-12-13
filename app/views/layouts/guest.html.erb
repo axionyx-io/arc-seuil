@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>">
+  <head>
+    <title><%= content_for(:title) || t("guest.title") %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <%= csrf_meta_tags unless content_for?(:public_page) %>
+    <%= csp_meta_tag %>
+    <%= yield :head %>
+    <%= render "shared/theme_boot" %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <%= stylesheet_link_tag :app %>
+    <% if content_for?(:vite) %><%= yield :vite %><% end %>
+  </head>
+  <body class="guest">
+    <%= render "shared/demo_banner" %>
+    <%= yield %>
+  </body>
+</html>

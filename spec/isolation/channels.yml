@@ -1,0 +1,11 @@
+# Registre des canaux Action Cable (plan du lot 2, §4.1 et §4.5) : un canal est une route comme les autres.
+# channels_spec échoue si un canal de app/channels n'est pas déclaré ici ; chaque canal déclaré est abonné avec
+# une session Acme et l'identifiant d'un enregistrement de Globex (refus attendu), sans session, avec une session
+# expirée et avec un compte désactivé.
+#
+# param : paramètre d'abonnement qui désigne l'enregistrement ; model : modèle de cet enregistrement.
+channels:
+  - { channel: PresenceChannel, param: site, model: Site }
+  - { channel: EvacuationChannel, param: evacuation, model: Evacuation }
+  - { channel: WatchlistChannel, param: tenant, model: Tenant }
+  - { channel: TenantChannel, param: tenant, model: Tenant }

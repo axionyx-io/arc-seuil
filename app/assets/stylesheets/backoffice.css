@@ -1,0 +1,746 @@
+/* Arc Seuil — back-office : langage visuel de bobine (ADR-0027). Jetons, thèmes clair et sombre, coque, composants.
+   Portée : body.app (back-office et connexion). Les JETONS valent aussi pour le kiosque (body.kiosk) et le lien visiteur
+   (body.guest), dont les composants sont dans public.css (étape 3).
+   Thème : préférence du système par défaut ; choix explicite par html[data-theme] (bascule du back-office, retenue).
+   États (vert, ambre, rouge) toujours doublés d'une icône ou d'un libellé ; contrastes calculés par
+   app/frontend/lib/contrast.spec.ts (WCAG 2.1 AA, CDC §7.5) ; texte ≥ 16 px sur téléphone. */
+body.app, body.kiosk, body.guest {
+  --font-title: "Roboto Condensed", "Arial Narrow", sans-serif;
+  --font-body: "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  /* Clair */
+  --bg: #F4F5F6; --surface: #FFFFFF; --surface-2: #EEF0F2; --slate: #DDE3E8; --accent: #56636B;
+  --on-accent: #FFFFFF; --accent-hover: #3F4A51;
+  /* Bouton principal franc (refonte visuelle du 27/11) : bleu, texte blanc 7,3:1 ; survol plus sombre. */
+  --cta: #1A56A0; --on-cta: #FFFFFF; --cta-hover: #144684;
+  --border: #B9C1C8; --text: #1D232A; --title: #0E1217; --muted: #4C5861;
+  --ok: #1E7F53; --ok-bg: rgba(30,127,83,.12); --maybe: #95600B; --maybe-bg: rgba(149,96,11,.12);
+  --alert: #B42318; --alert-bg: rgba(180,35,24,.10);
+  --ok-ink: #1E7F53; --maybe-ink: #95600B; --alert-ink: #B42318;
+  --ok-solid: #1E7F53; --on-ok-solid: #FFFFFF; --maybe-solid: #95600B; --on-maybe-solid: #FFFFFF;
+  --alert-solid: #B42318; --on-alert-solid: #FFFFFF;
+  --focus: #28343F; --shadow: 0 6px 20px rgba(0,0,0,.08);
+  --topbar-h: 61px;
+  /* Anciens noms (vues du lot 0 à 3) : mêmes valeurs que les jetons. */
+  --primary: var(--accent); --ink: var(--text); --card: var(--surface); --danger: var(--alert-ink);
+  color-scheme: light;
+}
+/* Sombre : choix explicite, ou préférence du système sans choix explicite « clair ». */
+html[data-theme="dark"] :is(body.app, body.kiosk, body.guest) {
+  --bg: #161B21; --surface: #2D3035; --surface-2: #33373D; --slate: #28343F; --accent: #89969E;
+  --on-accent: #11161B; --accent-hover: #A2AEB5;
+  --cta: #7DB7F0; --on-cta: #0E1217; --cta-hover: #9CC8F4;
+  --border: #566173; --text: #E6E6E6; --title: #FFFFFF; --muted: #AEB7BD;
+  --ok: #43B581; --ok-bg: rgba(67,181,129,.18); --maybe: #E7A93B; --maybe-bg: rgba(231,169,59,.16);
+  --alert: #EF5D55; --alert-bg: rgba(239,93,85,.16);
+  --ok-ink: #43B581; --maybe-ink: #E7A93B; --alert-ink: #FF8A82;
+  --ok-solid: #1E7F53; --on-ok-solid: #FFFFFF; --maybe-solid: #E7A93B; --on-maybe-solid: #11161B;
+  --alert-solid: #C0362F; --on-alert-solid: #FFFFFF;
+  --focus: #C9D6DE; --shadow: 0 8px 28px rgba(0,0,0,.35);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) :is(body.app, body.kiosk, body.guest) {
+    --bg: #161B21; --surface: #2D3035; --surface-2: #33373D; --slate: #28343F; --accent: #89969E;
+    --on-accent: #11161B; --accent-hover: #A2AEB5;
+    --cta: #7DB7F0; --on-cta: #0E1217; --cta-hover: #9CC8F4;
+    --border: #566173; --text: #E6E6E6; --title: #FFFFFF; --muted: #AEB7BD;
+    --ok: #43B581; --ok-bg: rgba(67,181,129,.18); --maybe: #E7A93B; --maybe-bg: rgba(231,169,59,.16);
+    --alert: #EF5D55; --alert-bg: rgba(239,93,85,.16);
+    --ok-ink: #43B581; --maybe-ink: #E7A93B; --alert-ink: #FF8A82;
+    --ok-solid: #1E7F53; --on-ok-solid: #FFFFFF; --maybe-solid: #E7A93B; --on-maybe-solid: #11161B;
+    --alert-solid: #C0362F; --on-alert-solid: #FFFFFF;
+    --focus: #C9D6DE; --shadow: 0 8px 28px rgba(0,0,0,.35);
+    color-scheme: dark;
+  }
+}
+@media (max-width: 600px) { body.app { --fs-floor: 16px; } }
+/* Tablette (601 à 1024 px) : aucun texte sous 14 px (en-têtes de tableau et étiquettes à 12,8 px,
+   petits boutons à 13,6 px sur les fiches à 768 px ; spec/system/back_office_detail_sizes_spec.rb). */
+@media (min-width: 601px) and (max-width: 1024px) { body.app { --fs-floor: 14px; } }
+
+/* ---- Base */
+body.app {
+  margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; overflow-wrap: break-word;
+}
+/* Capitales réservées aux ÉTIQUETTES (produit, groupes du menu, en-têtes de colonnes, libellés des chiffres) : titres,
+   boutons, liens et noms gardent leur casse (données saisies, trois langues ; ADR-0027, écart assumé à bobine). */
+body.app h1, body.app h2, body.app h3 { font-family: var(--font-title); font-weight: 700; letter-spacing: .02em; color: var(--title); margin: 0 0 .5em; line-height: 1.25; }
+body.app h1 { font-size: 1.5rem; } body.app h2 { font-size: 1.15rem; } body.app h3 { font-size: 1rem; }
+body.app a { color: var(--title); }
+body.app :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+body.app .muted { color: var(--muted); }
+body.app .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin: 0 0 16px; }
+body.app .panel__head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+body.app .panel__head h1, body.app .panel__head h2 { margin: 0; }
+body.app .button, body.app button.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px;
+  border-radius: 999px; border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
+  font-family: var(--font-title); font-weight: 700; font-size: max(.95rem, var(--fs-floor, 0px)); letter-spacing: .03em;
+  text-decoration: none; cursor: pointer;
+}
+body.app .button:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+body.app .button--small { min-height: 36px; padding: 6px 12px; font-size: max(.85rem, var(--fs-floor, 0px)); }
+body.app .button--ghost, body.app .button.button--ghost { background: transparent; color: var(--text); border-color: var(--border); }
+body.app .button--ghost:hover { border-color: var(--accent); background: transparent; }
+/* Bouton de danger : aussi sur <button class="button"> (relecture du PDF du 28/11, lot C : « Purger maintenant » restait du
+   gris de l'accent, comme désactivé, battu par « body.app button.button »), survol compris. */
+body.app .button--danger, body.app button.button.button--danger,
+body.app .button--danger:hover, body.app button.button.button--danger:hover {
+  background: var(--alert-solid); border-color: var(--alert-solid); color: var(--on-alert-solid);
+}
+body.app .button--danger:not(:disabled):hover { filter: brightness(.92); }
+body.app .button:disabled,
+body.app .button[aria-disabled="true"] { opacity: .5; cursor: not-allowed; } /* r2-m9 */
+body.app .link { background: none; border: 0; color: var(--title); text-decoration: underline; cursor: pointer; min-height: 44px; font: inherit; }
+body.app input, body.app select, body.app textarea {
+  font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 12px; min-height: 44px;
+}
+body.app label { color: var(--muted); }
+body.app .filters label { font-size: max(.9rem, var(--fs-floor, 0px)); }
+body.app .flash { border-radius: 10px; padding: 12px 14px; margin: 0 0 12px; border: 1px solid var(--border); }
+body.app .flash--notice { background: var(--ok-bg); border-color: var(--ok); color: var(--text); }
+body.app .flash--alert { background: var(--alert-bg); border-color: var(--alert); color: var(--text); }
+/* Message avec une action (ex. « Nouvelle visite » sans type de visiteur) : texte puis bouton DESSOUS, dans une colonne à
+   côté de l'icône, à toute largeur (geste 390 px du 09/12 : le bouton était écrasé à droite du texte, sur 4 lignes). */
+body.app .flash__body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+body.app .flash__body > p { margin: 0; }
+body.app .table { width: 100%; border-collapse: collapse; }
+body.app .table th { text-align: left; font-family: var(--font-title); font-size: max(.8rem, var(--fs-floor, 0px)); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 8px; border-bottom: 1px solid var(--border); }
+body.app .table td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+/* Cellules courtes et parties courtes d'un seul bloc (lib/table_labels.ts) ; la dernière colonne
+   garde 16 px avant le bord (« Motif » collé au bord droit). */
+body.app .table td.cell-short, body.app .table td .cell-part { white-space: nowrap; }
+body.app .table :is(td, th):last-child { padding-right: 16px; }
+body.app .tag { display: inline-block; background: var(--surface-2); color: var(--text); border-radius: 999px; padding: 2px 10px; margin: 2px 4px 2px 0; }
+body.app .sr-only, body.app .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+
+/* ---- Badges d'état : couleur + icône + libellé (jamais la couleur seule) */
+body.app .badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); font-size: max(.85rem, var(--fs-floor, 0px)); color: var(--text); white-space: nowrap; }
+body.app .badge-ok { background: var(--ok-bg); border-color: var(--ok); }
+body.app .badge-maybe { background: var(--maybe-bg); border-color: var(--maybe); }
+body.app .badge-alert { background: var(--alert-bg); border-color: var(--alert); }
+body.app .badge-ok svg { color: var(--ok-ink); } body.app .badge-maybe svg { color: var(--maybe-ink); } body.app .badge-alert svg { color: var(--alert-ink); }
+
+/* ---- Coque : barre du haut, menu latéral, onglets sur téléphone */
+body.app .shell { min-height: 100vh; display: flex; flex-direction: column; }
+body.app .skip { position: absolute; left: -999px; top: 8px; background: var(--accent); color: var(--on-accent); padding: 8px 12px; z-index: 200; border-radius: 6px; }
+body.app .skip:focus { left: 8px; }
+/* Cible tactile d'au moins 44 px, même pour un lien d'évitement placé dans <main> (Studio : « Aller à la tablette »). */
+body.app .skip { min-height: 44px; display: inline-flex; align-items: center; }
+body.app .topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 8px 16px;
+  padding-top: max(8px, env(safe-area-inset-top)); background: var(--slate); border-bottom: 1px solid var(--border); min-height: var(--topbar-h); }
+body.app .topbar > * { flex-shrink: 0; }
+body.app .brand { display: flex; flex-direction: column; line-height: 1.2; flex: 0 1 auto; min-width: 0; overflow: hidden; }
+body.app .brand-name { font-family: var(--font-title); font-weight: 700; font-size: 1.1rem; letter-spacing: .04em; color: var(--title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.app .brand-site { font-family: var(--font-title); font-size: max(.78rem, var(--fs-floor, 0px)); letter-spacing: .14em; color: var(--muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.app .grow { flex: 1 1 0; min-width: 0; }
+body.app .icon-btn { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 999px; border: 1px solid transparent; background: transparent; color: var(--text); cursor: pointer; }
+body.app .icon-btn:hover { border-color: var(--border); }
+body.app .avatar-menu { position: relative; }
+body.app .language-select { min-height: 44px; padding: 0 .5rem; border-radius: 8px; border: 1px solid var(--border, currentColor); background: transparent; color: var(--text); font: inherit; }
+/* Compteur « à approuver » de la barre du haut (VIS-16) : cible de 44 px, sans couleur seule. */
+body.app .topbar-count { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--accent);
+  color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; }
+body.app .topbar-count:hover { background: var(--surface-2); }
+/* Icône et badge de la pastille : visibles seulement sur téléphone (sous 480 px, ci-dessous). */
+body.app .topbar-count-icon, body.app .topbar-count-badge { display: none; }
+body.app .user-name { color: var(--text); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 16rem; }
+@media (max-width: 900px) { body.app .user-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); } }
+body.app .avatar-btn { width: 44px; height: 44px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--title); cursor: pointer; display: grid; place-items: center; font-family: var(--font-title); letter-spacing: .06em; }
+body.app .menu-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 60; min-width: min(240px, calc(100vw - 16px)); display: flex; flex-direction: column; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); }
+body.app .menu-head { padding: 8px 12px; color: var(--muted); font-size: max(.85rem, var(--fs-floor, 0px)); margin: 0; }
+body.app .menu-item { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; cursor: pointer; font: inherit; text-decoration: none; }
+body.app .menu-item:hover, body.app .menu-item:focus-visible { background: var(--slate); }
+body.app .body { flex: 1; display: flex; min-height: 0; }
+body.app .sidebar { width: 248px; flex-shrink: 0; display: flex; flex-direction: column; gap: 2px; padding: 12px 10px; border-right: 1px solid var(--border); background: var(--bg);
+  position: sticky; top: var(--topbar-h); align-self: flex-start; height: calc(100vh - var(--topbar-h)); overflow-y: auto; }
+body.app .nav-group { margin: 12px 12px 4px; font-family: var(--font-title); font-size: max(.75rem, var(--fs-floor, 0px)); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+body.app .navlink { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 8px; color: var(--muted); text-decoration: none; font-family: var(--font-title); font-weight: 500; font-size: max(1rem, var(--fs-floor, 0px)); letter-spacing: .02em; min-height: 44px; }
+body.app .navlink:hover { color: var(--title); background: var(--surface); }
+body.app .navlink.router-link-active { color: var(--title); background: var(--surface); box-shadow: inset 3px 0 0 var(--accent); }
+body.app .navlink[href="#/"].router-link-active:not(.router-link-exact-active) { color: var(--muted); background: transparent; box-shadow: none; }
+body.app .powered { font-size: max(.78rem, var(--fs-floor, 0px)); padding: 8px 12px; margin: 0; color: var(--muted); }
+body.app .main { flex: 1; min-width: 0; padding: 20px 24px 96px; outline: none; }
+body.app .page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+body.app .page-header h1 { margin: 0; overflow-wrap: anywhere; }
+body.app .page-sub { margin: 4px 0 0; color: var(--muted); }
+body.app .tabbar { display: none; }
+body.app .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 90; }
+body.app .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; max-height: 80vh; overflow-y: auto; background: var(--surface); border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); box-shadow: var(--shadow); }
+body.app .sheet-head { display: flex; justify-content: space-between; align-items: center; margin: 0 4px 8px; }
+@media (max-width: 900px) {
+  body.app .sidebar, body.app .wide-only { display: none !important; }
+  body.app .main { padding: 16px 16px 96px; }
+  body.app .tabbar { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--slate); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom); z-index: 30; }
+  body.app .tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 4px; color: var(--muted); text-decoration: none; font-size: max(.75rem, var(--fs-floor, 0px)); min-height: 56px; border: 0; background: transparent; font-family: var(--font-title); letter-spacing: .02em; cursor: pointer; }
+  body.app .tab.router-link-active, body.app .tab[aria-expanded="true"] { color: var(--title); }
+}
+@media (max-width: 520px) { body.app .topbar { gap: 6px; padding-left: 12px; padding-right: 12px; } body.app .brand-site { display: none; } }
+/* Téléphone (§7.5, ADM-01, cadre d'Axionyx du 28/11 20h18) : le nom de l'entité a la priorité. Il passe sur deux lignes
+   (dans la hauteur de la barre) avant toute troncature ; la pastille « N à approuver » devient une icône de 44 px avec
+   un badge chiffré, son nom accessible reste « N à approuver ». */
+@media (max-width: 479.98px) {
+  body.app .topbar { gap: 4px; padding-left: 8px; padding-right: 16px; }
+  body.app .brand { flex: 1 1 auto; min-width: 5.5rem; }
+  body.app .brand-name { font-size: max(1rem, var(--fs-floor, 0px)); letter-spacing: .02em; line-height: 1.15; white-space: normal;
+    overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  body.app .grow { display: none; }
+  body.app .topbar-count { position: relative; justify-content: center; width: 44px; min-width: 44px; padding: 0; }
+  body.app .topbar-count-label { display: none; }
+  body.app .topbar-count-icon { display: block; }
+  body.app .topbar-count-badge { display: grid; place-items: center; position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px;
+    padding: 0 5px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: .75rem; font-weight: 700; line-height: 1; }
+  body.app .language-select { padding: 0 .25rem; }
+}
+@media print { body.app .topbar, body.app .sidebar, body.app .tabbar { display: none !important; } body.app .main { padding: 0; } }
+@media (prefers-reduced-motion: reduce) { body.app *, body.app *::before, body.app *::after { animation: none !important; transition: none !important; } }
+
+/* ---- Accueil : chiffres du jour et actions */
+body.app .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 16px; }
+@media (max-width: 600px) {
+  body.app .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  body.app .kpi { padding: 10px; }
+  body.app .kpi-label { letter-spacing: .02em; gap: 4px; white-space: nowrap; }
+  body.app .kpi-label svg { display: none; }
+  body.app .kpi-value { font-size: 1.6rem; }
+}
+body.app .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; text-decoration: none; color: var(--text); }
+body.app .kpi-label { display: flex; align-items: center; gap: 8px; font-family: var(--font-title); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-size: max(.8rem, var(--fs-floor, 0px)); }
+body.app .kpi-value { font-size: 2rem; font-weight: 700; color: var(--title); line-height: 1.1; }
+body.app .kpi-sub { color: var(--muted); font-size: max(.85rem, var(--fs-floor, 0px)); }
+body.app .actions-row { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 16px; }
+body.app .next-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+body.app .next-row { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--border); }
+body.app .next-time { color: var(--title); font-weight: 600; white-space: nowrap; }
+/* Ligne datée (« Mes prochaines visites ») : la colonne prend la largeur de la date entière ; au téléphone, la date passe
+   au-dessus du nom. */
+body.app .next-row--dated { grid-template-columns: max-content minmax(0, 1fr) auto; }
+@media (max-width: 40rem) {
+  body.app .next-row--dated { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; }
+  body.app .next-row--dated .next-time { grid-column: 1 / -1; }
+}
+body.app .next-who { min-width: 0; display: flex; flex-direction: column; }
+/* Le nom n'est jamais coupé (deux homonymes resteraient indiscernables) ; seule la société est abrégée. */
+body.app .next-who strong { overflow-wrap: anywhere; }
+body.app .next-who span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.app .next-who span { color: var(--muted); font-size: max(.9rem, var(--fs-floor, 0px)); }
+
+/* ---- Registre : nom toujours entier (passe à la ligne) ; société sur deux lignes au plus, coupée avec « … » */
+body.app .cell-person { min-width: 10rem; max-width: 26rem; }
+/* Tablette (menu latéral visible) : la colonne du visiteur cède la place ; le nom passe à la ligne. */
+@media (max-width: 1280px) { body.app .cell-person { max-width: 15rem; } }
+body.app .cell-person strong { display: block; color: var(--title); font-weight: 600; overflow-wrap: anywhere; }
+body.app .cell-person span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; color: var(--muted); font-size: max(.9rem, var(--fs-floor, 0px)); }
+body.app .cell-time { white-space: nowrap; color: var(--title); font-weight: 600; }
+body.app .cell-host { min-width: 7rem; }
+body.app .cell-sub { display: block; color: var(--muted); font-size: max(.9rem, var(--fs-floor, 0px)); }
+body.app .cell-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 6px; } /* ADM-09 : état et actions sous le nom */
+body.app .cell-passage { white-space: nowrap; }
+@media (max-width: 40rem) {
+  body.app .table thead { display: none; }
+  body.app .table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  body.app .table td { border: 0; padding: 2px 0; }
+  body.app .table td.cell-person { grid-column: 1 / -1; max-width: none; }
+}
+
+/* ---- Écrans (étape 3, ADR-0027) : composants des autres vues sur les jetons, justes en clair comme en sombre.
+   Remplacent, dans la portée body.app, les couleurs fixes des styles de base (application.css). */
+body.app .app-nav { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 16px; }
+/* Pagination des listes (Pager.vue) : au-dessus du tableau, plage, page et boutons (observation de l'audit). */
+body.app .pager { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 12px; }
+body.app .pager__range { margin: 0; font-weight: 600; color: var(--title); }
+body.app .pager__page { color: var(--muted); }
+body.app .app-nav a, body.app .app-nav button { min-height: 44px; display: inline-flex; align-items: center; color: var(--title); font-weight: 600; }
+body.app .app-nav [aria-selected="true"], body.app .app-nav a.router-link-exact-active { box-shadow: inset 0 -3px 0 var(--accent); text-decoration: none; }
+body.app .form { display: block; }
+body.app .form fieldset, body.app fieldset { border: 1px solid var(--border); border-radius: 12px; margin: 0 0 16px; padding: 12px 16px; background: var(--surface); }
+body.app .form legend, body.app legend { font-family: var(--font-title); font-weight: 700; color: var(--title); padding: 0 6px; }
+body.app .field { display: grid; gap: 6px; margin-bottom: 16px; }
+body.app .form--inline { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 12px; }
+body.app .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-right: 16px; color: var(--text); }
+body.app input[type="checkbox"], body.app input[type="radio"] { min-height: 0; width: 20px; height: 20px; accent-color: var(--accent); }
+body.app .error { color: var(--alert-ink); margin: 4px 0 0; }
+body.app .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 0 0 16px; }
+body.app .facts dt { font-family: var(--font-title); font-weight: 700; color: var(--muted); }
+body.app .facts dd { margin: 0; overflow-wrap: anywhere; }
+body.app .flow { margin: 0 0 12px; padding-left: 22px; }
+body.app .code { font-family: ui-monospace, Menlo, monospace; font-size: 1.25rem; letter-spacing: .15em; margin: 0 12px; color: var(--title); }
+body.app .tags { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+body.app .tag--danger { background: var(--alert-bg); color: var(--text); border: 1px solid var(--alert); font-weight: 700; }
+body.app .panel--alert { border-left: 4px solid var(--alert); }
+/* Aide contextuelle « ? » et premiers pas (ADR-0027, étape 3) : jetons existants seulement (contrastes déjà testés). */
+body.app .help-panel { border-left: 4px solid var(--accent); }
+body.app .help-panel p { margin: 0 0 12px; max-width: 72ch; }
+body.app .first-steps { border-left: 4px solid var(--accent); }
+/* Numéros des étapes par compteur (un li en flex perd la puce de liste) ; texte --text sur --surface-2 (paire testée). */
+body.app .first-steps__list { margin: 8px 0 16px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 10px; }
+body.app .first-steps__list li { counter-increment: step; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+body.app .first-steps__list li::before { content: counter(step); flex: none; width: 28px; height: 28px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--surface-2); color: var(--text); font-weight: 700; }
+body.app .first-steps__list li > span { flex: 1 1 24ch; min-width: 0; }
+body.app .table-scroll { overflow-x: auto; }
+/* Colonne d'actions d'un tableau large (« Sur site » à 1024 px, « Émettre un badge »,
+   « Étiquette », « Enregistrer le départ » rognés par la carte, la barre de défilement masquée sur iPad et macOS ne disant
+   pas qu'il fallait faire défiler) : la dernière colonne, quand elle porte des boutons, reste collée au bord droit de sa
+   région ; ce sont les colonnes de données qui défilent dessous, au doigt, à la molette ou aux flèches (région focalisable,
+   ScrollRegion.vue). Fond de la carte et filet gauche : rien ne transparaît. Téléphone (≤ 40rem) : lignes en cartes, inchangé. */
+@media (min-width: 40.0625rem) {
+  body.app .table-scroll > .table:has(tbody td:last-child > :is(.button, button)) :is(td, th):last-child {
+    position: sticky; right: 0; z-index: 1; background: var(--surface); box-shadow: inset 1px 0 0 var(--border);
+  }
+}
+body.app .policy, body.app .policy-body { border-top: 1px solid var(--border); padding-top: 8px; }
+body.app .policy-preview { margin-top: 16px; }
+body.app .theme-preview { max-height: 64px; max-width: 200px; vertical-align: middle; margin-right: 16px; background: var(--surface-2); border-radius: 8px; }
+/* Champs du visiteur à « Nouvelle visite » : libellé visible au-dessus de
+   chaque champ ; colonnes selon la largeur du FORMULAIRE (requête de conteneur, menu latéral compris) : une colonne,
+   puis deux (prénom et nom, entreprise et téléphone, l'e-mail sur toute la ligne), puis une rangée où l'e-mail a la
+   colonne la plus large (2fr, 16rem au moins). */
+body.app fieldset[data-testid="visitors"] { container-type: inline-size; }
+body.app .visitor-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px 12px; align-items: end; margin-bottom: 16px; }
+body.app .visitor-field { display: grid; gap: 4px; min-width: 0; }
+body.app .visitor-field > label { font-weight: 600; }
+body.app .visitor-field > input { width: 100%; }
+body.app .visitor-row__remove { justify-self: start; }
+body.app .visitor-field--first_name { grid-area: first; }
+body.app .visitor-field--last_name { grid-area: last; }
+body.app .visitor-field--company { grid-area: company; }
+body.app .visitor-field--email { grid-area: email; }
+body.app .visitor-field--phone { grid-area: phone; }
+/* Langue du visiteur (ADM-13) : sous l'identité, à gauche. */
+body.app .visitor-field--locale { grid-area: locale; }
+/* Civilité (V2-4) : à côté de la langue. */
+body.app .visitor-field--salutation { grid-area: salutation; }
+/* Civilité au carnet (V2-4) : ligne à part, au-dessus du nom (la colonne « Nom » garde sa largeur). */
+body.app .visitor-salutation { display: block; font-size: .875rem; }
+/* Adresse e-mail d'un tableau (décision du 03/12) : coupée proprement à ses points naturels plutôt que d'élargir la
+   colonne ; l'adresse reste entière et lisible, le tableau tient dans sa carte et le bouton d'action reste visible. */
+/* Prime sur .cell-short (posée par le script des cellules courtes). Coupure préférée sur les <wbr> (après « @ » et « . ») ;
+   `anywhere` seulement quand un morceau ne tient pas dans la colonne. */
+body.app .table td.cell-email { white-space: normal; word-break: normal; overflow-wrap: anywhere; min-width: 12ch; }
+body.app .visitor-field > select { width: 100%; }
+body.app .visitor-row__remove { grid-area: remove; }
+body.app .visitor-row { grid-template-areas: "salutation" "first" "last" "company" "email" "phone" "locale" "remove"; }
+@container (min-width: 34rem) {
+  body.app .visitor-row { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "first last" "company phone" "email email" "salutation locale" "remove remove"; }
+}
+@container (min-width: 60rem) {
+  body.app .visitor-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(16rem, 2fr) minmax(0, 1fr) auto;
+    grid-template-areas: "first last company email phone remove" "salutation locale . . . ."; }
+  body.app .visitor-row__remove { align-self: center; }
+}
+
+body.app .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+body.app .host-picker { position: relative; }
+/* Statistiques (STA-01) : tuiles comme les chiffres de l'accueil ; barres d'une seule teinte (l'accent), axe discret. */
+body.app .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 16px 0; }
+body.app .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; }
+body.app .tile strong { font-size: 1.8rem; color: var(--title); line-height: 1.1; }
+body.app .tile span { color: var(--muted); font-family: var(--font-title); letter-spacing: .06em; font-size: max(.85rem, var(--fs-floor, 0px)); }
+body.app .chart__bar { fill: var(--accent); }
+body.app .chart__bar:hover { fill: var(--accent-hover); }
+body.app .chart__axis { stroke: var(--border); }
+body.app .chart text { fill: var(--muted); }
+body.app .stats-block { margin-block: 24px; } /* STA-04/05 : tableaux et sections séparés */
+/* En-têtes collants : sous la barre du haut (et le bandeau de démonstration), l'en-tête d'un
+   tableau des statistiques reste lisible tant que le tableau est à l'écran. */
+body.app .table--sticky thead th { position: sticky; top: calc(var(--topbar-h) + var(--demo-banner-h, 0px)); z-index: 1; background: var(--surface); }
+/* Urgence (URG-01 à 04) : bandeaux et appui maintenu en couleurs pleines d'alerte, compteurs lisibles en extérieur. */
+body.app .banner-drill { background: var(--maybe-solid); color: var(--on-maybe-solid); font-family: var(--font-title); font-weight: 800; font-size: 1.4rem; letter-spacing: .12em; text-align: center; padding: 10px; border-radius: 10px; }
+body.app .banner-real { background: var(--alert-solid); color: var(--on-alert-solid); font-family: var(--font-title); font-weight: 800; font-size: 1.4rem; letter-spacing: .08em; text-align: center; padding: 10px; border-radius: 10px; }
+body.app .hold-button { background: var(--alert-solid); color: var(--on-alert-solid); border-radius: 999px; font-family: var(--font-title); }
+body.app .counters { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+body.app .counter { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; min-width: 7rem; color: var(--muted); }
+body.app .counter strong { display: block; font-size: 1.8rem; line-height: 1.1; color: var(--title); }
+body.app .counter--missing { border-color: var(--alert); } body.app .counter--missing strong { color: var(--alert-ink); }
+body.app .counter--safe { border-color: var(--ok); } body.app .counter--safe strong { color: var(--ok-ink); }
+body.app .chrono { font-variant-numeric: tabular-nums; font-size: 2rem; font-weight: 700; color: var(--title); }
+/* Appel nominal (URG-03) : une main, cibles ≥ 48 px. */
+body.app .roll-call .point-choice { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+body.app .button--active { box-shadow: 0 0 0 3px var(--ok); }
+body.app .roll-call__search { width: 100%; min-height: 48px; font-size: 1.1rem; margin: 8px 0; }
+body.app .roll-call__list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+body.app .roll-call__row { width: 100%; min-height: 56px; display: grid; gap: 2px; text-align: left; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); font: inherit; font-size: 1.05rem; }
+body.app li[data-state="safe"] .roll-call__row { border-color: var(--ok); background: var(--ok-bg); }
+body.app .roll-call__name { font-weight: 700; font-size: 1.15rem; color: var(--title); }
+/* Barres de filtres : champs et boutons alignés sur leur bas, sans étirer les boutons à la hauteur libellé + champ. */
+body.app .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+body.app .filters label { display: grid; gap: 4px; }
+/* V2-12 (Axionyx 02/12 : « les boutons ne sont pas centrés avec les champs textes … à changer. Clairement ») : UNE règle pour
+   toute rangée champ + bouton (.form--inline, .filters, form.inline), sans retouche écran par écran. Le bouton prend la
+   hauteur du champ (44 px) et s'aligne sur la BOÎTE du champ, jamais sur le bloc libellé + champ + aide : la rangée
+   s'aligne en haut, le libellé tient sur une ligne de hauteur connue (--row-label), et tout ce qui n'est pas un champ
+   libellé (bouton, lien-bouton, case à cocher, retour d'action) descend de cette hauteur. L'aide ou l'erreur posée sous
+   un champ allonge son bloc vers le BAS sans rien déplacer ; une alerte de la rangée passe sur sa propre ligne, en fin.
+   Mesuré par spec/system/field_button_alignment_spec.rb (écart des centres ≤ 1 px, hauteurs égales). */
+body.app :is(.form--inline, .filters, form.inline) {
+  align-items: flex-start;
+  --row-label: calc(1rem * 1.5); /* libellé d'une ligne : 16 px, interligne 1,5 */
+}
+body.app .filters { --row-label: calc(max(.9rem, var(--fs-floor, 0px)) * 1.5); }
+body.app .form--inline { margin-bottom: 16px; }
+body.app form.inline { display: flex; flex-wrap: wrap; gap: 8px; }
+body.app :is(.form--inline, .filters) > :is(label, .field):has(:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)) {
+  display: grid; gap: 4px; margin: 0; align-content: start;
+}
+/* Ligne du libellé de hauteur IMPOSÉE (--row-label), jamais déduite de la police : boutons et champs restent au pixel. */
+body.app :is(.form--inline, .filters) > .field > label,
+body.app :is(.form--inline, .filters) > label:has(> :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)) { line-height: var(--row-label); }
+/* Aide et erreur sous un champ : largeur du champ, jamais plus (un long message n'élargit pas le champ et ne renvoie pas
+   le bouton à la ligne). */
+body.app :is(.form--inline, .filters) > :is(label, .field) > :not(label, input, select, textarea, .file-input) {
+  width: 0; min-width: 100%; white-space: normal; line-height: 1.5;
+}
+body.app :is(.form--inline, .filters) > .field > label,
+body.app :is(.form--inline, .filters) > label:has(> :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)) { white-space: nowrap; }
+body.app :is(.form--inline, .filters) > :not(:is(label, .field):has(:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea))):not(.actions):not(:is(.flash, .error, [role="alert"])) {
+  margin-top: calc(var(--row-label) + 4px);
+}
+body.app :is(.form--inline, .filters, form.inline) :is(.button, button.button, input[type="submit"]) { min-height: 44px; white-space: nowrap; }
+/* Le champ de la rangée a la hauteur des boutons, quel que soit le moteur : WebKit donnait 47 px à un select et 46 px à
+   un champ de date contre 44 px aux boutons (centres à 1-1,5 px ; base+1, Axionyx 07/12 14h07). Mesuré dans
+   WebKit sur tout le back-office par spec/system/webkit/field_button_alignment_webkit_spec.rb. */
+body.app :is(.form--inline, .filters, form.inline) :is(select, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]):not([type="hidden"])) {
+  height: 44px; box-sizing: border-box;
+}
+body.app .button.button--icon { min-width: 44px; padding: 0; }
+/* « Sur site », site partagé : jusqu'à 1024 px, le « Badge n° » de la réception est
+   dans la colonne d'actions collante (toujours visible), la colonne « Badge » s'efface ; au-delà, l'inverse. */
+body.app .badge-slot--actions { display: none; margin-bottom: 8px; }
+@media (max-width: 1024px) {
+  body.app .presence-table--movable-badge .badge-slot--column { display: none; }
+  body.app .presence-table--movable-badge .badge-slot--actions { display: block; }
+}
+body.app :is(.form--inline, .filters, form.inline) > :is(.flash, .error, [role="alert"]) { order: 1; flex-basis: 100%; margin: 0; }
+/* Jamais un bouton renvoyé SOUS son champ (geste réel du 02/12 au soir ; décision d'Axionyx 23h55) :
+   - à partir de 601 px, un champ libellé ne provoque jamais le retour à la ligne : base 0, il prend la place libre (au plus
+     20rem) et se resserre jusqu'à la largeur de son libellé ; bouton et champ restent sur la même ligne, 1024 et 1440 px
+     compris ;
+   - dans une cellule de tableau, la rangée ne passe jamais à la ligne : la colonne prend la largeur de la rangée ;
+   - un groupe d'actions (.actions : périodes, exports) garde sa propre ligne ;
+   - jusqu'à 600 px, tout s'empile en pleine largeur, sans le décalage du libellé : le bouton suit son champ, à l'écart de
+     la rangée seulement. */
+@media (min-width: 601px) {
+  body.app :is(.form--inline, .filters) > :is(label, .field):has(:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)) {
+    flex: 1 1 0; min-width: 6rem; max-width: 20rem;
+  }
+  body.app :is(.form--inline, .filters) > :is(label, .field) > :is(input:not([type="checkbox"]):not([type="radio"]), select) { width: 100%; }
+  body.app form.inline > :is(input, select) { flex: 1 1 0; min-width: 5rem; max-width: 12rem; }
+  /* Case à cocher d'une rangée : son texte passe à la ligne plutôt que de renvoyer le bouton sous les champs. */
+  body.app :is(.form--inline, .filters) > .check { flex: 1 1 0; min-width: 8rem; max-width: 24rem; }
+  body.app td :is(.form--inline, .filters, form.inline) { flex-wrap: nowrap; }
+  /* Rangée dans une cellule : champ compact (un numéro, une durée), la colonne reste étroite. Bouton-icône carré (44 px). */
+  body.app td :is(.form--inline, .filters) > :is(label, .field):has(:is(input:not([type="checkbox"]):not([type="radio"]), select)) { flex: 0 0 5rem; }
+  body.app .form--inline > .actions { flex-basis: 100%; margin-top: 0; }
+}
+@media (max-width: 600px) {
+  /* Empilé : l'écart vient de la rangée seule (aucune marge basse propre, « Avancé » compris). */
+  body.app :is(.form--inline, .filters, form.inline) > :is(*, .advanced) { flex-basis: 100%; margin-bottom: 0; }
+  body.app :is(.form--inline, .filters) > :not(:is(label, .field):has(:is(input:not([type="checkbox"]):not([type="radio"]), select, textarea))):not(.actions):not(:is(.flash, .error, [role="alert"])) {
+    margin-top: 0;
+  }
+}
+/* Libellé qui enveloppe son champ (<label>Texte <input|select|textarea></label>) : libellé au-dessus, champ en dessous. */
+body.app label:has(> :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea)) { display: grid; gap: 6px; margin-bottom: 12px; }
+body.app textarea { width: 100%; min-height: 88px; }
+/* Téléphone : la première cellule d'un tableau (visiteur, nom…) occupe toute la ligne ; sinon un texte long élargit la
+   première colonne et écrase la seconde à une largeur nulle (« Sur site » empilait l'hôte lettre par lettre). */
+@media (max-width: 40rem) { body.app .table td:first-child { grid-column: 1 / -1; } }
+/* Téléphone : une cellule de plusieurs actions occupe toute la ligne, boutons côte à côte (un bouton seul garde sa
+   place, comme « Parti » dans le registre). */
+@media (max-width: 40rem) { body.app .table td:has(> :is(.button, button) ~ :is(.button, button)) { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; } }
+/* Téléphone et tablette (jusqu'à 1024 px, iPad en paysage compris) et tout pointeur grossier : toute cible tactile d'au
+   moins 44 px (audit neutre du 26/11 : boutons de 38 px, liens d'heure de 19 px au téléphone :
+   petits boutons de 36 px sur les fiches à 768 px , passe WebKit : iPad du poste d'accueil à 1024 et 768 px). */
+@media (max-width: 1024px), (pointer: coarse) {
+  body.app .button--small { min-height: 44px; }
+  body.app main td a, body.app main .pager :is(a, button) { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (pointer: coarse) {
+  /* Boutons des lignes de tableau (ui.css les fixe à 36 px) et liens d'heure courts (« 09:00 », 37 px de large). */
+  body.app main .table td > :is(.button, button.button, a.button) { min-height: 44px; }
+  body.app main td a { min-width: 44px; justify-content: center; }
+}
+
+/* Choix de la langue des pages hors application (connexion, 2FA, entité, activation ; audit neutre du 26/11). */
+.language-links { display: flex; gap: .75rem; justify-content: flex-end; margin-bottom: 1rem; }
+.language-links a, .language-links span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .25rem; }
+.language-links span[aria-current] { font-weight: 700; }
+/* Liste en direct dont la relecture a échoué : gardée, atténuée, et
+   annoncée par la phrase « Liste de HH:MM, pas à jour » (StaleNotice.vue). Le texte reste au contraste exigé (couleur
+   atténuée du thème, pas d'opacité sur le texte). */
+body.app .live-stale-notice { margin: 8px 0 12px; padding: 10px 14px; border-left: 4px solid var(--warn, var(--alert)); border-radius: 6px;
+  background: var(--surface-2); color: var(--text); }
+body.app .live-stale-notice a { color: inherit; font-weight: 600; }
+body.app .live-stale :is(td, th, .counter) { color: var(--muted); }
+/* Retour d'une action à côté de son bouton (ActionFeedback.vue) : succès sur fond vert, échec sur
+   fond rouge, icône à l'encre du jeton. */
+body.app .action-feedback-slot { display: inline; }
+body.app .action-feedback { display: inline-flex; align-items: center; gap: 6px; margin: 4px 8px; padding: 4px 10px; border-radius: 8px;
+  font-size: max(.9rem, var(--fs-floor, 0px)); font-weight: 600; vertical-align: middle; }
+body.app .action-feedback[hidden] { display: none; }
+/* Texte en couleur de texte du thème (contraste garanti, comme .flash) ; la teinte est portée par le fond et l'icône. */
+body.app .action-feedback--ok { background: var(--ok-bg); color: var(--text); }
+body.app .action-feedback--ok svg { color: var(--ok-ink); }
+body.app .action-feedback--error { background: var(--alert-bg); color: var(--text); }
+body.app .action-feedback--error svg { color: var(--alert-ink); }
+/* Repli « Avancé » d'un identifiant interne : jamais au premier plan, résumé de 44 px. */
+body.app .advanced { margin: 4px 0 8px; }
+body.app .advanced > summary { display: list-item; padding-block: 10px; line-height: 24px; color: var(--muted); cursor: pointer; }
+body.app .advanced[open] > summary { color: var(--text); }
+/* Signature ou corps d'un envoi d'essai (Webhooks) : coupé partout plutôt que de déborder. */
+body.app code.break, body.app dd code { overflow-wrap: anywhere; word-break: break-all; }
+/* Rôle d'approbation sans membre joignable (VIS-16) : avertissement sous le nombre de comptes. */
+body.app .role-warning { display: block; margin-top: 6px; padding: 4px 8px; border-left: 3px solid var(--maybe); background: var(--maybe-bg); color: var(--text); font-size: max(.9rem, var(--fs-floor, 0px)); }
+/* Aide sous le champ DN des groupes (Rôles) : 14 px au moins, comme tout texte des fiches (cf. J,
+   aide ajoutée par H ; fusion du lot C). */
+body.app #group-dn-hint { display: block; font-size: max(.875rem, var(--fs-floor, 0px)); }
+/* Heure de pointe insécable : une plage horaire tient sur une ligne ; sur un téléphone la
+   taille suit la largeur de la tuile (« 20:00 – 21:00 » en anglais), jamais coupée ni débordante. */
+body.app .tile[data-testid="stat-peak-hour"] strong { white-space: nowrap; font-size: min(1.8rem, 5.6vw); }
+/* Tuiles sur téléphone (contrôle d'Axionyx du 28/11, 21h21 : « Voranmeldungsquote » débordait à 390 px) : un élément
+   de grille peut rétrécir (min-width: 0) ; césure selon la langue de <html> (hyphens, préfixe WebKit pour Safari) ;
+   coupure d'un mot trop long seulement en dernier recours (overflow-wrap). Toutes les tuiles du back-office. */
+body.app .tile { min-width: 0; }
+body.app .tile strong, body.app .tile span { min-width: 0; -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
+/* Césure SÛRE (contrôle final d'Axionyx du 29/11, 00h57) : hyphens: auto dépend d'un dictionnaire allemand DANS le
+   navigateur (absent de WebKit, non garanti sur un iPad) ; les libellés allemands longs portent leurs traits d'union
+   conditionnels (U+00AD, de.json) et, en DERNIER recours, un mot trop long se coupe n'importe où sans jamais sortir de
+   la tuile (overflow-wrap: anywhere, qui réduit aussi la largeur minimale de la grille). */
+body.app .tile span { overflow-wrap: anywhere; }
+
+/* Jumeau de tablette du Studio (V2-17/18, TabletTwin.vue) : iframe du vrai kiosque à la taille d'un iPad, mise à
+   l'échelle de la place disponible ; variables posées par CSSOM (--twin-w, --twin-h, --twin-scale). */
+body.app .tablet-twin {
+  inline-size: 100%;
+  block-size: calc(var(--twin-h) * var(--twin-scale) + 2rem);
+}
+body.app .tablet-twin__device {
+  inline-size: calc(var(--twin-w) * var(--twin-scale) + 2rem);
+  block-size: calc(var(--twin-h) * var(--twin-scale) + 2rem);
+  margin-inline: auto;
+  padding: 1rem;
+  border-radius: 1.75rem;
+  background: #1f2328;
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 25%);
+  overflow: hidden;
+}
+body.app .tablet-twin__screen {
+  inline-size: var(--twin-w);
+  block-size: var(--twin-h);
+  border: 0;
+  border-radius: 0.5rem;
+  transform: scale(var(--twin-scale));
+  transform-origin: 0 0;
+  background: #fff;
+}
+
+/* Studio de la tablette (V2-17/18, views/admin/Studio.vue). Grille pilotée UNIQUEMENT par
+   .studio-workspace[data-layout=work-main|tablet-main|split] et [data-twin=collapsed] :
+   l'onglet ne pose aucune classe de mise en page. */
+body.app .studio-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 12px; }
+body.app .studio-head h1 { margin: 0; font-size: 1.4rem; }
+body.app .studio-head > [data-testid="open-publish"] { margin-inline-start: auto; }
+body.app .studio-site { display: flex; align-items: center; gap: 8px; }
+body.app .studio-tabs { display: flex; gap: 4px; }
+/* Liste « Site » à libellé au-dessus : les onglets se posent sur le BAS de la rangée, donc au niveau de la liste (marge
+   du libellé annulée, même hauteur de 44 px) ; passés à la ligne (téléphone), ils n'ajoutent aucun vide. Ils étaient 9 px
+   trop haut à 1440 (geste final des 18 points, Axionyx 08/12 10h14 ; paire nommée du robot du point 12). */
+/* Marge des libellés de formulaire (12 px, ligne des label:has(select)) annulée dans l'en-tête : même poids, plus loin. */
+body.app .studio-head > label.studio-site:has(> select) { margin-bottom: 0; }
+/* Même hauteur que les onglets dans tous les moteurs : WebKit donnait 47 px à cette liste contre 44 (comme .studio-twin__field). */
+body.app .studio-head .studio-site select { block-size: 44px; box-sizing: border-box; }
+body.app .studio-head:has(.studio-site) .studio-tabs { align-self: flex-end; }
+body.app .studio-tab { min-block-size: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: inherit; font: inherit; cursor: pointer; }
+body.app .studio-tab[aria-current="page"] { background: var(--primary); color: var(--on-primary, #fff); border-color: var(--primary); }
+body.app .studio-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 12px 16px; margin-bottom: 8px; border: 1px solid var(--border); border-inline-start: 4px solid var(--primary); border-radius: 12px; background: var(--surface); }
+body.app .studio-bar p { margin: 0; }
+body.app .studio-bar__warn { flex-basis: 100%; font-weight: 600; }
+body.app .studio-kiosks { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; }
+body.app .studio-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+body.app .studio-actions--end { justify-content: flex-end; margin-top: 16px; }
+body.app .studio-workspace { display: grid; gap: 16px; align-items: start; }
+body.app .studio-workspace[data-layout="tablet-main"] { grid-template-columns: minmax(0, 1fr); }
+body.app .studio-workspace[data-layout="tablet-main"] .studio-work { order: 2; }
+/* La tablette cède la place avant le travail : elle va de 380 px à 320 px (jamais moins) pour laisser 626 px de travail,
+   soit les deux colonnes lisibles de l'onglet Parcours (320 + 16 + 280 + marges) dès 1280 px de fenêtre. */
+body.app .studio-workspace[data-layout="work-main"] { grid-template-columns: minmax(0, 1fr) clamp(320px, calc(100% - 642px), 380px); }
+body.app .studio-workspace[data-layout="split"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+body.app .studio-workspace[data-twin="collapsed"] { grid-template-columns: minmax(0, 1fr) auto; }
+body.app .studio-work { min-inline-size: 0; container-type: inline-size; }
+body.app .studio-twin { min-inline-size: 0; }
+body.app .studio-twin__tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; align-items: flex-start; }
+/* V2-12 (règle de C, .form--inline) : rangée alignée en haut ; le champ garde la hauteur des boutons ; ce qui est posé sous
+   le champ (aide, erreur) prend sa largeur, jamais plus, et n'allonge le bloc que vers le bas. */
+body.app .studio-twin__field { display: grid; gap: 4px; margin: 0; align-content: start; }
+/* Hauteur du champ = hauteur des boutons de la rangée (44 px, cible tactile de la maison) : WebKit donnait 47 px au select
+   (padding + interligne) quand la rangée ne l'étire plus. */
+body.app .studio-twin__field select { block-size: 44px; }
+body.app .studio-twin__field > :not(select, .sr-only) { width: 0; min-width: 100%; white-space: normal; line-height: 1.5; }
+/* Plein écran de la tablette (contrat du jumeau et de la publication §8.1) : la colonne de la tablette couvre l'écran ; une seule barre
+   de sortie en haut ; la place d'onglet ne prend de la place que si un onglet y pose son bandeau. */
+/* Sous le bandeau de démonstration (collant, z-index 1000) : la barre « Quitter le plein écran » n'est jamais rognée
+   (regeste 8f2b0a9d, relecture2 15h35) ; même règle que la fenêtre d'import PDF. */
+body.app .studio-workspace[data-full] .studio-twin { position: fixed; inset: var(--demo-banner-h, 0px) 0 0 0; z-index: 40; overflow: auto; padding: 12px;
+  background: var(--bg); }
+body.app .studio-workspace[data-full] .studio-twin__tools { justify-content: center; }
+body.app .studio-full-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px;
+  padding: 8px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); }
+body.app .studio-full-bar__hint { flex: 1 1 16ch; }
+body.app .studio-full-bar__slot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-block-size: 88px; }
+body.app .studio-full-bar__slot:empty { display: none; }
+/* État du brouillon (enregistrer n'est pas publier) : texte, jamais la couleur seule ; « modifié » en gras. */
+body.app .studio-draft-status { align-self: center; color: var(--muted); }
+body.app .studio-draft-status--changed { color: var(--text); font-weight: 700; }
+@media (max-width: 900px) {
+  body.app .studio-workspace[data-layout] { grid-template-columns: minmax(0, 1fr); }
+}
+body.app .studio-dialog { max-inline-size: min(640px, calc(100vw - 32px)); max-block-size: calc(100vh - 32px); padding: 0; border: 0; border-radius: 16px; box-shadow: 0 1rem 3rem rgb(0 0 0 / 30%); background: var(--surface); color: inherit; }
+body.app .studio-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+body.app .studio-dialog--small { max-inline-size: min(480px, calc(100vw - 32px)); }
+body.app .studio-dialog__body { padding: 20px 24px; }
+body.app .studio-dialog__body h2 { margin-top: 0; }
+body.app .studio-modes { display: grid; gap: 8px; border: 0; padding: 0; margin: 12px 0 0; }
+body.app .studio-mode { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+body.app .studio-mode__choice { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+body.app .studio-mode:has(input:checked) { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+body.app .studio-mode__choice > input { inline-size: 20px; block-size: 20px; margin-top: 2px; flex: none; }
+body.app .studio-mode__text { display: grid; gap: 4px; }
+body.app .studio-mode__title { font-weight: 600; display: flex; align-items: center; gap: 8px; }
+body.app .studio-mode__field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-inline-start: 32px; }
+body.app .studio-mode__field input { min-block-size: 44px; inline-size: 9rem; }
+body.app .studio-notice--warn { border-left-color: var(--maybe); background: var(--maybe-bg); }
+body.app .studio-notice--alert { border-left-color: var(--alert); background: var(--alert-bg); }
+/* Jumeau en plein écran (« Essayer la tablette », DECISIONS 05h34) : le focus entre dans la tablette, anneau visible.
+   Regeste clavier G 07/12 (M1) : l'anneau est porté par la coque, jamais mise à l'échelle (le cadre réduit le ramenait à
+   ≈ 1 px à 390), et il a deux tons : blanc contre la coque #1f2328 (15,9:1), --focus contre le fond de page (clair
+   #28343F ≥ 11:1 ; sombre #C9D6DE ≥ 8,9:1). Le cadre lui-même ne dessine plus d'anneau. */
+body.app .tablet-twin__screen:focus, body.app .tablet-twin__screen:focus-visible { outline: none; }
+/* Focus DANS la tablette (anneau porté par la coque) : Firefox ne retire pas l'anneau du bouton quitté au Tab d'entrée
+   (« Voir la version publiée », regeste G 07/12, mineur base+1) ; un seul anneau à l'écran, celui de la tablette. */
+body.app:has(.tablet-twin__device--focused) :focus-visible:not(.tablet-twin__screen) { outline: none; }
+body.app .tablet-twin__device--focused { outline: 3px solid var(--focus); outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff, 0 0.75rem 2rem rgb(0 0 0 / 25%); }
+/* Onglet « Parcours » du Studio (V2-14, JourneysTab.vue) : la ligne prend la place principale (layout « work-main »),
+   la palette, les garde-fous et les chemins à droite. Aucun style en ligne : la ligne est un SVG positionné par
+   attributs, son apparence vient d'ici. Tout contrôle fait au moins 44 px (doigt).
+   Deux colonnes seulement si la place de TRAVAIL le permet (requête de conteneur sur .studio-work, jamais la largeur de
+   l'écran) : la colonne de la ligne garde au moins 320 px (SVG ≥ 280 px de large, donc jamais réduit, + marges du
+   panneau), la colonne latérale 280 px, soit 320 + 16 + 280 = 616 px de travail ; en dessous, une seule colonne, la
+   ligne d'abord. La règle sur l'écran (≤ 1180 px) laissait, de 1181 à ≈ 1360 px, une ligne écrasée à 133-318 px (texte
+   réduit, bouton sur 3 lignes ; verdict de la remise v4 du guide d'administration, 12/12). */
+body.app .journeys { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@container (min-width: 616px) { body.app .journeys { grid-template-columns: minmax(320px, 1fr) minmax(280px, 340px); } }
+body.app .journeys__type { display: block; margin-bottom: 8px; }
+body.app .journeys-select { inline-size: 100%; min-height: 44px; }
+body.app .journeys__persona { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: end; margin: 0 0 8px; }
+body.app .journeys__persona-field { display: grid; gap: 2px; min-width: 10rem; font-size: .9rem; color: var(--muted); }
+body.app .journeys-check { min-height: 44px; }
+body.app .journeys__tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+body.app .journeys-button { min-height: 44px; }
+body.app .journeys__line { overflow-x: auto; }
+body.app .journeys-line { display: block; font-family: var(--font-body, inherit); touch-action: pan-x pan-y; -webkit-user-select: none; user-select: none; }
+body.app .journeys-line__rail { stroke: var(--border); stroke-width: 3; }
+/* Station amenée à l'écran (clavier) : jamais sous la barre du haut ni le bandeau de démonstration, collés. */
+body.app .journeys-station { cursor: pointer; scroll-margin-top: calc(var(--topbar-h) + var(--demo-banner-h, 0px) + 8px); scroll-margin-bottom: 8px; }
+body.app .journeys-station:focus:not(:focus-visible) { outline: none; }
+body.app .journeys-station:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; } /* focus clavier visible sur le nœud lui-même (§7.5) */
+body.app .journeys-station__hit { fill: transparent; }
+body.app .journeys-station:focus-visible .journeys-station__hit,
+body.app .journeys-station--selected .journeys-station__hit { fill: var(--surface-2); stroke: var(--focus); stroke-width: 2; }
+body.app .journeys-station__dot { fill: var(--cta); stroke: var(--surface); stroke-width: 3; }
+body.app .journeys-station__diamond { fill: var(--maybe); }
+body.app .journeys-station__label { fill: var(--title); font-weight: 700; font-size: 15px; }
+body.app .journeys-station__sub { fill: var(--muted); font-size: 13px; }
+body.app .journeys-station--dim .journeys-station__dot { fill: var(--border); }
+body.app .journeys-station--dim .journeys-station__label { fill: var(--muted); font-weight: 400; }
+body.app .journeys-station--skipped .journeys-station__dot { fill: var(--surface); stroke: var(--border); stroke-dasharray: 3 3; }
+body.app .journeys-station--skipped .journeys-station__label { fill: var(--muted); font-weight: 400; text-decoration: line-through; }
+body.app .journeys-lane__label { fill: var(--maybe-ink); font-weight: 700; font-size: 14px; }
+body.app .journeys-drop { fill: var(--surface); stroke: var(--cta); stroke-width: 2; stroke-dasharray: 3 3; opacity: 0; }
+body.app .journeys-drop--on { opacity: 1; }
+body.app .journeys-drop--hot { fill: var(--cta); opacity: 1; }
+body.app .journeys__live { min-height: 1.4em; margin: 6px 0 0; font-weight: 600; }
+body.app .journeys__live--bad { color: var(--alert-ink); }
+/* Tuiles d'étapes : deux colonnes seulement si chacune garde 12rem (≈ 192 px) ; sinon une seule. À 147 px, « Zu
+   unterschreibendes Dokument » tenait sur 3 lignes à 1024 px (spec studio_journeys_width). */
+body.app .journeys-palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 8px; }
+body.app .journeys-tile {
+  min-height: 52px; padding: 6px 8px; border: 1px dashed var(--border); border-radius: 10px; background: var(--bg);
+  color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: grab; touch-action: manipulation;
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+body.app .journeys-tile:hover { border-color: var(--cta); }
+body.app .journeys-tile--branch { border-color: var(--maybe); }
+body.app .journeys-tile:disabled { opacity: .5; cursor: not-allowed; }
+body.app .journeys-checks { border-radius: 10px; padding: 10px 12px; margin: 0; }
+body.app .journeys-checks--ok { background: var(--ok-bg); border-inline-start: 4px solid var(--ok); color: var(--text); } /* contraste AA : texte sur fond teinté, comme .flash--notice */
+body.app .journeys-checks--warn { background: var(--maybe-bg); color: var(--text); padding-left: 28px; }
+body.app .journeys-paths { display: grid; gap: 6px; }
+body.app .journeys-path {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; min-height: 44px; padding: 8px 10px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); font: inherit;
+  text-align: left; cursor: pointer;
+}
+body.app .journeys-path[aria-pressed="true"] { border-color: var(--cta); box-shadow: inset 4px 0 0 var(--cta); }
+body.app .journeys-path em { font-style: normal; color: var(--muted); grid-column: 1; }
+body.app .journeys-path span { grid-column: 1; }
+body.app .journeys-path b { grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; }
+body.app .journeys-inspector__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+body.app .journeys-inspector__lane { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
+/* Bandeau « Comparer » : compact (≤ 44 px par ligne), retour à la ligne permis ; aussi dans la barre de plein écran. */
+body.app .journeys-compare { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; min-height: 44px; margin: 0 0 8px; }
+body.app .journeys-compare__steps { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
+body.app .journeys-compare__step { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); font-size: .9rem; }
+body.app .journeys-compare__step--added { border-color: var(--ok-ink); color: var(--ok-ink); font-weight: 700; }
+body.app .journeys-compare__step--removed { border-color: var(--alert-ink); color: var(--alert-ink); text-decoration: line-through; }
+body.app .journeys-compare__step--current { box-shadow: 0 0 0 2px var(--focus); }
+body.app .journeys-compare__mark { font-size: .8rem; margin-left: 4px; }
+body.app .journeys-compare__nav { display: flex; gap: 6px; align-items: center; }
+body.app .journeys-compare__unavailable { margin: 0; color: var(--muted); font-size: .9rem; }
+body.app .journeys-stale { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+/* Onglet Apparence du Studio (V2-17 F) : choix du gabarit par orientation. */
+body.app .studio-appearance { display: grid; gap: 16px; align-content: start; }
+body.app .studio-appearance h2 { margin: 0; }
+body.app .studio-appearance__hint { margin: 0; color: var(--muted); }
+body.app .studio-appearance__templates { display: grid; gap: 8px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; margin: 0; }
+body.app .studio-appearance__option { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+body.app .studio-appearance__option input { width: 22px; height: 22px; }
+body.app .studio-appearance__actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+/* Onglet Textes (V2 point 15) : un champ riche par texte du site, et l'écran où il se lit. */
+body.app .studio-texts { display: grid; gap: 16px; align-content: start; min-width: 0; }
+body.app .studio-texts h2 { margin: 0; }
+body.app .studio-texts__hint, body.app .studio-texts__where { margin: 0; color: var(--muted); }
+body.app .studio-texts__field { display: grid; gap: 6px; min-width: 0; }
+body.app .studio-texts__actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+/* Bloc « Texte » riche de l'accueil (point 17 / point 15) : champ riche par langue, ajouter ou retirer le bloc. */
+body.app .studio-appearance__texts { display: grid; gap: 8px; min-width: 0; }
+body.app .studio-appearance__text { display: grid; gap: 6px; min-width: 0; }
+/* Blocs de l'accueil (point 17) : alternative au glisser-déposer, ↑ / ↓ par bloc, zone par zone. */
+body.app .studio-appearance__blocks { display: grid; gap: 8px; border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+body.app .studio-appearance__blocks h3, body.app .studio-appearance__zone h4 { margin: 0; }
+body.app .studio-appearance__zone ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; }
+body.app .studio-appearance__block { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+body.app .studio-appearance__block > span { flex: 1; min-width: 0; }
+body.app .studio-appearance__block .button { min-width: 44px; min-height: 44px; }
+
+/* Comparaison de versions d'un règlement (V2 point 15, M1) : ajouté souligné sur fond vert, retiré barré sur fond rouge ;
+   le sens ne repose pas sur la couleur seule (soulignement, barré, et libellé lu par les lecteurs d'écran). */
+body.app .policy-compare-bar { display: flex; flex-wrap: wrap; gap: var(--space-3, 12px); }
+body.app .policy-diff { list-style: none; padding: 0; margin: 0; border: 1px solid var(--border, #d0d5dd); border-radius: 6px; }
+body.app .policy-diff li { padding: 6px 10px; border-bottom: 1px solid var(--border, #d0d5dd); white-space: pre-wrap; overflow-wrap: anywhere; }
+body.app .policy-diff li:last-child { border-bottom: 0; }
+body.app .policy-diff-eq { color: var(--muted, #475467); }
+/* Ajout encadré, jamais souligné (un soulignement est une mise en forme comparée, N2) ; ancien et nouveau séparés
+   (regeste de e8f3d51d : « collés sans espace »). */
+body.app .policy-diff ins, body.app .policy-compare-meta ins { background: #dcfae6; color: #054f31; text-decoration: none; outline: 1px solid #079455; outline-offset: -1px; border-radius: 3px; padding: 0 2px; }
+body.app .policy-diff del + ins, body.app .policy-diff ins + del, body.app .policy-compare-meta del + ins, body.app .policy-compare-meta ins + del { margin-left: .35em; }
+body.app .policy-diff del, body.app .policy-compare-meta del { background: #fee4e2; color: #7a271a; text-decoration: line-through; }
+body.app .policy-diff-add { border-left: 4px solid #079455; }
+body.app .policy-diff-del { border-left: 4px solid #d92d20; }
+body.app .policy-diff-mod { border-left: 4px solid #dc6803; }
+body.app .policy-diff-formats { margin: 4px 0 0; padding-left: 18px; font-size: .9rem; color: var(--text); }
+body.app .policy-superseded-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }

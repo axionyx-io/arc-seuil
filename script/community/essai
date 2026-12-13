@@ -1,0 +1,473 @@
+#!/usr/bin/env bash
+# Essai à blanc de la voie « assistant » (points 21-22 et 23 de la V2 ; docs/installation-assistant.md), sur la machine
+# où il tourne, dans un projet compose SÉPARÉ :
+#   1. UNE commande, docker compose -f compose.community.yaml up -d, qui rend la main (image construite, secrets générés,
+#      MySQL et ses deux comptes, assistant servi par le port de web) ;
+#   2. assistant joué par HTTP : jeton lu dans les journaux, jeton faux refusé, test de la base, adresse, entité et
+#      administrateur, messagerie passée, installation, secrets de l'administrateur affichés une fois, fin ;
+#   3. Arc Seuil servi SANS 2e commande (/up 200, /install 410 « déjà affichées »), administrateur vérifié (mot de passe et TOTP) ; ni web
+#      ni jobs ne tiennent le mot de passe du compte de migration (ADR-0006 : ni fichier, ni variable d'un processus) ;
+#   4. bin/community-backup (clés age et de signature d'essai), volumes DÉTRUITS (down -v), bin/community-restore
+#      --check-only puis --yes ; base, clés et administrateur retrouvés, assistant toujours fermé.
+# Usage : script/community/essai [--keep]   (sans --keep : conteneurs, volumes et image de l'essai supprimés à la fin)
+# SEUIL_ESSAI_N1_DELAI : secondes accordées à l'étape 5 pour servir le code N+1 après « up -d » (défaut 360, soit
+# 120 essais espacés de 3 s ; entier de 3 à 3600). Rappelé dans le diagnostic si le délai expire (lot du 11/12, item 2).
+# Variables : SEUIL_COMMUNITY_PROJECT (défaut arc-seuil-essai), SEUIL_HTTP_PORT (défaut 8180).
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+root=$(pwd)
+keep=0; [ "${1:-}" = "--keep" ] && keep=1
+n1_delay=${SEUIL_ESSAI_N1_DELAI:-360}
+[[ $n1_delay =~ ^[0-9]+$ ]] && [ "$n1_delay" -ge 3 ] && [ "$n1_delay" -le 3600 ] ||
+  { echo "SEUIL_ESSAI_N1_DELAI : entier de 3 à 3600 secondes attendu (reçu : ${n1_delay})" >&2; exit 2; }
+export SEUIL_COMMUNITY_PROJECT="${SEUIL_COMMUNITY_PROJECT:-arc-seuil-essai}"
+export SEUIL_HTTP_PORT="${SEUIL_HTTP_PORT:-8180}"
+base="http://127.0.0.1:${SEUIL_HTTP_PORT}"
+work=$(mktemp -d "${TMPDIR:-/tmp}/arc-seuil-essai.XXXXXX"); chmod 700 "$work"
+jar="$work/cookies"
+# Projet nommé explicitement : un COMPOSE_PROJECT_NAME (variable ou .env du dossier) passe avant « name: » et ferait
+# tourner l'essai dans un autre projet, sur ses volumes (preuve dind du 10/12 : MySQL d'une autre pile, « Identifiants
+# refusés pour le compte de migration »).
+# Outils de lib/seuil/backup_common.sh (relevé des triggers par seuil_migrate_run) : ruby de l'image de l'application,
+# comme bin/community-backup et bin/community-restore (sans elle : seuil-dev:local, absente d'une machine neuve ; revue de code 08:21).
+export SEUIL_TOOL_IMAGE="${SEUIL_TOOL_IMAGE:-arc-seuil-community:local}"
+dc() { docker compose -p "$SEUIL_COMMUNITY_PROJECT" -f "${root}/compose.community.yaml" "$@"; }
+step() { printf '\n== %s ==\n' "$*"; }
+ok() { printf '   OK  %s\n' "$*"; }
+ko() { printf '   ÉCHEC  %s\n' "$*" >&2; exit 1; }
+. "${root}/script/community/releve-restauration.sh"
+. "${root}/script/community/diagnostic-sans-secret.sh"
+cleanup() {
+  local code=$?
+  [ -n "${probe_file:-}" ] && rm -f "$probe_file" # témoin N+1 (étape 5) jamais laissé dans le clone
+  # Fin de l'étape 5 relevée même si l'essai s'y arrête (ko) : durée lisible dans le journal.
+  [ -n "${step5_start:-}" ] && echo "   étape 5 : début ${step5_start}, fin $(date -u +%H:%M:%SZ)"
+  if [ "$keep" = 0 ]; then
+    dc down -v >/dev/null 2>&1 || true
+    docker image rm arc-seuil-community:local >/dev/null 2>&1 || true
+  fi
+  rm -rf "$work"
+  [ "$code" = 0 ] && echo "ESSAI VERT" || echo "ESSAI ROUGE (code ${code})" >&2
+}
+trap cleanup EXIT
+csrf() { grep -o 'name="csrf" value="[0-9a-f]*"' | head -1 | sed 's/.*value="//; s/"//'; }
+get() { curl -s -c "$jar" -b "$jar" "$base$1"; }
+status_of() { curl -s -o /dev/null -w '%{http_code}' -c "$jar" -b "$jar" "$@"; }
+post() { # chemin, puis --data… ; jeton CSRF de la page relu avant chaque envoi
+  local path=$1; shift; local c; c=$(get "$path" | csrf)
+  curl -s -o "$work/last.html" -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" --data "csrf=$c" "$@" "$base$path"
+}
+rails() { dc exec -T web bin/rails runner "$@"; }
+# /up de RAILS (la porte répond aussi 200, « installation en cours », pendant l'installation : revue de code i-m7).
+app_up() { local body; body=$(curl -s -w ' %{http_code}' "$base/up"); [ "${body##* }" = 200 ] && ! printf '%s' "$body" | grep -q "installation en cours"; }
+wait_app() { for _ in $(seq 1 "${1:-90}"); do app_up && return 0; sleep 2; done; return 1; }
+
+step "1. Pile (projet ${SEUIL_COMMUNITY_PROJECT}, port ${SEUIL_HTTP_PORT})"
+[ -z "$(docker volume ls -q | grep -E "^${SEUIL_COMMUNITY_PROJECT}_" || true)" ] || ko "volumes ${SEUIL_COMMUNITY_PROJECT}_* déjà présents"
+dc up -d >"$work/up.log" 2>&1 || ko "up -d : $(tail -5 "$work/up.log")"
+ok "docker compose -f compose.community.yaml up -d (sans --build) : la main est rendue"
+# Image locale (pull_policy: build, Axionyx 10/12 08h07) : jamais cherchée dans un registre.
+! grep -q "pull access denied" "$work/up.log" && ok "0 « pull access denied »" || ko "« pull access denied » au up -d : $(grep -c 'pull access denied' "$work/up.log")"
+for _ in $(seq 1 120); do [ "$(status_of "$base/install")" = 200 ] && break; sleep 2; done
+[ "$(status_of "$base/install")" = 200 ] || ko "assistant injoignable"
+ok "assistant servi sur ${base}/install"
+dc exec -T web sh -c 'stat -c "%a %U" /config/seuil.env' | grep -q "^600 app$" && ok "seuil.env en 0600, compte app" || ko "seuil.env en 0600, compte app"
+# Clés attendues tirées de ConfigStore (DEFAULTS + APP_SECRETS), jamais un nombre écrit ici (relecture2).
+expected_keys=$(dc exec -T web ruby -e 'require "./lib/seuil/installer/config_store"; s = Seuil::Installer::ConfigStore
+  puts((s::DEFAULTS.keys + s::APP_SECRETS).sort)')
+actual_keys=$(dc exec -T web sh -c 'grep -o "^[A-Z_0-9]*=" /config/seuil.env | tr -d = | LC_ALL=C sort')
+[ -n "$expected_keys" ] && [ "$(printf '%s\n' "$expected_keys" | LC_ALL=C sort)" = "$actual_keys" ] &&
+  ok "secrets générés : les $(printf '%s\n' "$expected_keys" | wc -l) clés attendues de seuil.env, ni plus ni moins" ||
+  ko "secrets générés : attendu [$(echo $expected_keys)] / trouvé [$(echo $actual_keys)]"
+
+step "2. Assistant"
+# Thruster devant la porte (Axionyx 10/12 07h58, condition 7) : X-Forwarded-Proto d'un reverse proxy https atteint
+# l'assistant, qui pose alors l'attribut Secure ; sans l'en-tête, pas de Secure (http direct).
+xfp_cookie() { curl -s -D - -o /dev/null "$@" "$base/install?lang=de" | grep -i '^set-cookie: seuil_install_lang=' | head -1; }
+xfp_cookie -H "X-Forwarded-Proto: https" | grep -qi '; secure' && ! xfp_cookie | grep -qi '; secure' &&
+  ok "derrière Thruster : X-Forwarded-Proto https → cookie Secure ; sans l'en-tête → pas Secure" ||
+  ko "X-Forwarded-Proto : https $(xfp_cookie -H 'X-Forwarded-Proto: https') / http $(xfp_cookie)"
+# Permissions-Policy (G5 FINAL, revue de code 10h54, Axionyx 11h54) PAR LE PORT PUBLIÉ, donc à travers Thruster : valeur exacte
+# (Headers::PERMISSIONS_POLICY lue dans l'image), présente UNE fois, aucune Strict-Transport-Security.
+policy=$(dc exec -T web ruby -e 'require "/app/lib/seuil/installer/headers"; print Seuil::Installer::Headers::PERMISSIONS_POLICY')
+headers_ok() { # chemin, puis options curl
+  local path=$1; shift; local head; head=$(curl -s -I "$@" "$base$path" | tr -d '\r')
+  [ "$(printf '%s\n' "$head" | grep -ci '^permissions-policy:')" = 1 ] &&
+    [ "$(printf '%s\n' "$head" | grep -i '^permissions-policy:' | sed 's/^[^:]*: //')" = "$policy" ] &&
+    ! printf '%s\n' "$head" | grep -qi '^strict-transport-security:'
+}
+case "$policy" in camera=* | *", camera=(),"*) : ;; *) ko "Permissions-Policy illisible dans l'image : ${policy:0:40}" ;; esac
+headers_ok / && headers_ok /install/ && headers_ok /install &&
+  ok "pendant l'installation, par Thruster (/, /install/, /install) : Permissions-Policy exacte, une fois ; pas de HSTS" ||
+  ko "Permissions-Policy absente, double ou différente, ou HSTS présente, sur / ou /install"
+token=$(dc logs installer 2>/dev/null | grep -A3 "JETON D'INSTALLATION" | grep -oE '[0-9a-f]{64}' | tail -1)
+[ -n "$token" ] || ko "jeton absent des journaux"; ok "jeton lu dans les journaux du conteneur"
+[ "$(post /install/token --data "token=faux" | cut -d' ' -f1)" = 401 ] && ok "jeton faux refusé (401)" || ko "jeton faux refusé (401)"
+post /install/token --data "token=${token}" | grep -q "/install/database" && ok "jeton accepté" || ko "jeton accepté"
+# Geste (10/12) : « Continuer » TOUT DE SUITE, sans attendre MySQL (un humain clique quelques secondes après up -d).
+# Si MySQL n'est pas prêt, la page « La base de données démarre… » se recharge seule chaque seconde ; le même clic mène
+# à l'écran suivant, sans 2e clic (borne de l'essai : 40 rechargements).
+mysql_health() { docker inspect -f '{{.State.Health.Status}}' "$(dc ps -q mysql)" 2>/dev/null; }
+echo "   MySQL au clic : $(mysql_health)"
+# Un clic « Continuer » de l'écran 2, puis la page d'attente suivie sans 2e clic ; rend « code adresse » dans $r et le
+# nombre de pages « La base de données démarre… » vues dans $waits.
+continue_db() {
+  r=$(post /install/database --data "mode=bundled&name=seuil_production&action=next"); waits=0
+  while [ "${r%% *}" = 303 ] && [ "${r#* }" = "${base}/install/database/wait" ] || { [ "${r%% *}" = 200 ] && grep -q "La base de données démarre" "$work/last.html"; }; do
+    [ "$waits" -lt 40 ] || ko "toujours « La base de données démarre… » après ${waits} rechargements"
+    [ "${r%% *}" = 200 ] && { waits=$((waits + 1)); "$@"; sleep 1; }
+    r=$(curl -s -o "$work/last.html" -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" "$base/install/database/wait")
+  done
+}
+db_verdicts() { dc logs installer 2>/dev/null | grep -o 'test de la base[^:]*: [a-z_]* *[0-9]*' | sed 's/.*: //'; }
+continue_db true
+[ "${r#* }" = "${base}/install/address" ] && ok "« Continuer » dès le jeton : écran suivant au 1er clic (${waits} rechargement(s) de « La base de données démarre… »)" ||
+  ko "« Continuer » immédiat : ${r} $(grep -oE 'class="alert"[^<]*<' "$work/last.html")"
+# MySQL déjà prêt au clic : chemin d'attente NON exercé, dit en clair (jamais un vert muet ; revue de code 09h00).
+[ "$waits" -gt 0 ] || echo "   ATTENTION  MySQL prêt au clic : page d'attente NON exercée par cet essai (specs seules pour ce chemin)"
+# Codes MySQL vus pendant l'attente (Axionyx 08:53Z : 2005 passe dans les réessais s'il apparaît une seule fois).
+codes=$(db_verdicts | sort | uniq -c | tr -s ' ' | tr '\n' ';')
+ok "verdicts du test de la base pendant l'attente (nombre, statut, code MySQL) : ${codes}"
+# Tout verdict autre que « ok » ou « pas encore prêt » (2002, 2003, 2006, 2013, délai 0) au démarrage normal = ÉCHEC :
+# 2005, 2026, refus d'identifiants ou code inconnu seraient à classer (revue de code 09h00, mineur 2).
+odd=$(db_verdicts | grep -vxE 'ok|unreachable (2002|2003|2006|2013|0)' || true)
+[ -z "$odd" ] || ko "verdict inattendu au démarrage normal : $(echo $odd)"
+# Attente EXERCÉE à coup sûr (Axionyx 10h00 (R)) : MySQL mis en PAUSE (pas « stop » : arrêté, il sort du DNS de compose
+# et l'assistant lirait 2005, hôte inconnu) ; « Continuer » → page « démarre » EXIGÉE ; MySQL repris pendant l'attente →
+# écran suivant EXIGÉ, sans 2e clic.
+seen=$(db_verdicts | wc -l)
+dc pause mysql >/dev/null
+resume_mysql() { [ "$waits" -ge 2 ] && dc unpause mysql >/dev/null 2>&1 || true; }
+continue_db resume_mysql
+dc unpause mysql >/dev/null 2>&1 || true
+[ "$waits" -ge 1 ] && [ "${r#* }" = "${base}/install/address" ] &&
+  ok "MySQL en pause : « La base de données démarre… » (${waits} page(s)), MySQL repris → écran suivant sans 2e clic" ||
+  ko "attente exercée : ${waits} page(s) d'attente, fin ${r}"
+paused=$(db_verdicts | tail -n +"$((seen + 1))")
+ok "verdicts pendant la pause : $(printf '%s\n' "$paused" | sort | uniq -c | tr -s ' ' | tr '\n' ';')"
+odd=$(printf '%s\n' "$paused" | grep -vxE 'ok|unreachable (2002|2003|2006|2013|0)' || true)
+[ -z "$odd" ] || ko "verdict non réessayable pendant la pause de MySQL : $(echo $odd)"
+post /install/database --data "mode=bundled&name=seuil_production&action=test" >/dev/null
+grep -q "Connexion réussie" "$work/last.html" && ok "test de connexion : réussi" || ko "test de connexion : $(grep -oE 'class="alert"[^<]*<' "$work/last.html")"
+post /install/address --data-urlencode "url=http://localhost:${SEUIL_HTTP_PORT}" | grep -q "/install/tenant" || ko "écran adresse"
+post /install/tenant --data-urlencode "tenant_name=Acme SA" --data "slug=acme&login=admin.local" \
+  --data-urlencode "admin_name=Dupont, Claire" | grep -q "/install/mail" || ko "écran entité"
+post /install/mail --data "skip=1" | grep -q "/install/summary" || ko "écran messagerie"
+# Lancement : le formulaire est sur /install/summary ; son jeton CSRF est lu là, comme un navigateur.
+# Contre-épreuve : le même POST sans jeton est refusé (403 « CSRF »), avec le jeton de la page il passe (303).
+[ "$(curl -s -o /dev/null -w '%{http_code}' -c "$jar" -b "$jar" --data "csrf=" "$base/install/run")" = 403 ] &&
+  ok "POST /install/run sans jeton CSRF : 403" || ko "POST /install/run sans jeton CSRF accepté"
+run_csrf=$(get /install/summary | csrf)
+[ -n "$run_csrf" ] || ko "jeton CSRF absent de la page récapitulative"
+curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" --data "csrf=${run_csrf}" "$base/install/run" |
+  grep -q "^303 .*/install/progress" && ok "POST /install/run avec le jeton de la page : 303 vers le suivi" || ko "lancement de l'installation"
+# Geste du 10/12 (ROUGE, codes perdus) : l'onglet de suivi est rechargé tant que l'installation tourne, puis la page
+# des codes est ouverte par un 2e ONGLET, en direct sur /install/done (lien de la porte), SANS que le suivi ait vu la
+# fin. HEAD /install/done (ne prend rien) sert de sonde : 303 vers le suivi avant la fin, 200 après.
+direct=yes; early=""
+for _ in $(seq 1 150); do
+  h=$(curl -s -I -o /dev/null -w '%{http_code} %{redirect_url}' -c "$jar" -b "$jar" "$base/install/done")
+  [ "${h%% *}" = 200 ] && break
+  [ -n "$early" ] || early=$h
+  p=$(curl -s -o "$work/last.html" -w '%{http_code}' -c "$jar" -b "$jar" "$base/install/progress")
+  [ "$p" = 303 ] && { direct=no; break; } # fin survenue entre la sonde et le rechargement : le suivi a vu la fin
+  grep -q "progress__failed" "$work/last.html" && ko "installation en échec : $(dc logs --tail 30 installer)"
+  sleep 3
+done
+[ "${early#* }" = "${base}/install/progress" ] && ok "/install/done avant la fin : renvoi au suivi « en cours » (${early%% *})" ||
+  ko "/install/done avant la fin : ${early:-jamais sondé avant la fin}"
+[ "$direct" = yes ] || echo "   ATTENTION  fin vue par le suivi (course sonde/rechargement) : chemin direct /install/done NON exercé par cet essai"
+# Geste « onglet qui ne recharge pas » : migrate a fini, 60 s passent sans afficher la page des
+# codes ; la porte garde la main (503 avec le lien /install/done, /up 200) et la page des codes s'affiche ensuite.
+for _ in $(seq 1 90); do dc exec -T web test -f /config/migrated && break; sleep 2; done
+dc exec -T web test -f /config/migrated || ko "migrate n'a pas écrit /config/migrated"
+pending_ok() {
+  local body; body=$(curl -s -w ' %{http_code}' -H "Host: localhost:${SEUIL_HTTP_PORT}" "$base/app?")
+  [ "${body##* }" = 503 ] && printf '%s' "$body" | grep -qF '<a href="/install/done">/install/done</a>' &&
+    [ "$(curl -s -o /dev/null -w '%{http_code}' "$base/up")" = 200 ]
+}
+pending_ok && ok "migrate fini, codes pas encore affichés : la porte garde la main (503 + lien /install/done, /up 200)" ||
+  ko "migrate fini sans codes affichés : la porte a cédé la place"
+headers_ok "/app?" -H "Host: localhost:${SEUIL_HTTP_PORT}" &&
+  ok "page « démarre » de la porte, par Thruster : Permissions-Policy exacte, une fois ; pas de HSTS" ||
+  ko "page « démarre » : Permissions-Policy absente, double ou différente, ou HSTS présente"
+sleep 60
+pending_ok && ok "60 s plus tard, toujours la main à la porte" || ko "60 s plus tard, la porte a cédé la place sans les codes"
+# G5 FINAL L4 : le GET de /install/done n'a aucun effet (bouton seulement, rien consommé, aucun marqueur) ; le bouton
+# « Afficher les informations de l'administrateur » (POST + CSRF) rend la page des codes.
+button=$(get /install/done)
+printf '%s' "$button" | grep -qF '<form method="post" action="/install/done">' && ! dc exec -T web test -e /config/codes-shown &&
+  ok "GET /install/done (2e onglet) : bouton « Afficher les informations de l'administrateur », rien consommé, pas de codes-shown" ||
+  ko "GET /install/done : bouton absent ou codes consommés"
+# Chemin réel du navigateur (revue de code 10h53 (2a), Axionyx 11h53) : le formulaire envoie csrf ET « reveal » (identifiant
+# tiré à chaque affichage du bouton). Un 2e affichage du bouton (autre onglet, AVANT le clic) a son propre identifiant.
+reveal_of() { grep -o 'name="reveal" value="[0-9a-f]*"' | head -1 | sed 's/.*value="//; s/"//'; }
+form_a="csrf=$(printf '%s' "$button" | csrf)&reveal=$(printf '%s' "$button" | reveal_of)"
+button_b=$(get /install/done)
+form_b="csrf=$(printf '%s' "$button_b" | csrf)&reveal=$(printf '%s' "$button_b" | reveal_of)"
+form_re='^csrf=[0-9a-f]{64}&reveal=[0-9a-f]{32}$'
+[[ $form_a =~ $form_re && $form_b =~ $form_re && "${form_a#*reveal=}" != "${form_b#*reveal=}" ]] && ok "deux affichages du bouton : deux identifiants « reveal » distincts" ||
+  ko "identifiant « reveal » absent ou identique d'un affichage à l'autre"
+click() { curl -s -c "$jar" -b "$jar" --data "$1" "$base/install/done"; }
+# I2 (revue de code 11h08, Axionyx 12h08) : compression de la page des codes CONSTATÉE (Thruster), en-têtes du 1er clic relevés.
+done_page=$(curl -s --compressed -D "$work/done.h" -c "$jar" -b "$jar" --data "$form_a" "$base/install/done")
+echo "   page des codes, par le port publié : $(tr -d '\r' <"$work/done.h" | grep -iE '^(HTTP|content-encoding|vary)' | tr '\n' ' ')"
+replay=$(click "$form_a") # double clic : même formulaire, dans les 30 s
+ages=$(dc exec -T web sh -c 'i=$(stat -c %Y /config/installed); m=$(stat -c %Y /config/migrated); c=$(stat -c %Y /config/codes-shown); echo "$((m - i)) $((c - i))"')
+ok "écarts depuis installed : migrated +${ages%% *} s, codes-shown +${ages##* } s (page des codes affichée après l'attente)"
+password=$(printf '%s' "$done_page" | grep -oE '<code>[^<]+</code>' | sed -n 2p | sed 's/<[^>]*>//g')
+uri=$(printf '%s' "$done_page" | grep -oE 'otpauth://[^<"]+' | head -1 | sed 's/&amp;/\&/g')
+[ -n "$password" ] && [ -n "$uri" ] && printf '%s' "$done_page" | grep -q "<svg" || ko "secrets de l'administrateur non affichés"
+ok "installation finie ; mot de passe, QR et lien TOTP, codes de secours affichés"
+printf '%s' "$replay" | grep -qF "$password" && [ "$replay" = "$done_page" ] &&
+  ok "double clic : le POST rejoué du même formulaire reçoit la MÊME page, mot de passe compris" ||
+  ko "double clic : le POST rejoué n'a pas reçu la même page des codes"
+# Axionyx 09h55 (revue de code 08:52) : la porte cède le port ≤ 2 s après la remise des codes ; selon l'instant, ce 2e clic
+# lit encore l'assistant (« déjà affichées »), la page « démarre » de la porte (503, assistant déjà sorti) ou celle de
+# Thruster (502, porte partie, Rails pas encore à l'écoute ; dind du 11/12 sur 2.20.3). Les trois sont admis, JAMAIS
+# un mot de passe ; le journal dit laquelle et le statut.
+other=$(curl -s -w '\n%{http_code}' -c "$jar" -b "$jar" --data "$form_b" "$base/install/done")
+other_status=${other##*$'\n'}; other=${other%$'\n'*}
+printf '%s' "$other" | grep -qF "$password" && ko "2e affichage du bouton : codes montrés une 2e fois (HTTP ${other_status})"
+if printf '%s' "$other" | grep -q "ont déjà été affichées"; then other_seen="assistant : « déjà affichées »"
+elif [ "$other_status" = 502 ] && printf '%s' "$other" | grep -q "Arc Seuil démarre"; then other_seen="Thruster : « démarre » (porte partie)"
+# revue de code 08:57 : l'assistant déjà sorti, la porte pas encore (≤ 2 s) : le POST relayé échoue, la porte rend STARTING en 503.
+elif [ "$other_status" = 503 ] && printf '%s' "$other" | grep -q "Arc Seuil démarre"; then other_seen="porte : « démarre » (assistant sorti)"
+else ko "2e affichage du bouton : ni « déjà affichées » ni « démarre » (HTTP ${other_status}, $(printf '%s' "$other" | wc -c) octets, h1 « $(printf '%s' "$other" | grep -o '<h1[^>]*>[^<]*' | head -1 | sed 's/<[^>]*>//') »)"; fi
+ok "2e affichage du bouton (son propre identifiant) puis clic : ${other_seen}, HTTP ${other_status}, pas de mot de passe"
+dc logs 2>/dev/null | grep -qF "$password" && ko "mot de passe de l'administrateur dans les journaux"
+ok "aucun secret de l'administrateur dans les journaux"
+# L'onglet de suivi, rechargé APRÈS que le 2e onglet a montré les codes : JAMAIS un secret. Migrate fini et codes
+# affichés, la porte cède le port à Rails dans les secondes qui suivent : selon l'instant, l'onglet lit encore
+# l'assistant (« déjà affichées … dans un autre onglet ») ou déjà la suite (Thruster « démarre », puis Rails). Les
+# deux sont relevés ; le message exact est prouvé par les specs (app_done_direct_spec.rb).
+tab=$(curl -s -L -w ' %{http_code}' -c "$jar" -b "$jar" "$base/install/progress")
+printf '%s' "$tab" | grep -qF "$password" && ko "onglet de suivi rechargé : mot de passe de l'administrateur affiché une 2e fois"
+if printf '%s' "$tab" | grep -q "déjà été affichées, dans un autre onglet"; then seen="assistant : « déjà affichées … dans un autre onglet »"
+else seen="port déjà rendu à Arc Seuil (HTTP ${tab##* })"; fi
+ok "2e onglet sur /install/done (direct=${direct}) : codes montrés là, une fois ; onglet de suivi rechargé sans secret (${seen})"
+# Page des codes = dernière page de l'assistant : la porte cesse de relayer
+# dès /config/migrated ; elle donne l'adresse exacte et l'avertissement, et son bouton va droit à l'application (GET).
+app_url="http://localhost:${SEUIL_HTTP_PORT}"
+printf '%s' "$done_page" | grep -qF "<form method=\"get\" action=\"${app_url}/app\">" &&
+  printf '%s' "$done_page" | grep -qF '<input type="checkbox" id="f-confirm" required>' &&
+  printf '%s' "$done_page" | grep -qF "<code>${app_url}/app</code>" &&
+  printf '%s' "$done_page" | grep -q "Ouvrez exactement cette adresse" &&
+  printf '%s' "$done_page" | grep -q "ne répond que pour localhost" &&
+  ! printf '%s' "$done_page" | grep -qE 'action="/install|href="\?lang=' &&
+  ok "page des codes : adresse exacte, avertissement, bouton GET vers ${app_url}/app, case required, aucun envoi vers l'assistant" ||
+  ko "page des codes : adresse, avertissement ou bouton GET vers l'application absents"
+
+step "3. Arc Seuil servi"
+# Geste : du clic sur « Ouvrir Arc Seuil » à l'application, CHAQUE réponse du port est la
+# page « démarre » (503 de la porte, ou 502 de Thruster avec sa page), ou l'application (Rails : Cross-Origin-Opener-
+# Policy) ; jamais un refus de connexion, jamais un corps vide. Sonde toutes les 200 ms, journal code + taille.
+probe="$work/sonde.log"; seen_app=0
+: >"$probe" # créé vide : aucune réponse écrite = échec « sonde » clair plus bas, jamais « No such file » (revue de code 07h50)
+for _ in $(seq 1 900); do
+  line=$(curl -s -o "$work/p.html" -D "$work/p.h" -w '%{http_code} %{size_download}' -H "Host: localhost:${SEUIL_HTTP_PORT}" "$base/app?" || true)
+  code=${line%% *}
+  if grep -qi '^cross-origin-opener-policy: same-origin' "$work/p.h" 2>/dev/null && { [ "$code" = 200 ] || [ "$code" = 302 ]; }; then kind=app
+  elif { [ "$code" = 503 ] || [ "$code" = 502 ]; } && grep -q 'http-equiv="refresh"' "$work/p.html" && grep -q "Arc Seuil" "$work/p.html"; then kind="demarre-${code}"
+  else kind=HORS; fi
+  printf '%s %s %s\n' "$(date -u +%H:%M:%S.%N | cut -c1-12)" "$line" "$kind" >>"$probe"
+  [ "$kind" = app ] && seen_app=$((seen_app + 1)); [ "$seen_app" -ge 10 ] && break
+  rm -f "$work/p.html" "$work/p.h"; sleep 0.2
+done
+# Relevé BRUT (heure, code, taille du corps, catégorie) dans la sortie de l'essai : l'ordre 503 → 502 → app et les
+# tailles se relisent dans le journal de la preuve, pas seulement le décompte (revue de code 07h49).
+sed 's/^/   sonde brute : /' "$probe"
+awk '{print $NF}' "$probe" | sort | uniq -c | sed 's/^/   sonde : /'
+{ grep -E ' HORS$' "$probe" || true; } | head -5 | sed 's/^/   hors : /' # aucune ligne : pas un échec (pipefail)
+# Sonde muette (aucun relevé) ou sans l'application = ROUGE, jamais un faux vert « 0 HORS ».
+[ -s "$probe" ] || ko "sonde muette : aucune réponse enregistrée"
+! grep -q ' HORS$' "$probe" || ko "sonde : réponse hors {page démarre 503/502, application}"
+[ "$seen_app" -ge 10 ] || ko "sonde : l'application n'a pas répondu 10 fois (${seen_app})"
+ok "sonde 200 ms ($(wc -l <"$probe") réponses) : seulement « démarre » (503 porte, 502 Thruster) puis l'application"
+wait_app 90 || true
+app_up && ok "/up 200, sans autre commande" || ko "Arc Seuil ne répond pas : $(dc logs --tail 40 migrate web)"
+# G5 FINAL M2 (revue de code 10h43 (e bis)) : « Vérifier le certificat » sans fichier fourni prend les certificats du système ; ils
+# existent dans l'image de PRODUCTION (paquet ca-certificates) ; le chemin fixe du CA est monté sur /dev/null par défaut.
+dc exec -T web test -s /etc/ssl/certs/ca-certificates.crt || ko "image de production : /etc/ssl/certs/ca-certificates.crt absent ou vide"
+dc exec -T web test -c /run/seuil/db-ca.pem || ko "web : /run/seuil/db-ca.pem n'est pas /dev/null (montage par défaut)"
+ok "image de production : certificats du système présents ; /run/seuil/db-ca.pem = /dev/null par défaut"
+# Adresse donnée à l'écran 3 (localhost) : 127.0.0.1 nu reçoit le 403 « Blocked hosts » de Rails, voulu.
+[ "$(status_of -H "Host: localhost:${SEUIL_HTTP_PORT}" "$base/install")" = 410 ] && ok "/install 410 (verrouillé)" || ko "/install 410 (verrouillé)"
+# Lot du 11/12, item 16 : le 2e formulaire, cliqué APRÈS la prise du port par Arc Seuil (onglet resté ouvert) : 410
+# « déjà affichées » de Rails, lien vers la connexion, aucun mot de passe (avant : 404).
+late=$(curl -s -w '\n%{http_code}' -H "Host: localhost:${SEUIL_HTTP_PORT}" --data "$form_b" "$base/install/done")
+late_status=${late##*$'\n'}; late=${late%$'\n'*}
+[ "$late_status" = 410 ] && printf '%s' "$late" | grep -q "ont déjà été affichées" && printf '%s' "$late" | grep -qF 'href="/app"' &&
+  ! printf '%s' "$late" | grep -qF "$password" &&
+  ok "onglet resté ouvert, clic après la remise : 410 « déjà affichées » de Rails, lien vers la connexion, aucun secret" ||
+  ko "onglet resté ouvert, clic après la remise : HTTP ${late_status}, « déjà affichées » ou lien absents"
+# G5 Axionyx 19:37Z (c) : la porte n'existe plus, Rails sert seul le port (404 de Rails, aucun processus gate.rb).
+dc exec -T web sh -c 'cat /proc/[0-9]*/cmdline 2>/dev/null | tr "\0" " "' | grep -q "gate.rb" && ko "la porte tourne encore dans web"
+# Thruster pose lui aussi X-Request-Id : Rails se reconnaît à Cross-Origin-Opener-Policy (config/application.rb).
+curl -s -D - -o /dev/null -H "Host: localhost:${SEUIL_HTTP_PORT}" "$base/install" | grep -qi "^cross-origin-opener-policy:" && ok "/install : 410 de Rails, porte arrêtée" || ko "/install n'est pas servi par Rails"
+# /app sans session : 302 vers la page de connexion (/app/session/new), servie 200 par Rails.
+[ "$(status_of -L -H "Host: localhost:${SEUIL_HTTP_PORT}" "$base/app")" = 200 ] && ok "/app → connexion, 200" || ko "/app → connexion, 200"
+# Clic sur « Ouvrir Arc Seuil » : GET de l'action du formulaire (case sans name, rien d'ajouté), page de connexion de web.
+open_code=$(curl -s -L -D "$work/open.h" -o "$work/open.html" -w '%{http_code} %{url_effective}' -H "Host: localhost:${SEUIL_HTTP_PORT}" "$base/app?" || true)
+[ "${open_code%% *}" = 200 ] && printf '%s' "$open_code" | grep -q "/app/session/new" && grep -qi "^cross-origin-opener-policy:" "$work/open.h" &&
+  ! grep -q "Arc Seuil démarre" "$work/open.html" &&
+  ok "« Ouvrir Arc Seuil » (GET ${app_url}/app?) : page de connexion servie par web (Rails), 200" || ko "« Ouvrir Arc Seuil » : ${open_code}"
+check_admin='u = User.find_by!(login: "admin.local"); t = Tenant.find_by!(slug: "acme")
+  totp = ROTP::TOTP.new(URI.decode_www_form(URI(ARGV[1]).query).to_h.fetch("secret"))
+  ok = u.authenticate(ARGV[0]) && Authentication::Totp.verify(u, totp.now) && AuthContext.new(u, t).can?("roles.manage")
+  puts(ok ? "ADMIN_OK #{t.name}" : "ADMIN_KO")'
+rails "$check_admin" "$password" "$uri" | grep -q "ADMIN_OK Acme SA" && ok "administrateur : mot de passe, TOTP et rôle administrateur" || ko "administrateur invalide"
+# L'assistant s'arrête dès que migrate a écrit /config/migrated (lib/seuil/installer/server.rb) : borne 30 s.
+for _ in $(seq 1 15); do [ "$(dc ps --status running --services | sort | tr '\n' ' ')" = "jobs mysql web " ] && break; sleep 2; done
+[ "$(dc ps --status running --services | sort | tr '\n' ' ')" = "jobs mysql web " ] && ok "web, jobs et mysql en service ; installer et migrate terminés" || ko "web, jobs et mysql en service ; installer et migrate terminés"
+admin_pw=$(dc exec -T mysql sh -c '. /migration/migration.env; printf %s "$SEUIL_DATABASE_ADMIN_PASSWORD"')
+[ "${#admin_pw}" -ge 32 ] || ko "mot de passe de migration illisible dans le volume seuil_migration"
+for service in web jobs; do
+  # /migration existe dans l'image (Dockerfile, 0700, vide) : jamais un point de montage ni un fichier dans web et jobs.
+  dc exec -T "$service" sh -c '! grep -q " /migration " /proc/self/mountinfo && [ -z "$(ls -A /migration 2>/dev/null)" ]' ||
+    ko "${service} monte /migration ou y trouve un fichier"
+  dc exec -T "$service" sh -c 'cat /proc/[0-9]*/environ /config/* 2>/dev/null | tr "\0" "\n"' | grep -qF "$admin_pw" &&
+    ko "${service} tient le mot de passe de migration"
+  ok "${service} : ni fichier ni variable de processus ne contient le mot de passe de migration (ADR-0006)"
+done
+
+step "3 bis. Codes jamais affichés : la porte cède après DONE_TTL (mtime reculée, aucune variable de test)"
+# Situation rejouée : codes-shown absent, installation récente ; web redémarré, la porte garde la main et web reste sain ;
+# puis installed daté de 20 min (touch -d par le service config, qui écrit /config) : la porte cède, Arc Seuil répond.
+dc run --rm --no-deps -T config sh -c 'rm -f /config/codes-shown && touch /config/installed' >/dev/null
+dc restart web >/dev/null
+for _ in $(seq 1 30); do pending_ok && break; sleep 2; done
+pending_ok && ok "sans codes-shown : la porte garde la main (503 + lien), /up 200" || ko "sans codes-shown : la porte ne garde pas la main"
+for _ in $(seq 1 20); do [ "$(docker inspect -f '{{.State.Health.Status}}' "$(dc ps -q web)")" = healthy ] && break; sleep 3; done
+[ "$(docker inspect -f '{{.State.Health.Status}}' "$(dc ps -q web)")" = healthy ] && ok "web « healthy » pendant l'attente (healthcheck /up via la porte)" ||
+  ko "web pas healthy pendant l'attente"
+dc run --rm --no-deps -T config touch -d '20 minutes ago' /config/installed
+wait_app 30 || true
+app_up && ok "installed daté de 20 min : la porte cède (DONE_TTL), Arc Seuil répond" || ko "TTL écoulé : la porte ne cède pas"
+# Assistant redémarré avant /install/done (Axionyx 10/12 10h31-10h32) : codes en attente, assistant arrêté ; la porte
+# le SAIT injoignable sur /install/done (page sans lien, « plus disponibles ») ; l'assistant relancé écrit codes-lost,
+# le dit au journal et sort ; la porte cède aussitôt, sans attendre DONE_TTL. installed est ensuite remis à 20 min,
+# comme avant, pour l'étape 4.
+dc run --rm --no-deps -T config sh -c 'rm -f /config/codes-shown /config/codes-lost && touch /config/installed' >/dev/null
+dc restart web >/dev/null
+for _ in $(seq 1 30); do pending_ok && break; sleep 2; done
+pending_ok || ko "codes en attente : la porte ne garde pas la main"
+dead=$(curl -s -w ' %{http_code}' -H "Host: localhost:${SEUIL_HTTP_PORT}" "$base/install/done")
+[ "${dead##* }" = 503 ] && printf '%s' "$dead" | grep -q "ne sont plus disponibles" && ! printf '%s' "$dead" | grep -q '<a ' &&
+  ok "assistant arrêté, codes en attente : /install/done → 503 sans lien, « ne sont plus disponibles … seuil:rescue_account »" ||
+  ko "assistant arrêté : /install/done → ${dead##* } $(printf '%s' "$dead" | grep -o '<p>[^<]*</p>' | tail -1)"
+t0=$(date +%s); since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+dc start installer >/dev/null
+for _ in $(seq 1 15); do [ "$(docker inspect -f '{{.State.Status}}' "$(dc ps -aq installer)")" = exited ] && break; sleep 1; done
+[ "$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}}' "$(dc ps -aq installer)")" = "exited 0" ] &&
+  dc logs installer 2>/dev/null | grep -q "non affichés, perdus au redémarrage de l'assistant : utilisez seuil:rescue_account" &&
+  [ "$(dc exec -T web stat -c '%a' /config/codes-lost)" = 600 ] &&
+  ok "assistant relancé : codes-lost (0600) écrit, ligne « perdus … seuil:rescue_account » au journal, sortie 0" ||
+  ko "assistant relancé : codes-lost ou ligne du journal absents"
+# Relevé (Axionyx 10h47, Axionyx 09:47Z) : l'assistant relancé sort AVANT Puma : ni jeton affiché, ni port 8080 ouvert
+# (aucune ligne « JETON » depuis la relance ; conteneur arrêté, donc aucune écoute) ; statut et redémarrages relevés.
+installer_state() { docker inspect -f 'statut {{.State.Status}}, sortie {{.State.ExitCode}}, redémarrages {{.RestartCount}}' "$(dc ps -aq installer)"; }
+relaunch_logs=$(dc logs --since "$since" installer 2>/dev/null)
+! printf '%s' "$relaunch_logs" | grep -q "JETON D'INSTALLATION" && [ "$(docker inspect -f '{{.State.Running}}' "$(dc ps -aq installer)")" = false ] &&
+  ok "assistant relancé : aucun jeton affiché, aucun port 8080 (conteneur arrêté) ; $(installer_state)" ||
+  ko "assistant relancé : jeton affiché ou assistant encore en service ; $(installer_state)"
+wait_app 60 || true
+app_up && ok "porte cédée $(( $(date +%s) - t0 )) s après la relance de l'assistant, sans attendre DONE_TTL" || ko "codes-lost : la porte ne cède pas"
+dc run --rm --no-deps -T config touch -d '20 minutes ago' /config/installed
+
+step "4. Sauvegarde, volumes détruits, restauration"
+installed_mtime=$(dc exec -T web stat -c %Y /config/installed)
+age_key="$work/age.txt"; sign_dir="$work/sign"
+dc exec -T web age-keygen 2>/dev/null >"$age_key"; chmod 600 "$age_key"
+recipient=$(grep -oE 'age1[0-9a-z]{58}' "$age_key" | head -1)
+SEUIL_BACKUP_SIGNING_KEY="$sign_dir/key" bin/community-backup --init-signing-key >/dev/null
+marker=$(rails 'puts Tenant.find_by!(slug: "acme").public_id')
+# Installation (09/12) : une table à colonne générée est vidée par mysqldump avec la liste de ses colonnes ; la
+# restauration la refusait. Une ligne réelle dans visitor_types (active_key générée) avant la sauvegarde.
+rails 'ActsAsTenant.with_tenant(Tenant.find_by!(slug: "acme")) { VisitorType.create!(key: "essai_restauration", name_i18n: { "fr" => "Essai" }) }' ||
+  ko "type de visiteur d essai non créé"
+releve_avant # semis de visites, passages, signatures (storage), journal : relevé comparé après restauration
+SEUIL_BACKUP_SIGNING_KEY="$sign_dir/key" bin/community-backup --recipient "$recipient" --output "$work/backups"
+archive=$(ls "$work"/backups/arc-seuil-backup-*.tar.age | head -1)
+key_before=$(dc exec -T web sh -c 'grep "^SECRET_KEY_BASE=" /config/seuil.env' | sha256sum)
+dc down -v >/dev/null
+[ -z "$(docker volume ls -q | grep -E "^${SEUIL_COMMUNITY_PROJECT}_" || true)" ] && ok "volumes détruits" || ko "volumes détruits"
+bin/community-restore "$archive" --identity "$age_key" --signer "$sign_dir/key.pub" --check-only | tee "$work/check.txt"
+created=$(grep -oE -- '--created-at [0-9TZ]+' "$work/check.txt" | cut -d' ' -f2)
+bin/community-restore "$archive" --identity "$age_key" --signer "$sign_dir/key.pub" --created-at "$created" --yes
+wait_app 90 || true
+app_up && ok "Arc Seuil restauré : /up 200" || ko "Arc Seuil restauré : /up 200"
+# tar garde l'heure d'origine de installed : la restauration ne rouvre pas la fenêtre des codes (pas d'attente DONE_TTL).
+[ "$(dc exec -T web stat -c %Y /config/installed)" = "$installed_mtime" ] && ! dc exec -T web test -e /config/codes-shown &&
+  ok "installed restauré avec son heure d'origine ($(date -u -d "@${installed_mtime}" +%H:%M:%SZ)), sans codes-shown : aucune attente" ||
+  ko "heure de installed changée par la restauration"
+[ "$(status_of -H "Host: localhost:${SEUIL_HTTP_PORT}" "$base/install")" = 410 ] && ok "assistant toujours fermé après restauration (410)" || ko "assistant toujours fermé après restauration"
+[ "$(dc exec -T web sh -c 'grep "^SECRET_KEY_BASE=" /config/seuil.env' | sha256sum)" = "$key_before" ] && ok "clés retrouvées" || ko "clés retrouvées"
+[ "$(rails 'puts Tenant.find_by!(slug: "acme").public_id')" = "$marker" ] && ok "base retrouvée (même entité)" || ko "base retrouvée (même entité)"
+[ "$(rails 'ActsAsTenant.with_tenant(Tenant.find_by!(slug: "acme")) { puts VisitorType.where(key: "essai_restauration").pick(:active_key) }')" = essai_restauration ] &&
+  ok "ligne d une table à colonne générée retrouvée (visitor_types)" || ko "ligne d une table à colonne générée retrouvée (visitor_types)"
+# Relevé AVANT le contrôle de l'administrateur : Totp.verify écrit dans users (pas de TOTP rejoué).
+releve_apres
+rails "$check_admin" "$password" "$uri" | grep -q "ADMIN_OK" && ok "administrateur retrouvé (mot de passe, TOTP déchiffré)" || ko "administrateur retrouvé (mot de passe, TOTP déchiffré)"
+
+step "5. Connecteur réglé par bin/seuil-config, puis mise à jour N → N+1 par la commande documentée"
+step5_start=$(date -u +%H:%M:%SZ); echo "   étape 5 : début ${step5_start}, délai du N+1 ${n1_delay} s (SEUIL_ESSAI_N1_DELAI)"
+dc run --rm --no-deps config bin/seuil-config set SEUIL_TEAMS_ADAPTER=none >/dev/null || ko "bin/seuil-config set"
+dc run --rm --no-deps -T config bin/seuil-config set SMTP_PASSWORD=en-argument >/dev/null 2>&1 &&
+  ko "secret en argument accepté"
+ok "secret en argument refusé"
+# Saisie masquée : un vrai terminal (script(1)) pour « run » SANS -T, comme un exploitant au clavier ; la valeur est
+# tapée après l invite (15 s), sinon le terminal la renverrait en écho avant le mode masqué.
+{ sleep 15; printf 'relais-essai-42\n'; sleep 5; } | script -qec "docker compose -p ${SEUIL_COMMUNITY_PROJECT} -f ${root}/compose.community.yaml run --rm --no-deps config bin/seuil-config set SMTP_PASSWORD" /dev/null >"$work/masked.txt" 2>&1 ||
+  ko "saisie masquée : $(tr -d '\r' <"$work/masked.txt" | tail -3)"
+grep -q "saisie masquée" "$work/masked.txt" && ! grep -q "relais-essai-42" "$work/masked.txt" || ko "saisie masquée : valeur affichée ou invite absente"
+dc exec -T web sh -c 'grep -qx "SMTP_PASSWORD='"'"'relais-essai-42'"'"'" /config/seuil.env' && ok "secret saisi masqué, enregistré, jamais affiché" ||
+  ko "secret saisi masqué absent de seuil.env"
+dc exec -T web sh -c 'grep -q "^SEUIL_TEAMS_ADAPTER=" /config/seuil.env' || ko "variable absente de seuil.env"
+dc restart web jobs >/dev/null
+wait_app 90 || true
+app_up && ok "connecteur réglé (bin/seuil-config), web et jobs redémarrés, /up 200" || ko "web ne redémarre pas après bin/seuil-config"
+probe="essai-n1-$(date +%s).txt"
+probe_file="public/$probe" # retiré par cleanup même si l'essai s'arrête avant son rm -f (revue de code 07h36)
+[ "$(status_of -H "Host: localhost:${SEUIL_HTTP_PORT}" "$base/$probe")" = 404 ] || ko "fichier témoin déjà servi"
+before=$(dc exec -T web cat /config/migrated)
+printf 'N+1\n' >"public/$probe" # le « git pull » d'une version N+1 : un fichier nouveau dans le clone
+# Commande DOCUMENTÉE, sans --build : pull_policy: build (x-image) reconstruit depuis le cache, sinon l'ancien code
+# resterait servi et le témoin ci-dessous échoue.
+n1_since=$(date -u +%Y-%m-%dT%H:%M:%SZ) # journal de l'assistant relu depuis ce up -d seulement (recréé ou non)
+dc up -d >/dev/null
+n1_code=""; : >"$work/n1.body"
+for _ in $(seq 1 $(((n1_delay + 2) / 3))); do
+  n1_code=$(curl -s -o "$work/n1.body" -w '%{http_code}' -H "Host: localhost:${SEUIL_HTTP_PORT}" "$base/$probe" || true)
+  [ "$(cat "$work/n1.body")" = "N+1" ] && break; sleep 3
+done
+# Boucle expirée : de quoi qualifier sans rejouer. Dernier code du témoin, délai accordé, état
+# des services, fin des journaux de web (Thruster, porte, Rails) et de migrate (db:prepare). Imprimé SEULEMENT s'il ne
+# contient aucune valeur secrète de seuil.env ou de migration.env ni le mot de passe de l'administrateur (diagnostic-sans-secret.sh, lot
+# du 11/12, item 2) ; sinon seules les clés en cause sont nommées.
+if [ "$(cat "$work/n1.body")" != "N+1" ]; then
+  {
+    echo "   N+1 non servi après ${n1_delay} s (SEUIL_ESSAI_N1_DELAI) : dernier code HTTP du témoin ${n1_code:-aucun}, corps $(wc -c <"$work/n1.body") octet(s)"
+    dc ps -a 2>&1 | sed 's/^/   compose ps : /' || true
+    dc logs --no-color --tail 40 web 2>&1 | sed 's/^/   journal web : /' || true
+    dc logs --no-color --tail 40 migrate 2>&1 | sed 's/^/   journal migrate : /' || true
+  } >"$work/n1.diag"
+  # Les DEUX fichiers (revue de code 07:59) : MYSQL_ROOT_PASSWORD et SEUIL_DATABASE_ADMIN_PASSWORD ne sont que dans migration.env.
+  # Lecture en échec : fichier vide, donc diagnostic retenu par seuil_diag_sans_secret.
+  dc run --rm --no-deps -T config cat /config/seuil.env >"$work/seuil.env" 2>/dev/null || : >"$work/seuil.env"
+  dc run --rm --no-deps -T config cat /migration/migration.env >"$work/migration.env" 2>/dev/null || : >"$work/migration.env"
+  seuil_diag_sans_secret "$work/n1.diag" "$work/seuil.env" "$work/migration.env" -- "$password" || true
+  rm -f "$work/seuil.env" "$work/migration.env" "$work/n1.diag"
+fi
+rm -f "public/$probe"
+[ "$(curl -s -H "Host: localhost:${SEUIL_HTTP_PORT}" "$base/$probe")" = "N+1" ] && ok "up -d (sans --build) : le code N+1 est servi" || ko "après up -d sans --build, le code servi n'est pas N+1"
+# Relevé : après le N+1, l'assistant (installation faite, codes servis) sort 0 sans rien dire d'autre que « rien à faire » ;
+# journal borné au up -d du N+1 (--since), juste même si compose ne recréait pas le conteneur (revue de code 09h48).
+n1_logs=$(dc logs --since "$n1_since" installer 2>/dev/null)
+[ "$(docker inspect -f '{{.State.Running}} {{.State.ExitCode}}' "$(dc ps -aq installer)")" = "false 0" ] &&
+  ! printf '%s' "$n1_logs" | grep -q "JETON D'INSTALLATION" && ! printf '%s' "$n1_logs" | grep -q "perdus au redémarrage" &&
+  ok "N+1 : assistant sorti, aucun jeton, aucune ligne « perdus » ; $(installer_state) ; journal : $(printf '%s' "$n1_logs" | sed 's/^[^|]*| //' | tr '\n' ' ')" ||
+  ko "N+1 : assistant ; $(installer_state) ; journal : $(printf '%s' "$n1_logs" | tail -3 | tr '\n' ' ')"
+after=$(dc exec -T web cat /config/migrated)
+[ "$after" != "$before" ] && ok "migrate rejoué, marqueur réécrit (${after})" || ko "migrate n'a pas réécrit /config/migrated"
+app_up && ok "Arc Seuil toujours servi" || ko "Arc Seuil ne répond plus après la mise à jour"

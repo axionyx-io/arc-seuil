@@ -1,0 +1,64 @@
+# Style Rails « omakase » (CDC §7.6) + règles RSpec + cops propres à Arc Seuil (lib/rubocop/cop/seuil).
+inherit_gem:
+  rubocop-rails-omakase: rubocop.yml
+
+plugins:
+  - rubocop-rspec
+
+require:
+  - ./lib/rubocop/cop/seuil
+
+AllCops:
+  TargetRubyVersion: 3.4
+  NewCops: disable
+  Exclude:
+    - "bin/**/*"
+    - "db/*schema.rb"
+    - "db/structure.sql"
+    - "node_modules/**/*"
+    - "vendor/**/*"
+    - "tmp/**/*"
+    - "public/**/*"
+
+RSpec/ExampleLength:
+  Max: 25
+  # Parcours de bout en bout (exigences exercées par un humain) : un seul exemple enchaîne
+  # l'écran et l'effet ; le découper casserait la preuve. Ces deux règles ne s'appliquent pas à eux, ni à la passe
+  # Safari (spec/system/webkit : parcours complets de la borne et du back-office, contrôlés écran par écran).
+  Exclude:
+    - "spec/system/parcours/**/*"
+    - "spec/system/webkit/**/*"
+RSpec/MultipleExpectations:
+  Max: 8
+  Exclude:
+    - "spec/system/parcours/**/*"
+    - "spec/system/webkit/**/*"
+RSpec/NestedGroups:
+  Max: 5
+RSpec/MultipleMemoizedHelpers:
+  Max: 12
+RSpec/DescribeClass:
+  Exclude:
+    - "spec/isolation/**/*"
+    - "spec/requests/**/*"
+    - "spec/system/**/*"
+    - "spec/config/de_kiosk_term_spec.rb" # terme allemand des fichiers de traduction, sans classe
+    - "spec/config/fr_elision_spec.rb" # élisions des fichiers de traduction, sans classe
+    - "spec/config/date_formats_spec.rb" # formats de date des fichiers de traduction (config/locales/*.yml), sans classe
+    - "spec/config/deploy_spec.rb" # fichier de configuration (config/deploy.yml, Dockerfile), sans classe
+    - "spec/config/dockerfile_mysql_client_spec.rb" # Dockerfile (client MySQL Oracle), sans classe
+    - "spec/config/past_move_phrase_parity_spec.rb" # même phrase de refus dans les traductions de l'écran et du serveur, sans classe
+    - "spec/config/fr_zero_plural_spec.rb" # fichiers de traduction (config/locales/*.yml), sans classe
+    - "spec/config/kiosk_no_result_wording_spec.rb" # textes du kiosque (app/frontend/locales/*.json), sans classe
+    - "spec/config/no_technical_terms_spec.rb" # textes de l'interface (app/frontend/locales/*.json), sans classe
+    - "spec/recette/env_generators_spec.rb" # outillage (scripts de recette), sans classe
+    - "spec/services/evacuation_departures_spec.rb" # plusieurs services (départ automatique, purge, effacement, liste d urgence)
+    - "spec/services/authentication/rescue_lockout_spec.rb" # contre-épreuve : décrite sans la classe, absente avant SECU-08
+    - "spec/policies/matrix_spec.rb"
+    - "spec/mailers/tenant_leak_and_minimal_content_spec.rb"
+    - "spec/mailers/all_templates_minimal_content_spec.rb"
+    - "spec/mailers/all_templates_editable_spec.rb" # G10 : les 22 e-mails, transverse à tous les mailers
+    - "spec/adapters/seuil/adapters/none_in_production_spec.rb" # comportement transverse (garde, annuaire, badges, intranet)
+
+Seuil/NoWithoutTenant:
+  Enabled: true

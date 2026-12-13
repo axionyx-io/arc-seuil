@@ -1,0 +1,11 @@
+<p class="step"><%= h(t("step", n: 4)) %></p>
+<h1><%= h(t("tenant.heading")) %></h1>
+<% if local(:errors).any? %><p class="alert" role="alert"><%= h(t("errors_title")) %></p><% end %>
+<form method="post" action="/install/tenant">
+  <%= csrf_field %>
+  <%= field("tenant_name", t("tenant.tenant_name"), autocomplete: "organization") %>
+  <%= field("slug", t("tenant.slug")) %>
+  <%= field("login", t("tenant.login"), autocomplete: "username", help: t("tenant.admin_help")) %>
+  <%= field("admin_name", t("tenant.admin_name"), autocomplete: "name") %>
+  <div class="actions"><a class="back" href="/install/address"><%= h(t("back")) %></a><button type="submit"><%= h(t("continue")) %></button></div>
+</form>

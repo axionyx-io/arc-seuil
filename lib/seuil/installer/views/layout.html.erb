@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="<%= h(@lang) %>">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<% if (refresh = local(:refresh)) %><meta http-equiv="refresh" content="<%= refresh == true ? 2 : Integer(refresh) %>"><% end %>
+<title><%= h(t("title")) %></title>
+<link rel="stylesheet" href="/install/installer.css">
+</head>
+<body>
+<header class="top">
+  <p class="brand">Arc Seuil</p>
+  <%# Dernière page : pas de changement de langue (rechargement) ; après la bascule de la porte, il tomberait sur Rails. -%>
+  <% unless local(:final) %><nav class="langs" aria-label="<%= h(t("lang_label")) %>">
+    <% LANGS.each do |code| %><a href="?lang=<%= code %>"<%= ' aria-current="true"' if code == @lang %> lang="<%= code %>"><%= code.upcase %></a> <% end %>
+  </nav><% end %>
+</header>
+<main class="card">
+<%= @content %>
+</main>
+</body>
+</html>

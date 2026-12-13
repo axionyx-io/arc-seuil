@@ -1,0 +1,17 @@
+BANDEAU Règlement du site Acme
+Sous-titre blanc sur bleu foncé
+Alerte blanche sur rouge : numéro d'urgence 4444
+Encadré noir : le badge reste visible en permanence.
+Surligné jaune : les photographies sont interdites.
+Texte clair sur fond noir : point de rassemblement au parking nord.
+En-tête Zone
+En-tête Équipement
+Atelier
+Lunettes
+Quai sombre
+Gilet jaune
+Mention en gris clair : version de décembre.
+Blanc sur dégradé : bienvenue à nos visiteurs.
+Blanc sur rectangle vert dessiné : sortie de secours à gauche.
+FANTOME-BLANC-SUR-BLANC
+Dernière ligne normale en noir.

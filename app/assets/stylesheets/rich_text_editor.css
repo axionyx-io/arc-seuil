@@ -1,0 +1,177 @@
+/* Éditeur de contenu riche du back-office (V2 point 15, ADR-0030 §6). Le contenu lui-même suit rich_text.css (mêmes
+   classes que le rendu serveur) ; ici seulement le ruban, les menus et la « feuille ». La feuille reste claire en thème
+   sombre : la palette fermée est choisie lisible sur fond clair (contraste AA, spec/services/rich_text/schema_spec.rb). */
+body.app .rt-editor { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); min-width: 0; max-width: 100%; }
+body.app .rt-ribbon {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 8px; position: sticky; top: var(--sticky-top, 0px); z-index: 3;
+  background: var(--surface-2); border-bottom: 1px solid var(--border); border-radius: 12px 12px 0 0;
+}
+body.app .rt-group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; padding-right: 10px; border-right: 1px solid var(--border); }
+body.app .rt-group:last-child { border-right: 0; }
+body.app .rt-tool {
+  min-width: 44px; min-height: 44px; padding: 0 8px; border: 1px solid transparent; border-radius: 8px; background: transparent;
+  color: var(--text); font: inherit; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+}
+body.app .rt-tool:hover:not(:disabled) { background: var(--surface); border-color: var(--border); }
+body.app .rt-tool[aria-pressed="true"], body.app .rt-tool[aria-expanded="true"] { background: var(--accent-bg, var(--surface)); border-color: var(--accent); }
+body.app .rt-tool:disabled { opacity: .45; cursor: not-allowed; }
+body.app .rt-tool--text { font-size: .9rem; }
+body.app .rt-tool--import { border-color: var(--accent); }
+body.app .rt-b { font-weight: 800; }
+body.app .rt-i { font-style: italic; }
+body.app .rt-u { text-decoration: underline; }
+body.app .rt-s { text-decoration: line-through; }
+body.app .rt-select { min-height: 44px; padding: 6px 8px; max-width: 12rem; }
+body.app .rt-select--narrow { max-width: 6.5rem; }
+body.app .rt-swatch-line { display: block; width: 18px; height: 4px; border-radius: 2px; background: currentColor; }
+body.app .rt-menu-anchor { position: relative; display: inline-flex; }
+body.app .rt-popover {
+  position: absolute; top: calc(100% + 4px); left: 0; z-index: 10; min-width: 220px; padding: 10px; margin: 0;
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow);
+}
+body.app .rt-popover-note { margin: 0 0 8px; font-size: .85rem; color: var(--muted); }
+body.app .rt-palette { display: grid; grid-template-columns: repeat(8, 28px); gap: 6px; }
+body.app .rt-swatch { width: 28px; height: 28px; min-height: 28px; padding: 0; border-radius: 6px; border: 1px solid var(--border); cursor: pointer; }
+body.app .rt-swatch[aria-pressed="true"] { outline: 3px solid var(--focus); outline-offset: 1px; }
+body.app .rt-swatch--none { background: var(--bg); color: var(--muted); }
+body.app .rt-grid-picker { display: grid; grid-template-columns: repeat(6, 24px); gap: 3px; }
+body.app .rt-grid-cell { width: 24px; height: 24px; min-height: 24px; padding: 0; border: 1px solid var(--border); border-radius: 3px; background: var(--bg); cursor: pointer; }
+body.app .rt-grid-cell.is-on { background: var(--accent); border-color: var(--accent); }
+body.app .rt-menu { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+body.app .rt-menu button { width: 100%; min-height: 44px; text-align: left; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; padding: 6px 10px; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; }
+body.app .rt-menu button:hover, body.app .rt-menu button:focus-visible { background: var(--surface-2); }
+body.app .rt-menu small { color: var(--muted); }
+body.app .rt-link-form { display: flex; flex-direction: column; gap: 6px; min-width: 280px; }
+body.app .rt-contextbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; padding: 8px 12px; border-bottom: 1px solid var(--border); }
+body.app .rt-contextbar label { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; }
+/* La feuille : fond clair, texte sombre, marges d'une page lisible. */
+body.app .rt-editor-page { padding: 16px; background: #f3f4f6; border-radius: 0 0 12px 12px; }
+body.app .rt-editor-surface {
+  max-width: 820px; min-height: 240px; margin: 0 auto; padding: 32px 40px; background: #fff; color: #111827;
+  border: 1px solid #e5e7eb; border-radius: 4px; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); outline: none;
+}
+body.app .rt-editor-surface:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+body.app .rt-editor[data-profile="short"] .rt-editor-surface { min-height: 96px; padding: 16px 20px; }
+body.app .rt-editor-surface h2, body.app .rt-editor-surface h3, body.app .rt-editor-surface h4 { color: inherit; font-family: inherit; letter-spacing: 0; }
+body.app .rt-editor-surface p.is-editor-empty:first-child::before { content: attr(data-placeholder); color: #6b7280; float: left; height: 0; pointer-events: none; }
+body.app .rt-editor-surface .selectedCell { background: #dbeafe; }
+body.app .rt-editor-surface .ProseMirror-selectednode { outline: 3px solid var(--focus); }
+body.app .rt-editor-surface .rt-page-break { border-top: 2px dashed #9ca3af; }
+.rt .rt-var-chip, .rt-var-chip {
+  display: inline-block; padding: 0 8px; border-radius: 999px; background: #dbeafe; color: #1e3a8a; font-size: .9em; font-weight: 600;
+  border: 1px solid #93c5fd; white-space: nowrap; user-select: all;
+}
+.rt .rt-smart-block {
+  margin: 0 0 .75em; padding: 12px 16px; border: 2px dashed #93c5fd; border-radius: 8px; background: #eff6ff; color: #1e3a8a; font-weight: 600;
+}
+body.app .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.app .rt-icon { display: block; }
+body.app .rt-paste-note { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; justify-content: space-between; }
+/* Téléphone (geste réel du 02/12, mineur : ruban de 389 px collé en saisie, menu « Données » hors de l'écran) : le ruban
+   tient sur UNE ligne qui défile de côté ; les menus s'ouvrent en feuille au bas de l'écran, dans sa largeur. */
+@media (max-width: 600px) {
+  body.app .rt-ribbon { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; gap: 4px; padding: 4px; }
+  body.app .rt-group { flex-wrap: nowrap; flex: none; border-right: 0; padding-right: 0; }
+  /* Comme les feuilles du back-office (.sheet) : AU-DESSUS de la barre du bas (z-index 30), jamais dessous (geste réel
+     20h04, N1 : menus Données et Blocs intouchables à 390). */
+  body.app .rt-popover {
+    position: fixed; top: auto; left: 0; right: 0; bottom: 0; min-width: 0; max-height: 70vh; overflow-y: auto; z-index: 100;
+    border-radius: 16px 16px 0 0; padding: 16px 12px calc(16px + env(safe-area-inset-bottom));
+  }
+  /* Le ruban collant forme un contexte d'empilement (z-index 3) : menu ouvert, il passe au-dessus de la barre du bas
+     (30) pour que la feuille du menu soit touchable (N1). */
+  body.app .rt-ribbon:has(.rt-popover) { z-index: 101; }
+  body.app .subject-field:has(.rt-popover) { position: relative; z-index: 101; }
+  body.app .rt-link-form { min-width: 0; }
+  body.app .rt-editor-surface { padding: 16px; }
+}
+
+/* E-mails de l'entité (V2 point 15, G10) : liste des 22 e-mails à gauche, e-mail choisi à droite. */
+body.app .email-studio { display: grid; grid-template-columns: minmax(14rem, 18rem) 1fr; gap: 1.5rem; align-items: start; }
+body.app .email-list ul { list-style: none; margin: 0 0 1rem 0; padding: 0; }
+body.app .email-list-group { font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0.75rem 0 0.25rem; }
+body.app .email-list-item { display: flex; justify-content: space-between; gap: 0.5rem; width: 100%; min-height: 44px; padding: 0.5rem 0.75rem;
+  border: 0; border-radius: 6px; background: transparent; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+body.app .email-list-item:hover { background: var(--surface-2); }
+body.app .email-list-item[aria-current="true"] { background: var(--slate); font-weight: 600; }
+@media (max-width: 900px) { body.app .email-studio { grid-template-columns: minmax(0, 1fr); } }
+/* Une colonne de grille ne s'élargit jamais à la largeur du ruban d'une ligne (390 px, robot de débordement). */
+body.app .email-studio > * { min-width: 0; }
+
+/* Champ riche multilingue : onglets de langue avec leur état (cibles ≥ 44 px, §7.5). */
+body.app .rt-field { border: 0; margin: 0 0 1rem 0; padding: 0; min-width: 0; }
+/* Tout fieldset qui contient un champ riche se laisse rétrécir (min-width: min-content par défaut) : sinon le ruban de
+   l'éditeur ne passe pas à la ligne et la fiche du site débordait du téléphone (robot axe du 08/12, 390 px). */
+body.app fieldset:has(.rt-field) { min-width: 0; }
+body.app .rt-field > legend { font-weight: 600; margin-bottom: 0.5rem; padding: 0; }
+/* Message de refus au-dessus de l'éditeur, amené en haut de l'écran sous ce qui y est collé (V2 point 15) : le décalage
+   est MESURÉ à l'exécution (lib/scroll_below_sticky.ts, bandeau de démonstration compris), aucune hauteur supposée ici. */
+body.app .rt-field-error { margin: 0 0 0.5rem 0; }
+body.app .rt-field-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }
+body.app .rt-langs { display: inline-flex; gap: 0.25rem; padding: 0.25rem; border-radius: 8px; background: var(--surface-2); }
+body.app .rt-lang { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; min-width: 44px; padding: 0 0.75rem;
+  border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+body.app .rt-lang[aria-selected="true"] { background: var(--surface); box-shadow: var(--shadow); }
+body.app .rt-lang-status { font-size: 0.875rem; font-weight: 500; color: var(--muted); }
+body.app .rt-lang-status.is-complete { color: var(--ok-ink); }
+body.app .rt-lang-status.is-differs { color: var(--maybe-ink); }
+/* Onglet de langue non choisi (fond --surface-2) : vert et ocre sous 4,5:1 en clair (4,39:1, robot axe du 08/12 sur la fiche
+   du site) ; le mot (« complet », « à vérifier ») porte le sens, la couleur n'est qu'un appoint : texte courant ici. */
+body.app .rt-lang:not([aria-selected="true"]) .rt-lang-status.is-complete,
+body.app .rt-lang:not([aria-selected="true"]) .rt-lang-status.is-differs { color: var(--text); }
+body.app .rt-samples { min-height: 44px; display: inline-flex; align-items: center; gap: 0.5rem; }
+
+/* Objet d'e-mail (G10) : une ligne avec pastilles, même allure qu'un champ de saisie. */
+body.app .subject-field { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+body.app .subject-field-box { flex: 1 1 18rem; min-width: 0; }
+body.app .subject-field-input { min-height: 44px; display: flex; align-items: center; padding: 0 0.75rem; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--surface); color: var(--text); white-space: nowrap; overflow-x: auto; }
+body.app .subject-field-input p { margin: 0; }
+body.app .subject-field-input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+body.app .subject-field-count { flex-basis: 100%; }
+body.app .tag.tag--warn { background: var(--maybe-bg); color: var(--maybe-ink); }
+/* Aperçu de l'e-mail (geste réel du 02/12, E-M1) : amené à l'écran sous la barre du haut, jamais caché par elle
+   (scroll-padding-top mesuré de la page, ui.css) ; une image d'un bloc (QR) ne dépasse jamais la largeur du bloc. */
+body.app .email-preview:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+body.app .rt-smart-block--preview img { max-width: 100%; height: auto; }
+body.app .email-form-title:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Import PDF (V2 point 16) : écran de réconciliation plein écran, PDF d'origine à gauche, contenu modifiable à droite. */
+/* Sous le bandeau de démonstration (collant, z-index 1000, hauteur fixée par --demo-banner-h) : titre jamais caché. */
+/* Ruban de l'éditeur du volet résultat : le volet défile LUI-MÊME, rien n'est collé au-dessus de lui ; le ruban colle
+   à son haut (top 0), jamais à --sticky-top, qui vaut pour la page (revue Axionyx sp-M1 de 8f2b0a9d). */
+body.app .pdf-import .rt-ribbon { top: 0; }
+/* Contour de focus DANS les boutons du ruban, partout : le ruban du volet d'import (collé au bord haut du volet qui rogne,
+   bs-m4) et celui des éditeurs de la page à ≤ 600 px (défilement en largeur, qui rogne aussi en hauteur, ic-m3) perdaient
+   1 px de contour à 390. */
+body.app .rt-ribbon :focus-visible { outline-offset: -3px; }
+body.app .pdf-import { position: fixed; inset: var(--demo-banner-h, 0px) 0 0 0; z-index: 50; background: rgb(15 23 42 / .55); display: flex; padding: 16px; }
+body.app .pdf-import__dialog {
+  flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--surface); color: var(--text);
+  border-radius: 14px; box-shadow: var(--shadow); overflow: hidden;
+}
+body.app .pdf-import__dialog:focus { outline: 3px solid var(--accent); outline-offset: -3px; }
+body.app .pdf-import__dialog > h2 { margin: 0; padding: 12px 16px 4px; font-size: 1.15rem; overflow-wrap: anywhere; }
+body.app .pdf-import__body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+body.app .pdf-import__actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 16px 12px; border-bottom: 1px solid var(--border); }
+/* Rapport borné (geste 08/12 : la liste des zones repoussait la comparaison) ; il défile, la comparaison garde la place. */
+body.app .pdf-import__report { padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); max-height: 18vh; overflow: auto; }
+body.app .pdf-import__share { margin: 0 0 4px; }
+body.app .pdf-import__notes { margin: 0; padding-left: 1.2rem; }
+body.app .pdf-import__zones h3 { margin: 8px 0 4px; font-size: 1rem; }
+body.app .pdf-import__zones ul { margin: 0; padding-left: 1.2rem; }
+body.app .pdf-import__panes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+body.app .pdf-import__source { overflow: auto; padding: 8px; background: var(--surface-2); border-right: 1px solid var(--border); }
+body.app .pdf-import__page { position: relative; margin: 0 auto 12px; width: min(560px, 100%); box-shadow: var(--shadow); background: #fff; }
+body.app .pdf-import__page canvas { display: block; width: 100%; height: auto; }
+/* Zone « à vérifier » : SVG posé sur la page, viewBox = taille de la page en points (aucun style écrit par le script). */
+body.app .pdf-import__zone { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+body.app .pdf-import__zone rect { fill: rgb(245 158 11 / .18); stroke: #b45309; stroke-width: 3px; vector-effect: non-scaling-stroke; }
+/* Sans marge HAUTE : un élément collant se pose sous la marge intérieure du défileur ; avec 8 px, le texte défilait
+   dans cette bande AU-DESSUS du ruban (mesuré : ruban à 8 px du haut du volet ; sp-M1). */
+body.app .pdf-import__result { overflow: auto; padding: 0 8px 8px; min-width: 0; }
+@media (max-width: 900px) {
+  body.app .pdf-import { padding: 0; }
+  body.app .pdf-import__panes { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 40%) minmax(0, 1fr); }
+  body.app .pdf-import__source { border-right: 0; border-bottom: 1px solid var(--border); }
+}

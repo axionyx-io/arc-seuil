@@ -1,0 +1,18 @@
+# Action Cable sur MySQL via Solid Cable (ADR-0012) : vue des présents, appel nominal,
+# statut des kiosques. Aucun Redis.
+default: &default
+  adapter: solid_cable
+  connects_to:
+    database:
+      writing: cable
+  polling_interval: 0.1.seconds
+  message_retention: 1.day
+
+development:
+  <<: *default
+
+test:
+  adapter: test
+
+production:
+  <<: *default

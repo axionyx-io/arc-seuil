@@ -1,0 +1,193 @@
+# Comptes de démonstration (sociétés fictives Acme SA / Globex SA, CDC §1.4) chargés au premier
+# démarrage d'OpenLDAP. Les empreintes de mots de passe sont injectées par entrypoint.sh.
+# Un seul annuaire pour le groupe : Acme SA sous ou=groups, Globex SA sous ou=groups-globex.
+
+dn: dc=acme,dc=example
+objectClass: top
+objectClass: dcObject
+objectClass: organization
+dc: acme
+o: Acme SA (demo)
+
+dn: ou=people,dc=acme,dc=example
+objectClass: organizationalUnit
+ou: people
+
+dn: ou=groups,dc=acme,dc=example
+objectClass: organizationalUnit
+ou: groups
+
+dn: ou=groups-globex,dc=acme,dc=example
+objectClass: organizationalUnit
+ou: groups-globex
+
+dn: ou=services,dc=acme,dc=example
+objectClass: organizationalUnit
+ou: services
+
+dn: cn=seuil,ou=services,dc=acme,dc=example
+objectClass: applicationProcess
+objectClass: simpleSecurityObject
+cn: seuil
+description: Compte de service Arc Seuil (lecture + bind)
+userPassword: __SERVICE_PASSWORD__
+
+dn: uid=a.martin,ou=people,dc=acme,dc=example
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+uid: a.martin
+cn: Anne Martin
+sn: Martin
+givenName: Anne
+displayName: Anne Martin
+mail: a.martin@acme.example
+ou: Accueil
+telephoneNumber: +41 21 000 00 01
+employeeType: active
+userPassword: __USER_PASSWORD__
+
+dn: uid=b.keller,ou=people,dc=acme,dc=example
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+uid: b.keller
+cn: Beat Keller
+sn: Keller
+givenName: Beat
+displayName: Beat Keller
+mail: b.keller@acme.example
+ou: Informatique
+employeeType: active
+userPassword: __USER_PASSWORD__
+
+dn: uid=c.rossi,ou=people,dc=acme,dc=example
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+uid: c.rossi
+cn: Chiara Rossi
+sn: Rossi
+givenName: Chiara
+displayName: Chiara Rossi
+mail: c.rossi@acme.example
+ou: Sécurité
+employeeType: active
+userPassword: __USER_PASSWORD__
+
+dn: uid=d.favre,ou=people,dc=acme,dc=example
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+uid: d.favre
+cn: David Favre
+sn: Favre
+givenName: David
+displayName: David Favre
+mail: d.favre@acme.example
+ou: Ventes
+manager: uid=b.keller,ou=people,dc=acme,dc=example
+employeeType: active
+userPassword: __USER_PASSWORD__
+
+dn: uid=e.parti,ou=people,dc=acme,dc=example
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+uid: e.parti
+cn: Erika Parti
+sn: Parti
+givenName: Erika
+displayName: Erika Parti
+mail: e.parti@acme.example
+ou: Ventes
+employeeType: disabled
+userPassword: __USER_PASSWORD__
+
+dn: uid=f.dubois,ou=people,dc=acme,dc=example
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+uid: f.dubois
+cn: Florence Dubois
+sn: Dubois
+givenName: Florence
+displayName: Florence Dubois
+mail: f.dubois@globex.example
+ou: Direction
+employeeType: active
+userPassword: __USER_PASSWORD__
+
+dn: uid=g.meier,ou=people,dc=acme,dc=example
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+uid: g.meier
+cn: Gian Meier
+sn: Meier
+givenName: Gian
+displayName: Gian Meier
+mail: g.meier@globex.example
+ou: Ingénierie
+employeeType: active
+userPassword: __USER_PASSWORD__
+
+dn: uid=h.rochat,ou=people,dc=acme,dc=example
+objectClass: inetOrgPerson
+objectClass: organizationalPerson
+objectClass: person
+uid: h.rochat
+cn: Hugo Rochat
+sn: Rochat
+givenName: Hugo
+displayName: Hugo Rochat
+mail: h.rochat@globex.example
+ou: Accueil
+employeeType: active
+userPassword: __USER_PASSWORD__
+
+dn: cn=Seuil-Admins,ou=groups,dc=acme,dc=example
+objectClass: groupOfNames
+cn: Seuil-Admins
+description: rôle admin pour acme
+member: uid=b.keller,ou=people,dc=acme,dc=example
+
+dn: cn=Seuil-Reception,ou=groups,dc=acme,dc=example
+objectClass: groupOfNames
+cn: Seuil-Reception
+description: rôle reception pour acme
+member: uid=a.martin,ou=people,dc=acme,dc=example
+
+dn: cn=Seuil-Security,ou=groups,dc=acme,dc=example
+objectClass: groupOfNames
+cn: Seuil-Security
+description: rôle security pour acme
+member: uid=c.rossi,ou=people,dc=acme,dc=example
+
+dn: cn=Seuil-Hosts,ou=groups,dc=acme,dc=example
+objectClass: groupOfNames
+cn: Seuil-Hosts
+description: rôle host pour acme
+member: uid=a.martin,ou=people,dc=acme,dc=example
+member: uid=b.keller,ou=people,dc=acme,dc=example
+member: uid=d.favre,ou=people,dc=acme,dc=example
+member: uid=e.parti,ou=people,dc=acme,dc=example
+
+dn: cn=Seuil-Admins,ou=groups-globex,dc=acme,dc=example
+objectClass: groupOfNames
+cn: Seuil-Admins
+description: rôle admin pour globex
+member: uid=f.dubois,ou=people,dc=acme,dc=example
+
+dn: cn=Seuil-Reception,ou=groups-globex,dc=acme,dc=example
+objectClass: groupOfNames
+cn: Seuil-Reception
+description: rôle reception pour globex
+member: uid=h.rochat,ou=people,dc=acme,dc=example
+
+dn: cn=Seuil-Hosts,ou=groups-globex,dc=acme,dc=example
+objectClass: groupOfNames
+cn: Seuil-Hosts
+description: rôle host pour globex
+member: uid=g.meier,ou=people,dc=acme,dc=example
+member: uid=h.rochat,ou=people,dc=acme,dc=example

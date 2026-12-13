@@ -1,0 +1,91 @@
+{
+  "description": "Type par défaut « group » repris de VisitorType::DEFAULTS, sans règle",
+  "legacy": {
+    "flow": [
+      "identity",
+      "host",
+      "form",
+      "summary"
+    ],
+    "flow_rules": []
+  },
+  "document": {
+    "version": 1,
+    "nodes": [
+      {
+        "id": "start",
+        "kind": "start"
+      },
+      {
+        "id": "identity",
+        "kind": "step",
+        "step": "identity"
+      },
+      {
+        "id": "host",
+        "kind": "step",
+        "step": "host"
+      },
+      {
+        "id": "form",
+        "kind": "step",
+        "step": "form"
+      },
+      {
+        "id": "summary",
+        "kind": "step",
+        "step": "summary"
+      },
+      {
+        "id": "end",
+        "kind": "end"
+      }
+    ],
+    "edges": [
+      {
+        "from": "start",
+        "to": "identity"
+      },
+      {
+        "from": "identity",
+        "to": "host"
+      },
+      {
+        "from": "host",
+        "to": "form"
+      },
+      {
+        "from": "form",
+        "to": "summary"
+      },
+      {
+        "from": "summary",
+        "to": "end"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "context": {},
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "summary"
+      ]
+    },
+    {
+      "context": {
+        "answers": {
+          "accompanied": true
+        }
+      },
+      "path": [
+        "identity",
+        "host",
+        "form",
+        "summary"
+      ]
+    }
+  ]
+}

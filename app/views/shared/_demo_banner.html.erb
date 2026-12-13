@@ -1,0 +1,3 @@
+<%# Textes de toutes les langues dans data-texts : la borne change de langue sans recharger la page et le bandeau suit
+    (relecture du PDF du 28/11, lot C ; app/frontend/lib/demo_banner.ts). %>
+<% if Seuil::Demo.enabled? %><div class="seuil-demo-banner" role="status" data-testid="demo-banner" data-texts="<%= I18n.available_locales.to_h { |l| [ l, t("demo.banner", locale: l) ] }.to_json %>"><%= t("demo.banner") %></div><% end %>

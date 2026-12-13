@@ -1,0 +1,14 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>
+body{font-family:'DejaVu Sans',sans-serif;font-size:11pt;line-height:1.35} h1{font-size:22pt} h2{font-size:15pt}
+.cols{column-count:2;column-gap:28px} table{border-collapse:collapse;margin:10px 0} td,th{border:1px solid #000;padding:4px 8px}
+</style></head><body>
+<h1>Hausordnung für Besucher</h1>
+<p>Willkommen bei <strong>Beispiel AG</strong>. Bitte melden Sie sich am Empfang an und tragen Sie das <em>Besucherabzeichen</em> sichtbar.</p>
+<h2>Règles essentielles</h2>
+<ul><li>Porter le badge en permanence</li><li>Rester accompagné<ul><li>par votre hôte</li><li>ou la réception</li></ul></li></ul>
+<ol><li>Signer le registre</li><li>Recevoir les consignes</li></ol>
+<h2>Consignes détaillées</h2>
+<div class="cols"><p>Les visiteurs doivent respecter les zones balisées et ne jamais photographier les installations sans autorisation écrite de la direction. Toute situation inhabituelle est signalée immédiatement à la réception.</p><p>En cas d'alarme, quittez le bâtiment par la sortie la plus proche et rejoignez le point de rassemblement situé sur le parking nord. Ne reprenez pas l'ascenseur et attendez les instructions du responsable d'évacuation.</p><p>Les enfants de moins de seize ans ne sont admis que sur invitation spéciale. Les animaux sont interdits, à l'exception des chiens guides.</p></div>
+<table><tr><th>Zone</th><th>Accès</th></tr><tr><td>Atelier</td><td>Interdit sans escorte</td></tr><tr><td>Cafétéria</td><td>Libre</td></tr></table>
+<p style="color:#b91c1c">Évacuation : suivre les panneaux verts.</p>
+</body></html>

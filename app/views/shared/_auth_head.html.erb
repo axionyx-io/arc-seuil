@@ -1,0 +1,6 @@
+<%# En-tête des pages hors application (refonte visuelle du 27/11) : marque du produit et choix de la langue. Le message
+    éventuel du serveur vient sous le titre de la carte (shared/auth_messages), jamais en bande pleine largeur. %>
+<div class="auth-head">
+  <p class="auth-brand"><%= image_tag "/icon.svg", alt: "", width: 32, height: 32 %><span><%= t("seuil.product_name") %></span></p>
+  <%= render "shared/language_links", path: path if local_assigns[:path] %>
+</div>

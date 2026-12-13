@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Annuaire Active Directory de recette (Samba AD DC, profil compose `recette`) — CDC §11 « connexion
+# AD réelle en recette ».
+#   bin/recette-ad up       démarre le contrôleur de domaine (ACME.EXAMPLE) et attend qu'il réponde
+#   bin/recette-ad seed     crée l'OU Seuil, les groupes et les comptes de démonstration (idempotent)
+#   bin/recette-ad status   liste les comptes et groupes présents
+#   bin/recette-ad env      affiche les variables à mettre dans .env pour pointer Arc Seuil sur cet AD
+#   bin/recette-ad apply    les écrit dans .env (idempotent : remplace chaque clé, ne duplique rien)
+#   bin/recette-ad down     arrête le contrôleur (les données restent dans le volume)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export UID GID="$(id -g)"
+# shellcheck disable=SC1091
+set -a; . ./.env; set +a
+
+REALM="${SAMBA_REALM:-ACME.EXAMPLE}"
+BASE_DN="DC=$(echo "$REALM" | tr '[:upper:]' '[:lower:]' | sed 's/\./,DC=/g')"
+OU="OU=Seuil,${BASE_DN}"
+USER_PASSWORD="${SAMBA_USER_PASSWORD:-Acme-demo-password-1}"
+
+st() { docker compose --profile recette exec -T samba-ad samba-tool "$@" </dev/null; }
+
+case "${1:-}" in
+  up)
+    docker compose --profile recette up -d samba-ad
+    for _ in $(seq 1 60); do
+      cid=$(docker compose --profile recette ps -q samba-ad 2>/dev/null || true)
+      [ -n "$cid" ] && [ "$(docker inspect -f '{{.State.Health.Status}}' "$cid" 2>/dev/null)" = healthy ] && { echo "Samba AD prêt (${REALM})"; exit 0; }
+      sleep 3
+    done
+    docker compose logs --tail=30 samba-ad; echo "Samba AD ne répond pas" >&2; exit 1 ;;
+  seed)
+    st ou list 2>/dev/null | grep -qi "^OU=Seuil" || st ou create "$OU"
+    for g in Seuil-Admins Seuil-Reception Seuil-Security Seuil-Hosts; do
+      st group show "$g" >/dev/null 2>&1 || st group add "$g" --groupou="OU=Seuil" --description="Rôle Arc Seuil"
+    done
+    python3 - "$USER_PASSWORD" <<'PY' | while IFS='|' read -r login name mail dept disabled groups; do
+import sys, yaml
+pw = sys.argv[1]
+d = yaml.safe_load(open("db/seeds/directory.yml"))
+groups = {g["dn"]: g for g in d["groups"]}
+for u in d["users"]:
+    if not u["email"].endswith("@acme.example"):
+        continue
+    gs = ",".join(sorted({groups[g]["role"] for g in u.get("groups", []) if g in groups}))
+    print("|".join([u["login"], u["name"], u["email"], u["department"], "1" if u.get("disabled") else "0", gs]))
+PY
+      first="${name%% *}"; last="${name#* }"
+      if ! st user show "$login" >/dev/null 2>&1; then
+        st user create "$login" "$USER_PASSWORD" --userou="OU=Seuil" --given-name="$first" --surname="$last" --mail-address="$mail" --department="$dept" >/dev/null
+        echo "créé  $login"
+      fi
+      for role in ${groups//,/ }; do
+        case "$role" in admin) g=Seuil-Admins;; reception) g=Seuil-Reception;; security) g=Seuil-Security;; host) g=Seuil-Hosts;; *) continue;; esac
+        st group listmembers "$g" | grep -qx "$login" || st group addmembers "$g" "$login" >/dev/null
+      done
+      if [ "$disabled" = "1" ]; then st user disable "$login" >/dev/null && echo "désactivé $login"; fi
+    done
+    echo "Comptes de recette prêts dans ${OU} (mot de passe : ${USER_PASSWORD})" ;;
+  status)
+    st user list; echo "---"; st group list | grep Seuil ;;
+  env|apply)
+    env_block=$(cat <<ENV
+SEUIL_DIRECTORY_ADAPTER=ldap
+LDAP_HOST=samba-ad
+LDAP_PORT=636
+LDAP_TLS=simple_tls
+LDAP_TLS_VERIFY=false
+LDAP_BASE_DN=${BASE_DN}
+LDAP_BIND_DN=CN=Administrator,CN=Users,${BASE_DN}
+LDAP_BIND_PASSWORD=${SAMBA_ADMIN_PASSWORD}
+LDAP_FLAVOR=active_directory
+ENV
+)
+    if [ "$1" = env ]; then echo "$env_block"; exit 0; fi
+    cp .env ".env.bak-$(date +%Y%m%d%H%M%S)"
+    while IFS='=' read -r key value; do
+      [ -z "$key" ] && continue
+      if grep -q "^${key}=" .env; then
+        python3 - "$key" "$value" <<'PY'
+import re, sys
+k, v = sys.argv[1], sys.argv[2]
+text = open(".env", encoding="utf-8").read()
+text = re.sub(rf"^{re.escape(k)}=.*$", lambda _m: f"{k}={v}", text, flags=re.M)
+open(".env", "w", encoding="utf-8").write(text)
+PY
+      else
+        printf '%s=%s\n' "$key" "$value" >> .env
+      fi
+    done <<< "$env_block"
+    echo ".env pointe sur l'annuaire de recette (LDAP_HOST=samba-ad, saveur active_directory) ; redémarrez web (bin/dev)" ;;
+  down) docker compose --profile recette stop samba-ad ;;
+  *) echo "usage : bin/recette-ad up|seed|status|env|apply|down" >&2; exit 1 ;;
+esac

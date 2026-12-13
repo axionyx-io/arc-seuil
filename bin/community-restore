@@ -1,0 +1,283 @@
+#!/usr/bin/env bash
+# Restauration d'une sauvegarde de bin/community-backup (installation par l'assistant, compose.community.yaml ;
+# docs/installation-assistant.md, « Sauvegarde et restauration ») sur une pile SANS volumes (serveur neuf, ou après
+# « docker compose -f compose.community.yaml down -v ») :
+#   bin/community-restore ARCHIVE.tar.age --identity CLÉ_AGE --signer CLÉ_DE_SIGNATURE.pub --check-only
+#   bin/community-restore ARCHIVE.tar.age --identity CLÉ_AGE --signer CLÉ_DE_SIGNATURE.pub --created-at DATE --yes
+# Tout est contrôlé AVANT la moindre écriture, comme bin/restore (ADR-0026) : signature de l'archive (clé publique
+# rangée hors du serveur), clé privée age 0600, contenu exact, empreintes, storage.tar limité à storage/, config.tar
+# limité à config/seuil.env et config/installed, clés de données de forme attendue, SQL conforme à la liste blanche de
+# bin/backup (lib/seuil/dump_check.rb : tables et données seulement, aucune autre base, aucune commande du client).
+# Avec --yes ensuite : volume seuil_config posé depuis l'archive (mêmes clés, mêmes mots de passe MySQL), MySQL démarré
+# (les deux comptes de l'ADR-0006 recréés avec ces mots de passe), import par le compte de migration
+# (--skip-system-command), fichiers posés, bases annexes recréées, migrations si le code est plus récent, triggers
+# d'ajout seul recréés depuis db/structure.sql, seuil:restore:verify (journal d'audit, déchiffrement, fichiers),
+# backup.restored journalisé, puis web et jobs démarrés. Jamais par-dessus une installation existante.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$(pwd)
+
+archive="" identity="" signer="" yes=0 check_only=0 confirm_created=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --identity) identity="$2"; shift 2 ;;
+    --signer) signer="$2"; shift 2 ;;
+    --created-at) confirm_created="$2"; shift 2 ;;
+    --yes) yes=1; shift ;;
+    --check-only) check_only=1; shift ;;
+    -*) echo "option inconnue : $1" >&2; exit 2 ;;
+    *) archive="$1"; shift ;;
+  esac
+done
+fail() { echo "REFUS : $*" >&2; exit 1; }
+usage="usage : bin/community-restore ARCHIVE --identity CLÉ_AGE --signer CLÉ.pub (--check-only | --created-at DATE --yes)"
+[ -f "$archive" ] || { echo "$usage" >&2; exit 2; }
+[ -f "$identity" ] || { echo "clé privée age introuvable (--identity) ; ${usage}" >&2; exit 2; }
+[ -f "$signer" ] || { echo "clé publique de signature introuvable (--signer) ; ${usage}" >&2; exit 2; }
+[ "$yes" = 1 ] || [ "$check_only" = 1 ] || { echo "--check-only d'abord, puis --created-at DATE --yes" >&2; exit 2; }
+[ "$yes" = 0 ] || [ -n "$confirm_created" ] || { echo "--yes exige --created-at DATE (affichée par --check-only)" >&2; exit 2; }
+[ -f "${archive}.sig" ] || fail "signature absente (${archive}.sig) : archive non authentifiée"
+perms=$(ls -lL "$identity" | cut -c5-10)
+[ "$perms" = "------" ] || fail "clé privée age lisible par d'autres comptes (${perms}) : chmod 600 ${identity}"
+
+abs() { echo "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"; }
+archive=$(abs "$archive"); identity=$(abs "$identity"); signer=$(abs "$signer")
+# Aucune option récente de Compose (Axionyx 09h12 ; matrice 2.20.3 → 2.33.1 de la revue de code) : les outils (base, rails)
+# passent par seuil_migrate_run (docker create/start, lib/seuil/backup_common.sh), jamais par « compose run » ; les
+# rares « compose run » qui restent n'ont pas de sortie lue (relevé du lot du 11/12).
+# Même liste de fichiers que la pile (seuil_compose_files_detect) : COMPOSE_FILE posé → commande nue depuis la racine ;
+# sinon compose.community.yaml, plus la surcouche compose.base-externe.yaml en base externe (SEUIL_COMPOSE_OVERLAY).
+compose() {
+  if [ -n "${SEUIL_COMPOSE_NUE:-}" ]; then (cd "$root" && docker compose "$@")
+  else docker compose -f "${root}/compose.community.yaml" ${SEUIL_COMPOSE_OVERLAY:+-f "$SEUIL_COMPOSE_OVERLAY"} "$@"; fi
+}
+sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi; }
+export SEUIL_TOOL_IMAGE="${SEUIL_TOOL_IMAGE:-arc-seuil-community:local}"
+# shellcheck source=lib/seuil/backup_common.sh
+source lib/seuil/backup_common.sh
+# Serveur neuf (essai d'installation en conteneurs du 10/12) : outils de l'hôte, ou image déjà construite ; sinon refus clair AVANT tout (ni
+# dossier de travail, ni verrou, ni signature).
+seuil_require_tools "docker compose -f compose.community.yaml build" arc-seuil-community:local ssh-keygen age ruby
+umask 077
+seuil_purge_stale community-restore
+[ "$yes" = 1 ] && seuil_lock
+stage=$(seuil_tmpdir community-restore $(( 3 * ($(wc -c <"$archive") / 1024 + 1) + 102400 )))
+modified=0
+on_exit() {
+  local code=$?
+  rm -rf "$stage"
+  if [ "$code" != 0 ] && [ "$modified" = 1 ]; then
+    echo "ÉCHEC pendant la restauration (code ${code}) : l'installation est incomplète, web et jobs restent arrêtés." >&2
+    echo "Après correction de la cause : docker compose -f compose.community.yaml down -v, puis relancez cette commande." >&2
+  fi
+  seuil_unlock
+}
+trap on_exit EXIT
+trap 'exit 130' INT TERM
+SEUIL_TOOL_MOUNTS="-v ${stage}:${stage} -v ${identity}:${identity}:ro"
+export SEUIL_TOOL_MOUNTS
+tool() { seuil_tool "$@"; }
+
+echo "== Signature"
+cp "$archive" "$stage/archive.tar.age"
+cp "${archive}.sig" "$stage/archive.tar.age.sig"
+read -r keytype keydata _ <"$signer" || true
+[[ "$keytype" =~ ^(ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|ssh-rsa)$ && "$keydata" =~ ^[A-Za-z0-9+/=]+$ ]] ||
+  fail "clé publique de signature illisible (--signer)"
+printf 'seuil-backup %s %s\n' "$keytype" "$keydata" >"$stage/allowed_signers"
+tool ssh-keygen -Y verify -f "$stage/allowed_signers" -I seuil-backup -n seuil-backup -s "$stage/archive.tar.age.sig" \
+  <"$stage/archive.tar.age" >/dev/null 2>&1 || fail "signature invalide : archive modifiée ou signée par une autre clé"
+
+echo "== Déchiffrement et contenu"
+tool age -d -i "$identity" -o "$stage/payload.tar" "$stage/archive.tar.age" 2>/dev/null || fail "déchiffrement impossible (clé age ?)"
+rm -f "$stage/archive.tar.age"
+names=$(tar -tf "$stage/payload.tar" | LC_ALL=C sort | tr '\n' ' ')
+[ "$names" = "config.tar.age database.sql manifest.txt storage.tar " ] || fail "contenu inattendu dans l'archive : ${names}"
+[ -z "$(tar -tvf "$stage/payload.tar" | cut -c1 | grep -v -- '-')" ] || fail "entrée non ordinaire dans l'archive"
+mkdir "$stage/p"
+tar -xf "$stage/payload.tar" -C "$stage/p" --no-same-owner --no-same-permissions manifest.txt database.sql storage.tar config.tar.age
+rm -f "$stage/payload.tar"
+p="$stage/p"
+grep -qx "arc-seuil-community-backup 1" "$p/manifest.txt" || fail "manifeste inconnu (archive de bin/backup ? utilisez bin/restore)"
+for file in database.sql storage.tar config.tar.age; do
+  expected=$(grep -m1 "^sha256 ${file} " "$p/manifest.txt" | cut -d' ' -f3)
+  [ -n "$expected" ] && [ "$(sha256 "$p/$file")" = "$expected" ] || fail "empreinte différente : ${file}"
+done
+read -r _ db queue_db _ < <(grep -m1 '^database ' "$p/manifest.txt")
+[[ "$db" =~ ^[A-Za-z0-9_]+$ && "$queue_db" = "${db}_queue" ]] || fail "noms de base invalides dans le manifeste"
+created=$(grep -m1 '^created_at ' "$p/manifest.txt" | cut -d' ' -f2)
+[[ "$created" =~ ^[0-9]{8}T[0-9]{6}Z$ ]] || fail "date de l'archive invalide dans le manifeste"
+echo "   sauvegarde du ${created}, commit $(grep -m1 '^commit ' "$p/manifest.txt" | cut -d' ' -f2), base ${db}"
+
+echo "== Fichiers (storage.tar) et configuration (config.tar)"
+problem=$(seuil_check_storage_tar "$p/storage.tar") || fail "$problem"
+# config.tar reste chiffré sur l'hôte (config.tar.age) : déchiffré dans un tube, jamais écrit en clair (revue de code i-m6).
+config_plain() { tool age -d -i "$identity" "$p/config.tar.age" 2>/dev/null; }
+config_listing=$(config_plain | tar -tvf -) || fail "config.tar.age : déchiffrement impossible"
+[ "$(printf '%s\n' "$config_listing" | awk '{print $NF}' | LC_ALL=C sort | tr '\n' ' ')" = "config/installed config/seuil.env migration/migration.env " ] ||
+  fail "config.tar : contenu inattendu"
+[ -z "$(printf '%s\n' "$config_listing" | cut -c1 | grep -v -- '-')" ] || fail "config.tar : entrée non ordinaire"
+config_env=$(config_plain | tar -xOf - config/seuil.env migration/migration.env) || fail "config.tar illisible"
+# Lecture comme DONNÉES (docker/mysql/env_read.sh) : apostrophes dé-échappées, ligne hors grammaire refusée.
+env_get() { printf '%s\n' "$config_env" | seuil_env_get "$1"; }
+for key in SECRET_KEY_BASE ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY \
+           ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT SEUIL_FILE_ENCRYPTION_KEY MYSQL_ROOT_PASSWORD; do
+  value=$(env_get "$key") || fail "configuration de la sauvegarde illisible (${key})"
+  [[ "$value" =~ ^[A-Za-z0-9_-]{16,255}$ ]] || fail "clé ${key} absente ou de forme inattendue dans la sauvegarde"
+done
+# Mots de passe des comptes MySQL : saisis dans l'assistant pour une base externe (tout caractère imprimable,
+# apostrophe comprise) ; jamais sourcés ni exécutés. Même règle que l'assistant et le démarrage de production
+# (Forms#secret_ok? : 200 caractères au plus, sans caractère de contrôle ; ProductionSecrets::MIN_LENGTH : 32 au moins ;
+# MySQL 8.4.11 : 256 octets au plus, mesuré) : une archive que l'application ou init.sh refuserait est refusée AVANT
+# toute écriture. Longueurs en CARACTÈRES (locale UTF-8, seuil_char_length), octets par wc -c.
+for key in SEUIL_DATABASE_PASSWORD SEUIL_DATABASE_ADMIN_PASSWORD; do
+  value=$(env_get "$key") || fail "configuration de la sauvegarde illisible (${key})"
+  length=$(seuil_char_length "$value" 2>&1) || fail "$length"
+  bytes=$(printf %s "$value" | wc -c | tr -d ' ')
+  [[ "$value" != *[[:cntrl:]]* && "$length" -ge 32 && "$length" -le 200 && "$bytes" -le 256 ]] ||
+    fail "clé ${key} absente ou de forme inattendue dans la sauvegarde"
+done
+# Noms des comptes MySQL : jeu de l'assistant (Forms::DB_USER), comme docker/mysql/init.sh ; absents : valeurs par défaut.
+for key in SEUIL_DATABASE_USER SEUIL_DATABASE_ADMIN_USER; do
+  value=$(env_get "$key") || fail "configuration de la sauvegarde illisible (${key})"
+  [[ -z "$value" || "$value" =~ ^[A-Za-z0-9_.-]{1,32}$ ]] || fail "clé ${key} de forme inattendue dans la sauvegarde"
+done
+[ "$(env_get SEUIL_DATABASE_NAME)" = "$db" ] || fail "la configuration de l'archive ne nomme pas la base ${db}"
+# MySQL fourni (DB_HOST « mysql », valeur de l'assistant) : service mysql de la pile ; base externe : conteneur migrate
+# éphémère, aucun MySQL local démarré (lot du 11/12, item 8 ; seuil_db_tool, lib/seuil/backup_common.sh).
+db_host=$(env_get DB_HOST) || fail "configuration de la sauvegarde illisible (DB_HOST)"
+[ -n "$db_host" ] || fail "clé DB_HOST absente de la sauvegarde"
+if [ "$db_host" = mysql ]; then seuil_db_tool_use mysql; else seuil_db_tool_use migrate; fi
+tls=$(seuil_db_tls_args "$(env_get DB_SSL_MODE)" "$(env_get DB_SSL_CA)" "$SEUIL_DB_SYSTEM_CA" 2>&1) || fail "$tls"
+tls_args=()
+[ -z "$tls" ] || mapfile -t tls_args <<<"$tls"
+
+echo "== Base (liste blanche des formes de bin/backup)"
+seuil_ruby dump_check.rb "$p/database.sql" "$db" "$queue_db" >/dev/null 2>"$stage/dump_check.err" ||
+  fail "$(cat "$stage/dump_check.err")"
+
+echo "== Pile cible"
+if ! command -v docker >/dev/null && [ "$check_only" = 1 ]; then
+  echo "   pile cible inconnue (Docker indisponible ici) : contrôlée au moment de restaurer"
+  echo "== Contrôle réussi : archive authentique et cohérente (rien n'a été modifié)"
+  echo "   pour restaurer : --created-at ${created} --yes"
+  exit 0
+fi
+seuil_external_database_check || exit 1
+# Archive du MySQL fourni vers une pile réglée en base externe : le service mysql n'y existe pas ; refus avant écriture.
+[ "$db_host" != mysql ] || [ -z "${SEUIL_COMPOSE_OVERLAY:-}" ] ||
+  fail "la sauvegarde vient du MySQL fourni (DB_HOST=mysql) mais cette pile est réglée en base externe (SEUIL_EXTERNAL_DATABASE=1) : retirez SEUIL_EXTERNAL_DATABASE et COMPOSE_FILE du fichier .env, puis relancez ; rien n'est modifié"
+project=$(compose config --format json 2>/dev/null | grep -m1 -o '"name": *"[^"]*"' | sed 's/.*"\([^"]*\)"$/\1/')
+[ -n "$project" ] || fail "compose.community.yaml illisible"
+existing=$(docker volume ls -q | grep -E "^${project}_seuil_(config|migration|mysql|storage)\$" | tr '\n' ' ' || true)
+if [ -n "$existing" ]; then
+  fail "la pile ${project} a déjà des volumes (${existing}) : la restauration ne remplace jamais une installation. Si elle ne contient rien à garder : docker compose -f compose.community.yaml down -v, puis relancez."
+fi
+echo "   pile ${project} : aucun volume, prête"
+# Base externe : contrôles de l'écran 2 de l'assistant AVANT toute écriture (lot du 11/12, item 15, revue de code 06:44,
+# Axionyx 07h46). Un MySQL 8.4 NEUF a le journal binaire actif : sans log_bin_trust_function_creators=1 ni SUPER, le
+# compte de migration reçoit ERROR 1419 à seuil:restore:triggers, APRÈS l'écriture de la configuration et l'import ; la
+# relance est ensuite refusée (base non vide) : le cas du sinistre. Même règle que DatabaseCheck#binlog_blocks_triggers?
+# Base cible non vide : refusée ici aussi, avant toute écriture. Connexion par le compte de migration de l'ARCHIVE,
+# image et réseaux du service migrate, sans aucun volume (seuil_db_preflight_sql, lib/seuil/backup_common.sh).
+preflight_sql() { printf '%s\n' "$config_env" | seuil_db_preflight_sql ${tls_args[@]+"${tls_args[@]}"} "$@"; }
+if [ "$SEUIL_DB_TOOL" = migrate ]; then
+  echo "== Base externe ${db_host} : contrôles avant toute écriture"
+  if ! binlog=$(preflight_sql -e "SELECT @@global.log_bin, @@global.log_bin_trust_function_creators" 2>/dev/null); then
+    [ "$check_only" = 1 ] ||
+      fail "base externe ${db_host} injoignable avec le compte de migration de l'archive (hôte, port, pare-feu, TLS, mot de passe) : rien n'est modifié"
+    echo "   base externe injoignable d'ici : journal binaire et base vide contrôlés au moment de restaurer"
+  else
+    grants=$(preflight_sql -e "SHOW GRANTS" 2>/dev/null) || fail "droits du compte de migration illisibles sur ${db_host} : rien n'est modifié"
+    read -r log_bin trust <<<"$binlog"
+    if [ "$log_bin" = 1 ] && [ "$trust" = 0 ] && ! grep -qE '^GRANT .*\b(SUPER|ALL PRIVILEGES)\b.* ON \*\.\* TO ' <<<"$grants"; then
+      fail "le journal binaire de ${db_host} est actif : le compte de migration ne pourrait pas recréer les triggers du journal d'audit (erreur 1419). Réglez log_bin_trust_function_creators=1 sur le serveur (SET PERSIST log_bin_trust_function_creators=1) ou accordez SUPER au compte de migration, puis relancez : rien n'est modifié"
+    fi
+    tables=$(preflight_sql -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema IN ('${db}', '${queue_db}')" 2>/dev/null) ||
+      fail "base cible illisible sur ${db_host} : rien n'est modifié"
+    [ "$tables" = 0 ] || fail "la base cible ${db} contient déjà ${tables} tables sur ${db_host} : rien n'est importé ni modifié"
+    echo "   joignable ; journal binaire ${log_bin}, log_bin_trust_function_creators ${trust} : triggers possibles ; base cible vide"
+  fi
+fi
+if [ "$check_only" = 1 ]; then
+  echo "== Contrôle réussi : archive authentique et cohérente (rien n'a été modifié)"
+  echo "   pour restaurer : --created-at ${created} --yes"
+  exit 0
+fi
+[ "$confirm_created" = "$created" ] || fail "--created-at ${confirm_created} ne correspond pas à l'archive (${created}) : rien n'est modifié"
+
+modified=1
+echo "== Configuration et clés (volumes seuil_config et seuil_migration)"
+# « compose run » GARDÉ ici et pour les fichiers ci-dessous : sur une pile vierge, c'est lui qui crée les volumes du
+# projet (avec les étiquettes de Compose). Sa sortie standard (progression de construction sur Compose 2.20, bruit
+# « bake ») est JETÉE : rien n'en est lu ; les erreurs restent sur stderr et le code de sortie fait foi.
+config_plain | compose run --rm --no-deps -T config sh -c 'umask 077; tar -C / -xf - --no-same-owner && chmod 600 /config/seuil.env /config/installed /migration/migration.env' >/dev/null
+
+if [ "$SEUIL_DB_TOOL" = mysql ]; then
+  echo "== MySQL (comptes de l'ADR-0006 recréés avec les mots de passe de l'archive)"
+  compose up -d --wait mysql >/dev/null
+else
+  echo "== Base externe ${db_host} (aucun MySQL local)"
+  # Sans SEUIL_EXTERNAL_DATABASE=1 (.env à côté de compose.community.yaml), pas de surcouche : le « up -d » final
+  # démarrerait un MySQL local inutile ; dit ici, avant (docs/installation-assistant.md).
+  if compose config --services 2>/dev/null | grep -qx mysql; then
+    echo "   ATTENTION : SEUIL_EXTERNAL_DATABASE=1 absent du fichier .env : le MySQL local sera démarré pour rien à la fin (sans risque ; docker compose rm -sf mysql)"
+  fi
+fi
+# Base externe : options TLS d'après DB_SSL_MODE et DB_SSL_CA de l'ARCHIVE, lus comme données (env_get, env_read.sh) ;
+# valeur inconnue refusée avant toute connexion (tls est calculé plus haut, avant toute écriture).
+# Hôte, compte et mot de passe lus comme DONNÉES dans le conteneur (seuil_mysql_exec_admin) : les deux fichiers viennent
+# de l'archive ; jamais sourcés.
+mysql_admin() {
+  seuil_db_tool sh -c '. "$SEUIL_ENV_READ"; seuil_mysql_exec_admin /config/seuil.env /migration/migration.env mysql "$@"' sh --skip-system-command --default-character-set=utf8mb4 ${tls_args[@]+"${tls_args[@]}"} "$@"
+}
+for _ in $(seq 1 30); do mysql_admin -e "SELECT 1" >/dev/null 2>&1 && break; sleep 2; done
+tables=$(mysql_admin -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema IN ('${db}', '${queue_db}')")
+[ "$tables" = 0 ] || fail "la base cible ${db} contient déjà ${tables} tables : rien n'est importé"
+
+echo "== Import de ${db} et ${queue_db}"
+mysql_admin <"$p/database.sql"
+
+echo "== Fichiers (volume seuil_storage)"
+compose run --rm --no-deps -T web sh -c 'tar -C /app -xf - --no-same-owner' <"$p/storage.tar" >/dev/null
+
+echo "== Bases annexes, migrations, triggers et vérification"
+# Service migrate : le seul (avec installer) qui monte seuil_migration ; web ne tient jamais le compte de migration.
+# Conteneur jetable de l'image de migrate, volumes existants montés par leur nom réel (seuil_migrate_run, Axionyx 09h12).
+run_rails() { seuil_migrate_run -e SEUIL_DATABASE_ROLE=admin -e SEUIL_MIGRATION_FILE=/migration/migration.env -- bin/rails "$@"; }
+run_rails db:create >/dev/null
+# Installation (09/12) : db:schema:load:* vérifie l'environnement protégé sur TOUTES les bases, et la base principale
+# importée dit « production » (ProtectedEnvironmentError). Seules les bases cache et cable, créées vides juste avant
+# (aucun volume, base cible vide contrôlée), sont chargées : la levée vaut pour cette seule commande.
+run_rails_unprotected() { seuil_migrate_run -e SEUIL_DATABASE_ROLE=admin -e SEUIL_MIGRATION_FILE=/migration/migration.env -e DISABLE_DATABASE_ENVIRONMENT_CHECK=1 -- bin/rails "$@"; }
+run_rails_unprotected db:schema:load:cache db:schema:load:cable >/dev/null
+if ! run_rails runner 'exit(ActiveRecord::Base.connection_pool.migration_context.needs_migration? ? 1 : 0)' >/dev/null; then
+  echo "   code plus récent que la sauvegarde : migrations"
+  run_rails db:migrate >/dev/null
+fi
+run_rails seuil:restore:triggers
+# Fichiers : migrate ne monte pas le stockage ; la vérification relit les pièces restaurées, en LECTURE SEULE, à la
+# SOURCE RÉELLE du /app/storage de web (celui qui les a posées et qui les servira), lue dans « docker compose config »
+# (fichiers de la pile : volume nommé → son nom résolu, ou dossier lié) ; dind du 11/12 : 3 pièces « missing » sur 3,
+# défaut antérieur ; Axionyx 08h14 : jamais un nom en dur.
+storage_src=$(compose config --format json 2>/dev/null | tool ruby -rjson -e '
+  c = JSON.parse($stdin.read)
+  v = Array(c.dig("services", "web", "volumes")).find { |m| m["target"] == "/app/storage" } or abort
+  src = v["type"] == "volume" ? (c.dig("volumes", v["source"], "name") || v["source"]) : v["source"]
+  print v["type"], " ", src') || fail "stockage de web (/app/storage) introuvable dans compose.community.yaml"
+case "$storage_src" in
+  "volume "*) docker volume inspect "${storage_src#volume }" >/dev/null 2>&1 || fail "volume ${storage_src#volume } absent après la pose des fichiers" ;;
+  "bind "*) [ -d "${storage_src#bind }" ] || fail "dossier ${storage_src#bind } absent après la pose des fichiers" ;;
+  *) fail "stockage de web de type inattendu : ${storage_src%% *}" ;;
+esac
+run_rails_with_storage() {
+  seuil_migrate_run -m "type=${storage_src%% *},source=${storage_src#* },target=/app/storage,readonly" -e SEUIL_DATABASE_ROLE=admin \
+    -e SEUIL_MIGRATION_FILE=/migration/migration.env -- bin/rails "$@"
+}
+run_rails_with_storage seuil:restore:verify
+seuil_migrate_run -- bin/rails "seuil:backup:record[backup.restored,$(basename "$archive"),$(wc -c <"$archive" | tr -d ' '),$(sha256 "$archive")]" >/dev/null
+
+echo "== Démarrage de web et jobs"
+compose up -d
+modified=0
+echo "== Restauration vérifiée (sauvegarde du ${created}). Arc Seuil redémarre ; GET /up répond quand il est prêt."

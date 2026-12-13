@@ -1,0 +1,60 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Guide d'administration en PDF : docs/administration.md → docs/administration.pdf (lib/seuil/doc_pdf.rb).
+#   bin/dc bin/doc-pdf          génère le PDF (Chromium de l'image de développement, polices de vendor/fonts)
+#   bin/dc bin/doc-pdf --check  vérifie sans Chromium que le PDF est celui du Markdown actuel (empreinte du colophon)
+# Rejouable : à relancer après toute modification du guide ou de ses captures (la spec de la documentation le demande).
+require "bundler/setup"
+require "fileutils"
+require "tmpdir"
+require_relative "../lib/seuil/doc_pdf"
+require_relative "../lib/seuil/version"
+
+root = Seuil::DocPdf::ROOT
+source = File.join(root, Seuil::DocPdf::SOURCE)
+target = File.join(root, Seuil::DocPdf::TARGET)
+markdown = File.read(source, encoding: "UTF-8")
+
+if ARGV.include?("--check")
+  expected = Seuil::DocPdf.fingerprint(markdown)
+  abort "#{Seuil::DocPdf::TARGET} absent : lancez bin/doc-pdf" unless File.exist?(target)
+  abort "#{Seuil::DocPdf::TARGET} périmé (empreinte #{expected[0, 16]}… absente) : lancez bin/doc-pdf" unless Seuil::DocPdf.pdf_current?(target, markdown)
+  puts "#{Seuil::DocPdf::TARGET} à jour (#{expected[0, 16]}…)"
+  exit
+end
+
+require "playwright"
+html = Seuil::DocPdf.new(markdown).html(
+  base_href: "file://#{File.join(root, 'docs')}/",
+  fonts_href: "file://#{File.join(root, 'vendor', 'fonts')}",
+  version: Seuil::VERSION
+)
+Dir.mktmpdir("doc-pdf") do |dir|
+  page_file = File.join(dir, "administration.html")
+  File.write(page_file, html)
+  Playwright.create(playwright_cli_executable_path: ENV.fetch("PLAYWRIGHT_CLI", "npx playwright")) do |playwright|
+    playwright.chromium.launch(headless: true) do |browser|
+      page = browser.new_page
+      page.goto("file://#{page_file}", waitUntil: "load")
+      page.evaluate("document.fonts.ready")
+      missing = page.evaluate(<<~JS)
+        [...document.images].filter((img) => !img.complete || img.naturalWidth === 0).map((img) => img.getAttribute("src"))
+      JS
+      abort "images introuvables : #{missing.join(', ')}" if missing.any?
+      unless page.evaluate(%(document.fonts.check('10pt "DejaVu Sans"')))
+        abort "police DejaVu Sans non chargée (vendor/fonts)"
+      end
+
+      footer = <<~HTML
+        <div style="width:100%;font-family:sans-serif;font-size:7.5pt;color:#5b6773;padding:0 16mm;display:flex;justify-content:space-between">
+          <span>Arc Seuil — Guide d'administration</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span>
+        </div>
+      HTML
+      FileUtils.mkdir_p(File.dirname(target))
+      page.pdf(path: target, format: "A4", printBackground: true, preferCSSPageSize: true, displayHeaderFooter: true,
+               headerTemplate: "<div></div>", footerTemplate: footer, outline: true, tagged: true)
+    end
+  end
+end
+puts "#{Seuil::DocPdf::TARGET} : #{File.size(target)} octets (empreinte #{Seuil::DocPdf.fingerprint(markdown)[0, 16]}…)"

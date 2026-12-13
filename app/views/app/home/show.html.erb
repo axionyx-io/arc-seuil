@@ -1,0 +1,10 @@
+<% content_for(:title) { "#{t("seuil.product_name")} — #{current_tenant.name}" } %>
+<% content_for(:vite) do %>
+  <%= vite_client_tag %>
+  <%= vite_typescript_tag "app" %>
+<% end %>
+<div id="app" data-context="<%= @context.to_json %>">
+  <noscript><%= t("app.javascript_required") %></noscript>
+</div>
+<%# Déconnexion : déclenchée par le menu du compte de la coque Vue (purge de la copie hors ligne d'abord, lot 2). %>
+<%= button_to t("app.sessions.sign_out"), app_session_path, method: :delete, class: "link", form: { id: "sign-out", hidden: true }, tabindex: -1 %>

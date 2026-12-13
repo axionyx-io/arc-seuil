@@ -1,0 +1,12 @@
+<%= t(".greeting") %>
+<% if (intro = custom_part(:intro, :text)) %>
+<%= intro %>
+<% end %>
+
+<%= render "security_mailer/blocks/watchlist_alert_notice" -%>
+<% if (outro = custom_part(:outro, :text)) %>
+<%= outro %>
+
+<% end %>
+--
+<%= @tenant.name %> — <%= t("seuil.product_name") %>

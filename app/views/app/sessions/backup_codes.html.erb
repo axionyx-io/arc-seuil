@@ -1,0 +1,17 @@
+<% content_for(:title) { "#{t("seuil.product_name")} — #{t("app.sessions.backup_codes_title")}" } %>
+<% content_for(:auth, "1") %>
+<%# Codes de secours montrés une seule fois après l'enrôlement (SECU-03) : réponse no-store, jamais gardés en clair. %>
+<div class="auth-page">
+<main class="auth" data-testid="auth-card">
+  <%= render "shared/auth_head" %>
+  <h1><%= t("app.sessions.backup_codes_title") %></h1>
+  <p class="auth-lead"><%= t("app.sessions.backup_codes_lead") %></p>
+  <%= render "shared/auth_messages" %>
+  <ul class="auth-codes" data-testid="backup-codes">
+    <% @backup_codes.each do |code| %>
+      <li><code data-backup-code="<%= code %>"><%= code %></code></li>
+    <% end %>
+  </ul>
+  <p><%= link_to t("app.sessions.backup_codes_continue"), app_root_path, class: "button" %></p>
+</main>
+</div>
